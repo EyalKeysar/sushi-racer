@@ -178,7 +178,7 @@ Tests: two clients doing `queue:join` within the fill time land in the same race
 **Verify:** Standard checks.
 **Depends on:** T16, T18
 
-## [ ] T20 – Public race page (lobby, countdown, race)
+## [x] T20 – Public race page (lobby, countdown, race)
 **Goal:** A playable public multiplayer race in the browser.
 **Files:** `apps/web/src/hooks/useRaceSession.ts`, `src/routes/RacePage.tsx`, test `useRaceSession.test.ts` (with a mock socket implementing `on`/`off`/`emit`).
 **Requirements:** ARCH §15.3; DESIGN §4.2 (public lobby, incl. rotating tips and the fill countdown from `fillEndsAt`), §4.3, §4.4 (incl. the leave confirm dialog, the unfocused overlay, and the finished-self line); PRD US-02 AC1–AC5; write `sessionStorage["sr.currentRace"]` per ARCH §13.2 (resync comes in T23). After FINISHED, show a minimal results placeholder (racers with place + WPM, and a "Race again" button); the full design comes in T21.
