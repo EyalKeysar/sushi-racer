@@ -217,7 +217,7 @@ Tests: a disconnected racer in RACING is marked `connected=false` and becomes DN
 **Verify:** Standard checks; build check. Manual: during a race, set DevTools Network to "Offline" for 5 s and then back online: the banner shows and hides, typing continues, and the race finishes normally. Reload mid-race: the race resumes at the same word.
 **Depends on:** T20
 
-## [ ] T24 – Private rooms (server)
+## [x] T24 – Private rooms (server)
 **Goal:** The room lifecycle on the server.
 **Files:** `apps/server/src/race/{roomCode,Race,RaceManager}.ts`, `realtime/handlers.ts` (`room:create`, `room:join`, `room:addBot`, `room:removeBot`, `room:start`, `room:rematch`, `race:spectate`), tests.
 **Requirements:** The ARCH §10 rows; the private transitions of ARCH §11, incl. rematch; ARCH §12.2 (host rules, idle close); spectators and `queued` promotion; PRD US-03, E15, E16.

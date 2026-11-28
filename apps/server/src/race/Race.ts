@@ -5,6 +5,7 @@ import {
   PRIVATE_MAX_RACERS,
   PUBLIC_MAX_RACERS,
   PUBLIC_MIN_RACERS,
+  RECENT_PASSAGES_TO_AVOID,
   RECONNECT_GRACE_MS,
   round2,
   SUSHI_KINDS,
@@ -60,6 +61,8 @@ export class Race {
   endsAt: number | null = null;
   /** racer count at GO (for persistence) */
   racerCountAtGo = 0;
+  /** private: passages used recently in this room (avoided on rematch) */
+  recentPassageIds: string[];
   /** private: identityKey of the room creator */
   creatorKey: string | null = null;
   /** private: spectators waiting for a seat in the next round (socketId → identity) */
@@ -79,6 +82,7 @@ export class Race {
     this.opts = opts;
     this.mode = opts.mode;
     this.passage = opts.passage;
+    this.recentPassageIds = [opts.passage.id];
     this.roomCode = opts.roomCode ?? null;
     this.now = opts.now ?? Date.now;
     this.createdAt = this.now();
@@ -130,7 +134,6 @@ export class Race {
   addSpectator(socketId: string, queuedIdentity?: Identity) {
     this.spectators.add(socketId);
     if (queuedIdentity) this.queued.set(socketId, queuedIdentity);
-    this.opts.emitter.toSocket(socketId, 'race:state', this.snapshot(null));
     this.broadcastState();
   }
 
@@ -149,6 +152,10 @@ export class Race {
     this.clearTimers();
     this.roundId = randomUUID();
     this.passage = passage;
+    this.recentPassageIds = [passage.id, ...this.recentPassageIds].slice(
+      0,
+      RECENT_PASSAGES_TO_AVOID,
+    );
     this.status = 'WAITING';
     this.goAt = null;
     this.endsAt = null;
@@ -159,20 +166,20 @@ export class Race {
     const promoted: Array<{ socketId: string; identity: Identity }> = [];
     for (const [socketId, identity] of [...this.queued]) {
       if (this.racers.length >= this.maxRacers) break;
+      // a second tab of someone who already has a seat stays a spectator
+      if (this.racer(humanRacerId(identity))) continue;
       this.queued.delete(socketId);
       this.spectators.delete(socketId);
-      if (!this.racer(humanRacerId(identity))) {
-        this.racers.push(
-          this.newRacer({
-            racerId: humanRacerId(identity),
-            identity,
-            isBot: false,
-            displayName: identity.displayName,
-            sushi: identity.sushi,
-            socketId,
-          }),
-        );
-      }
+      this.racers.push(
+        this.newRacer({
+          racerId: humanRacerId(identity),
+          identity,
+          isBot: false,
+          displayName: identity.displayName,
+          sushi: identity.sushi,
+          socketId,
+        }),
+      );
       promoted.push({ socketId, identity });
     }
     for (const r of this.racers) {
@@ -277,9 +284,10 @@ export class Race {
       this.checkEnd();
       return;
     }
-    // FINISHED: just detach
+    // FINISHED: just detach (the host may change)
     r.socketId = null;
     r.connected = false;
+    this.broadcastState();
   }
 
   /** Socket dropped mid-race: keep the slot (grace handling in T23). */

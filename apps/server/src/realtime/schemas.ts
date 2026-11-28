@@ -7,7 +7,15 @@ const count = z.number().int().min(0).max(100_000);
 export const schemas = {
   'time:sync': z.object({ clientNow: z.number() }),
   'queue:join': empty,
+  'race:spectate': empty,
   'race:leave': empty,
+  // the code is normalized and checked by Rooms, so a malformed one reads as "Room not found"
+  'room:create': empty,
+  'room:join': z.object({ code: z.string().max(20), spectator: z.boolean().optional() }),
+  'room:addBot': empty,
+  'room:removeBot': z.object({ racerId: z.string().max(100) }),
+  'room:start': empty,
+  'room:rematch': empty,
   'race:resync': z.object({ raceId: z.string().max(100), channelId: z.string().max(100) }),
   'race:progress': z.object({
     raceId: z.string().max(100),

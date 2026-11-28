@@ -4,6 +4,7 @@ import {
   LOBBY_DISCONNECT_GRACE_MS,
   mulberry32,
   RESULTS_LINGER_MS,
+  type ErrorCode,
   type FinishPayload,
   type FinishResultDTO,
   type Identity,
@@ -14,6 +15,7 @@ import type { PassageService } from '../passages/passageService';
 import { toDTO } from '../passages/passageService';
 import { GameError } from './errors';
 import { humanRacerId, Race } from './Race';
+import { Rooms } from './rooms';
 import type { RaceEmitter, RaceTimings } from './types';
 
 export interface RaceManagerOptions {
@@ -30,14 +32,16 @@ export class RaceManager {
   readonly racesByChannel = new Map<string, Race>();
   /** identityKey ("u:..."/"g:...") → channelId of the race they are a racer in */
   readonly racerIndex = new Map<string, string>();
-  /** socketId → channelId */
+  /** socketId → channelId (racers and spectators) */
   readonly socketIndex = new Map<string, string>();
+  readonly rooms: Rooms;
   /** socketId → identityKey for every connected socket (live stats) */
   private readonly online = new Map<string, string>();
   private readonly now: () => number;
 
   constructor(private readonly opts: RaceManagerOptions) {
     this.now = opts.now ?? Date.now;
+    this.rooms = new Rooms(this, opts.passages, this.now);
   }
 
   get racesById(): Map<string, Race> {
@@ -62,6 +66,7 @@ export class RaceManager {
 
   joinPublic(identity: Identity, socketId: string): RaceSnapshot {
     const key = humanRacerId(identity);
+    this.detachSpectator(socketId);
     const current = this.raceOf(key);
     if (current) {
       const r = current.racer(key);
@@ -89,12 +94,24 @@ export class RaceManager {
     });
     candidates.sort((a, b) => b.humans.length - a.humans.length || a.createdAt - b.createdAt);
 
-    const race = candidates[0] ?? this.createPublic();
+    const race = candidates[0] ?? this.createRace('PUBLIC');
     if (race.racers.length >= race.maxRacers) race.replaceBotWith(identity, socketId);
     else race.addHuman(identity, socketId);
     this.racerIndex.set(key, race.channelId);
     this.socketIndex.set(socketId, race.channelId);
     return race.snapshot(key);
+  }
+
+  /** Watch the newest public race that is counting down or running (spectator devices). */
+  spectatePublic(socketId: string): RaceSnapshot {
+    const race = [...this.racesByChannel.values()]
+      .filter((r) => r.mode === 'PUBLIC' && (r.status === 'COUNTDOWN' || r.status === 'RACING'))
+      .sort((a, b) => b.createdAt - a.createdAt)[0];
+    if (!race) throw new GameError('NO_RACES', 'No races running right now.');
+    this.releaseSocket(socketId, race);
+    this.socketIndex.set(socketId, race.channelId);
+    race.addSpectator(socketId);
+    return race.snapshot(null);
   }
 
   // ---------- racer input ----------
@@ -112,10 +129,15 @@ export class RaceManager {
   }
 
   leave(identity: Identity, socketId: string) {
+    if (this.detachSpectator(socketId)) return;
     const key = humanRacerId(identity);
     const race = this.raceOf(key);
     this.socketIndex.delete(socketId);
-    if (race) this.leaveRace(race, key);
+    if (!race) return;
+    const r = race.racer(key);
+    // PRD E11 – a replaced tab leaving must not remove the seat the other tab now holds
+    if (r?.connected && r.socketId !== socketId) return;
+    this.leaveRace(race, key);
   }
 
   /**
@@ -124,18 +146,14 @@ export class RaceManager {
    */
   disconnect(socketId: string) {
     this.online.delete(socketId);
-    const channelId = this.socketIndex.get(socketId);
+    if (this.detachSpectator(socketId)) return;
+    const race = this.raceOfSocket(socketId);
     this.socketIndex.delete(socketId);
-    if (!channelId) return;
-    const race = this.racesByChannel.get(channelId);
     const r = race?.racerBySocket(socketId);
     if (!race || !r) return;
     const identityKey = r.racerId;
-    if (race.status === 'FINISHED') {
-      r.connected = false;
-      return;
-    }
     race.markDisconnected(identityKey);
+    this.rooms.checkIdle(race);
     if (race.status === 'WAITING' || race.status === 'COUNTDOWN') {
       setTimeout(() => {
         const still = race.racer(identityKey);
@@ -159,24 +177,35 @@ export class RaceManager {
     if (!race.racer(key) || race.racer(key)?.status === 'DNF') {
       throw new GameError('NOT_IN_RACE', 'You are not in this race');
     }
+    this.releaseSocket(socketId, race);
+    this.leaveOtherRace(key, race);
     this.racerIndex.set(key, race.channelId);
     this.reattach(race, key, socketId);
     return race.snapshot(key);
   }
 
-  // ---------- internals ----------
+  // ---------- shared with Rooms ----------
 
   raceOf(identityKey: string): Race | undefined {
     const ch = this.racerIndex.get(identityKey);
     return ch ? this.racesByChannel.get(ch) : undefined;
   }
 
-  private reattach(race: Race, key: string, socketId: string) {
+  raceOfSocket(socketId: string): Race | undefined {
+    const ch = this.socketIndex.get(socketId);
+    return ch ? this.racesByChannel.get(ch) : undefined;
+  }
+
+  emitError(socketId: string, error: { code: ErrorCode; message: string }) {
+    this.opts.emitter.toSocket(socketId, 'race:error', error);
+  }
+
+  reattach(race: Race, key: string, socketId: string) {
     const r = race.racer(key);
     if (!r) return;
     // only a live old socket is "another tab"; a dead one is just a reconnect
     if (r.socketId && r.socketId !== socketId && r.connected) {
-      this.opts.emitter.toSocket(r.socketId, 'race:error', {
+      this.emitError(r.socketId, {
         code: 'REPLACED',
         message: 'This race continued in another tab.',
       });
@@ -187,16 +216,30 @@ export class RaceManager {
     r.disconnectedAt = null;
     this.socketIndex.set(socketId, race.channelId);
     race.broadcastState();
+    this.rooms.checkIdle(race);
   }
 
-  private leaveRace(race: Race, key: string) {
-    this.racerIndex.delete(key);
-    race.leave(key);
+  /** PRD E12 – an identity holds at most one seat: leave any race other than `keep`. */
+  leaveOtherRace(key: string, keep: Race) {
+    const current = this.raceOf(key);
+    if (current && current !== keep) this.leaveRace(current, key);
   }
 
-  private createPublic(): Race {
+  /** A socket is in one place: drop spectating, and any seat it holds outside `keep`. */
+  releaseSocket(socketId: string, keep: Race) {
+    if (this.detachSpectator(socketId)) return;
+    const race = this.raceOfSocket(socketId);
+    const r = race?.racerBySocket(socketId);
+    if (race && r && race !== keep) {
+      this.socketIndex.delete(socketId);
+      this.leaveRace(race, r.racerId);
+    }
+  }
+
+  createRace(mode: 'PUBLIC' | 'PRIVATE', roomCode: string | null = null): Race {
     const race = new Race({
-      mode: 'PUBLIC',
+      mode,
+      roomCode,
       passage: toDTO(this.opts.passages.random()),
       timings: this.opts.timings,
       emitter: this.opts.emitter,
@@ -204,7 +247,8 @@ export class RaceManager {
       now: this.now,
       onFinished: (r) => {
         void this.opts.onRaceFinished?.(r);
-        setTimeout(() => this.deleteRace(r), RESULTS_LINGER_MS);
+        // private rooms stay open for a rematch
+        if (r.mode === 'PUBLIC') setTimeout(() => this.deleteRace(r), RESULTS_LINGER_MS);
       },
       onEmpty: (r) => this.deleteRace(r),
     });
@@ -214,9 +258,29 @@ export class RaceManager {
 
   deleteRace(race: Race) {
     race.dispose();
+    if (race.idleTimer) clearTimeout(race.idleTimer);
+    race.idleTimer = null;
     if (this.racesByChannel.get(race.channelId) !== race) return;
     this.racesByChannel.delete(race.channelId);
+    if (race.roomCode) this.rooms.byCode.delete(race.roomCode);
     for (const [k, ch] of this.racerIndex) if (ch === race.channelId) this.racerIndex.delete(k);
     for (const [s, ch] of this.socketIndex) if (ch === race.channelId) this.socketIndex.delete(s);
+  }
+
+  // ---------- internals ----------
+
+  private detachSpectator(socketId: string): boolean {
+    const race = this.raceOfSocket(socketId);
+    if (!race?.spectators.has(socketId)) return false;
+    this.socketIndex.delete(socketId);
+    race.removeSpectator(socketId);
+    this.rooms.checkIdle(race);
+    return true;
+  }
+
+  private leaveRace(race: Race, key: string) {
+    this.racerIndex.delete(key);
+    race.leave(key);
+    this.rooms.checkIdle(race);
   }
 }

@@ -53,6 +53,46 @@ export function registerHandlers(socket: SrSocket, manager: RaceManager) {
     wrap(schemas['queue:join'], () => manager.joinPublic(identity, socket.id)),
   );
   socket.on(
+    'race:spectate',
+    wrap(schemas['race:spectate'], () => manager.spectatePublic(socket.id)),
+  );
+  socket.on(
+    'room:create',
+    wrap(schemas['room:create'], () => manager.rooms.create(identity)),
+  );
+  socket.on(
+    'room:join',
+    wrap(schemas['room:join'], (p) => manager.rooms.join(identity, socket.id, p.code, p.spectator)),
+  );
+  socket.on(
+    'room:addBot',
+    wrap(schemas['room:addBot'], () => {
+      manager.rooms.addBot(identity, socket.id);
+      return null;
+    }),
+  );
+  socket.on(
+    'room:removeBot',
+    wrap(schemas['room:removeBot'], (p) => {
+      manager.rooms.removeBot(identity, socket.id, p.racerId);
+      return null;
+    }),
+  );
+  socket.on(
+    'room:start',
+    wrap(schemas['room:start'], () => {
+      manager.rooms.start(identity, socket.id);
+      return null;
+    }),
+  );
+  socket.on(
+    'room:rematch',
+    wrap(schemas['room:rematch'], () => {
+      manager.rooms.rematch(identity, socket.id);
+      return null;
+    }),
+  );
+  socket.on(
     'race:leave',
     wrap(schemas['race:leave'], () => {
       manager.leave(identity, socket.id);

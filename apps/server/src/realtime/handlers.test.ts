@@ -75,6 +75,41 @@ describe('socket handshake', () => {
     }
   });
 
+  it('runs the private room events over sockets', async () => {
+    const host = await srv.newGuest();
+    const friend = await srv.newGuest();
+    const a = await connectClient(srv.url, host.cookie);
+    const b = await connectClient(srv.url, friend.cookie);
+
+    const created = await emitAck<{ code: string }>(a, 'room:create', {});
+    if (!created.ok) throw new Error(created.error.message);
+    const { code } = created.data;
+    expect((await emitAck(a, 'room:join', { code })).ok).toBe(true);
+    expect((await emitAck(b, 'room:join', { code })).ok).toBe(true);
+
+    expect(await emitAck(b, 'room:start', {})).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_HOST' },
+    });
+    expect(await emitAck(a, 'room:addBot', {})).toEqual({ ok: true, data: null });
+    expect(await emitAck(a, 'room:removeBot', { racerId: 'b:1' })).toEqual({
+      ok: true,
+      data: null,
+    });
+    expect(await emitAck(a, 'room:rematch', {})).toMatchObject({
+      ok: false,
+      error: { code: 'BAD_STATE' },
+    });
+    expect(await emitAck(a, 'room:start', {})).toEqual({ ok: true, data: null });
+    expect(srv.manager.rooms.byCode.get(code)?.status).toBe('COUNTDOWN');
+    expect(await emitAck(b, 'room:join', { code: 'NOPE' })).toMatchObject({
+      ok: false,
+      error: { code: 'ROOM_NOT_FOUND' },
+    });
+    a.close();
+    b.close();
+  });
+
   it('acks VALIDATION for a bad payload', async () => {
     const { cookie } = await srv.newGuest();
     const s = await connectClient(srv.url, cookie);
