@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-bg: var(--sr-bg);
+  --color-surface: var(--sr-surface);
+  --color-surface-2: var(--sr-surface-2);
+  --color-border: var(--sr-border);
+  --color-text: var(--sr-text);
+  --color-muted: var(--sr-text-muted);
+  --color-primary: var(--sr-primary);
+  --color-primary-hover: var(--sr-primary-hover);
+  --color-on-primary: var(--sr-on-primary);
+  --color-link: var(--sr-link);
+  --color-correct: var(--sr-correct);
+  --color-error: var(--sr-error);
+  --color-error-bg: var(--sr-error-bg);
+  --color-success: var(--sr-success);
+  --color-warning-bg: var(--sr-warning-bg);
+  --color-belt: var(--sr-belt);
+  --color-belt-slat: var(--sr-belt-slat);
+  --color-belt-edge: var(--sr-belt-edge);
+  --color-wood: var(--sr-wood);
+  --color-wood-dark: var(--sr-wood-dark);
+  --color-noren: var(--sr-noren);
+  --color-focus: var(--sr-focus);
+  --font-display: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --shadow-card: var(--sr-shadow-card);
+  --shadow-raised: var(--sr-shadow-raised);
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--sr-focus);
+    outline-offset: 2px;
+  }
+}

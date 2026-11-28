@@ -1,0 +1,32 @@
+import { createBrowserRouter, type RouteObject } from 'react-router';
+import { AppShell } from './components/layout/AppShell';
+import { HomePage } from './routes/HomePage';
+import { PracticePage } from './routes/PracticePage';
+import { RacePage } from './routes/RacePage';
+import { RoomPage } from './routes/RoomPage';
+import { LoginPage } from './routes/LoginPage';
+import { SignupPage } from './routes/SignupPage';
+import { ProfilePage } from './routes/ProfilePage';
+import { LeaderboardPage } from './routes/LeaderboardPage';
+import { NotFoundPage } from './routes/NotFoundPage';
+
+export const routes: RouteObject[] = [
+  {
+    element: <AppShell />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/practice', element: <PracticePage /> },
+      { path: '/race', element: <RacePage /> },
+      { path: '/r/:code', element: <RoomPage /> },
+      { path: '/login', element: <LoginPage /> },
+      { path: '/signup', element: <SignupPage /> },
+      { path: '/u/:username', element: <ProfilePage /> },
+      { path: '/leaderboard', element: <LeaderboardPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+];
+
+export function createAppRouter() {
+  return createBrowserRouter(routes);
+}

@@ -49,7 +49,7 @@ Tests: `wpm(250, 60000) === 50`; `wpm(10, 0) === 0`; `accuracy(0,0) === 100`; `t
 **Verify:** Standard checks.
 **Depends on:** T02
 
-## [ ] T05 â€“ Web app scaffold with Tailwind, fonts, tokens and router
+## [x] T05 â€“ Web app scaffold with Tailwind, fonts, tokens and router
 **Goal:** `apps/web` builds and renders placeholder pages with the design tokens.
 **Files:** `apps/web/package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `public/favicon.svg` (temporary: a 64Ã—48 rounded rect filled `#FF7A59`; replaced in T07), `src/main.tsx`, `src/router.tsx`, `src/styles/tokens.css`, `src/styles/index.css`, `src/test/setup.ts`, `src/routes/*.tsx` (the 9 pages of ARCH Â§15.1 as placeholders, each with an `<h1>`), `src/components/layout/AppShell.tsx`, `src/App.test.tsx`.
 **Requirements:**
