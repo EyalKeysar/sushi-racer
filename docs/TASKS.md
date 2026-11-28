@@ -257,7 +257,7 @@ Tests: stats for a fixture of mixed results (public, private, practice, DNF, bot
 **Verify:** Standard checks; build check.
 **Depends on:** T27
 
-## [ ] T29 – Leaderboard
+## [x] T29 – Leaderboard
 **Goal:** The leaderboard API and page.
 **Files:** `apps/server/src/stats/leaderboard.ts`, `src/http/routes/leaderboard.ts` (+ tests); web `src/routes/LeaderboardPage.tsx` + test.
 **Requirements:** ARCH A10's exact rules and the 30 s cache (export `clearLeaderboardCache()` for tests); DESIGN §4.10 (tabs stored in the URL query, medals, own-row highlight, sticky own row, skeleton, empty state); PRD US-07.
