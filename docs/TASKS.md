@@ -1,4 +1,4 @@
-﻿# Sushi Racer â€“ Implementation Tasks
+# Sushi Racer â€“ Implementation Tasks
 
 How to use (see CLAUDE.md): do **only** the first task whose heading starts with `[ ]`. Read only the doc sections it references. Run its verification commands. Change its heading to `[x]`, commit as `<TaskID>: <title>`, stop and report.
 
@@ -34,7 +34,7 @@ Milestones: M1 scaffolding (T01â€“T10) Â· M2 playable single player (T11�
 **Verify:** Standard checks.
 **Depends on:** T01
 
-## [ ] T03 â€“ Typing engine
+## [x] T03 â€“ Typing engine
 **Goal:** Pure engine implementing the input model.
 **Files:** `packages/shared/src/engine.ts`, `packages/shared/src/engine.test.ts`, `index.ts`.
 **Requirements:** ARCH Â§6 API and `reduce` rules; PRD Â§6. Table-driven tests must cover at least: segment splitting (`"Call me Ishmael."` â†’ `["Call ","me ","Ishmael."]`); correct word commits on its trailing space; last word finishes without a space; wrong char â†’ `error-start`, next wrong char â†’ `error`; progressChars stops at the first error; error cap of 10 extra chars â†’ `blocked`, still counted as a keystroke; backspacing out of an error makes the input error-free again; backspace at empty input is a no-op and isn't counted; clearWord; accuracy counters (text `"Call me Ishmael."`, keys `C`,`x`,Backspace,`a`,`l`,`l`,space â†’ totalKeystrokes 6, correctKeystrokes 5, committed 5); a finished state ignores further actions; `segmentBoundaries("Call me Ishmael.")` = `[0,5,8,16]`; `restoreEngine` copies counters and starts with empty input.
