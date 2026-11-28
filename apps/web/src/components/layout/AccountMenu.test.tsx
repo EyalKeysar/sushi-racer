@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { AccountMenu } from './AccountMenu';
 import { mockFetch, renderWithProviders, TEST_GUEST } from '../../test/utils';
 
@@ -12,7 +13,11 @@ describe('AccountMenu', () => {
       identity: { ...TEST_GUEST, sushi: (body as { sushi: string }).sushi },
     }));
     vi.stubGlobal('fetch', mockFetch({ 'PATCH /api/me': patch }));
-    renderWithProviders(<AccountMenu />);
+    renderWithProviders(
+      <MemoryRouter>
+        <AccountMenu />
+      </MemoryRouter>,
+    );
 
     await userEvent.click(screen.getByRole('button', { name: /Guest Wasabi 482/ }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Choose sushi' }));

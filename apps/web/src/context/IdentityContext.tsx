@@ -8,11 +8,17 @@ import {
   type ReactNode,
 } from 'react';
 import type { Identity, SushiKind } from '@sushi/shared';
-import { apiGet, apiPatch } from '../lib/api';
+import { apiGet, apiPatch, apiPost } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { syncClock } from '../lib/clock';
 
 export type SocketStatus = 'connecting' | 'connected' | 'disconnected';
+
+export interface SignupInput {
+  username: string;
+  password: string;
+  sushi: SushiKind;
+}
 
 interface IdentityState {
   identity: Identity | null;
@@ -21,6 +27,9 @@ interface IdentityState {
   socketStatus: SocketStatus;
   refresh: () => Promise<void>;
   setSushi: (sushi: SushiKind) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
+  signup: (input: SignupInput) => Promise<void>;
+  logout: () => Promise<void>;
   /** disconnect + connect so the handshake carries new cookies (after login/logout) */
   reconnectSocket: () => void;
 }
@@ -96,9 +105,61 @@ export function IdentityProvider({
     setIdentity(id);
   }, []);
 
+  const adopt = useCallback(
+    (id: Identity) => {
+      setIdentity(id);
+      reconnectSocket();
+    },
+    [reconnectSocket],
+  );
+
+  const login = useCallback(
+    async (username: string, password: string) => {
+      const res = await apiPost<{ identity: Identity }>('/api/auth/login', { username, password });
+      adopt(res.identity);
+    },
+    [adopt],
+  );
+
+  const signup = useCallback(
+    async (input: SignupInput) => {
+      const res = await apiPost<{ identity: Identity }>('/api/auth/signup', input);
+      adopt(res.identity);
+    },
+    [adopt],
+  );
+
+  const logout = useCallback(async () => {
+    await apiPost('/api/auth/logout');
+    const { identity: guest } = await apiGet<{ identity: Identity }>('/api/me');
+    adopt(guest);
+  }, [adopt]);
+
   const value = useMemo(
-    () => ({ identity, loading, error, socketStatus, refresh, setSushi, reconnectSocket }),
-    [identity, loading, error, socketStatus, refresh, setSushi, reconnectSocket],
+    () => ({
+      identity,
+      loading,
+      error,
+      socketStatus,
+      refresh,
+      setSushi,
+      login,
+      signup,
+      logout,
+      reconnectSocket,
+    }),
+    [
+      identity,
+      loading,
+      error,
+      socketStatus,
+      refresh,
+      setSushi,
+      login,
+      signup,
+      logout,
+      reconnectSocket,
+    ],
   );
   return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;
 }

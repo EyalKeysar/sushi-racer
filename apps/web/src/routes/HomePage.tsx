@@ -121,9 +121,9 @@ export function HomePage() {
         <Card>
           <h2 className="font-display text-xl font-semibold">Your stats</h2>
           <p className="mt-2 text-muted">Sign up to keep your stats forever.</p>
-          <Button className="mt-4" variant="secondary" disabled title="Coming soon">
+          <Link to="/signup" className={buttonClasses('secondary', 'md', 'mt-4')}>
             Sign up
-          </Button>
+          </Link>
         </Card>
         <Card>
           <h2 className="font-display text-xl font-semibold">How it works</h2>

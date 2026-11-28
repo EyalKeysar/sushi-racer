@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import type { SushiKind } from '@sushi/shared';
 import { useIdentity } from '../../context/IdentityContext';
 import { Sushi } from '../sushi/Sushi';
 import { SushiPicker } from '../sushi/SushiPicker';
-import { Button } from '../ui/Button';
+import { Button, buttonClasses } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { useToast } from '../ui/Toast';
 
-/** DESIGN §3 Header right side: guest chip with menu (log in/sign up come in T27). */
+const ITEM = 'block w-full rounded-sm px-3 py-2 text-left text-sm hover:bg-surface-2';
+
+/** DESIGN §3 Header right side: guest chip (+ log in) or user chip, each with a menu. */
 export function AccountMenu() {
-  const { identity, setSushi } = useIdentity();
+  const { identity, setSushi, logout } = useIdentity();
+  const navigate = useNavigate();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -31,7 +35,19 @@ export function AccountMenu() {
     };
   }, [open]);
 
-  if (!identity) return null;
+  if (!identity) {
+    return (
+      <>
+        <Link to="/login" className={buttonClasses('ghost')}>
+          Log in
+        </Link>
+        <Link to="/signup" className={buttonClasses('secondary', 'md', 'hidden sm:inline-flex')}>
+          Sign up
+        </Link>
+      </>
+    );
+  }
+  const isGuest = identity.kind === 'guest';
 
   async function save() {
     setSaving(true);
@@ -45,48 +61,88 @@ export function AccountMenu() {
     }
   }
 
+  async function logOut() {
+    setOpen(false);
+    navigate('/'); // leave any race before the identity changes
+    try {
+      await logout();
+    } catch (e) {
+      toast.show(e instanceof Error ? e.message : 'Could not log out');
+    }
+  }
+
   return (
-    <div ref={wrap} className="relative">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-10 items-center gap-2 rounded-full border border-border px-2 pr-3 text-sm font-medium hover:bg-surface-2"
-      >
-        <Sushi kind={identity.sushi} size={24} decorative />
-        <span className="max-w-[12rem] truncate">{identity.displayName}</span>
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 z-30 mt-2 w-56 rounded-md border border-border bg-surface p-1 shadow-raised"
-        >
-          <button
-            role="menuitem"
-            type="button"
-            className="w-full rounded-sm px-3 py-2 text-left text-sm hover:bg-surface-2"
-            onClick={() => {
-              setDraft(identity.sushi);
-              setOpen(false);
-              setPicking(true);
-            }}
-          >
-            Choose sushi
-          </button>
-        </div>
+    <>
+      {isGuest && (
+        <Link to="/login" className={buttonClasses('ghost')}>
+          Log in
+        </Link>
       )}
-      <Dialog open={picking} onClose={() => setPicking(false)} title="Choose your sushi">
-        <SushiPicker value={draft} onChange={setDraft} />
-        <div className="mt-6 flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setPicking(false)}>
-            Cancel
-          </Button>
-          <Button onClick={save} loading={saving}>
-            Save
-          </Button>
-        </div>
-      </Dialog>
-    </div>
+      <div ref={wrap} className="relative">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="flex h-10 items-center gap-2 rounded-full border border-border px-2 text-sm font-medium hover:bg-surface-2 sm:pr-3"
+        >
+          <Sushi kind={identity.sushi} size={24} decorative />
+          <span className="sr-only max-w-[12rem] truncate sm:not-sr-only">
+            {identity.displayName}
+          </span>
+        </button>
+        {open && (
+          <div
+            role="menu"
+            className="absolute right-0 z-30 mt-2 w-56 rounded-md border border-border bg-surface p-1 shadow-raised"
+          >
+            {isGuest ? (
+              <>
+                <button
+                  role="menuitem"
+                  type="button"
+                  className={ITEM}
+                  onClick={() => {
+                    setDraft(identity.sushi);
+                    setOpen(false);
+                    setPicking(true);
+                  }}
+                >
+                  Choose sushi
+                </button>
+                <Link role="menuitem" to="/signup" className={ITEM} onClick={() => setOpen(false)}>
+                  Sign up to save stats
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  role="menuitem"
+                  to={`/u/${identity.displayName}`}
+                  className={ITEM}
+                  onClick={() => setOpen(false)}
+                >
+                  Profile
+                </Link>
+                <button role="menuitem" type="button" className={ITEM} onClick={logOut}>
+                  Log out
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        <Dialog open={picking} onClose={() => setPicking(false)} title="Choose your sushi">
+          <SushiPicker value={draft} onChange={setDraft} />
+          <div className="mt-6 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setPicking(false)}>
+              Cancel
+            </Button>
+            <Button onClick={save} loading={saving}>
+              Save
+            </Button>
+          </div>
+        </Dialog>
+      </div>
+    </>
   );
 }

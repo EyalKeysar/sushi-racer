@@ -241,7 +241,7 @@ Tests: the hash format is `scrypt$16384$8$1$…` and verify returns true/false c
 **Verify:** Standard checks. `npm run admin:reset-password -w @sushi/server -- <existingUser> newpass123` prints `Password reset for <existingUser>`; with an unknown name it prints `No user named <name>` and exits with code 1.
 **Depends on:** T15
 
-## [ ] T27 – Login and signup pages
+## [x] T27 – Login and signup pages
 **Goal:** The account UI.
 **Files:** `apps/web/src/routes/{LoginPage,SignupPage}.tsx`, `context/IdentityContext.tsx` (`login`, `signup`, `logout`, reconnecting the socket after each), the Header user chip and menu (DESIGN §3), test `SignupPage.test.tsx`.
 **Requirements:** DESIGN §4.8, all states; PRD US-04 AC4 and US-05; the `?next=` redirect; logged-in users visiting these pages are redirected.

@@ -16,6 +16,7 @@ import { CountdownOverlay } from './CountdownOverlay';
 import { PassageText } from './PassageText';
 import { RaceResults } from './RaceResults';
 import { RaceStatusDetails } from './RaceStatusDetails';
+import { SignupPrompt } from './SignupPrompt';
 import { Track } from './Track';
 import { TypingPanel } from './TypingPanel';
 
@@ -152,7 +153,10 @@ export function RaceView({
       <RaceStatusDetails racers={snap.racers} passageLength={snap.passage.text.length} />
 
       {(status === 'FINISHED' || state.myResult) && (
-        <RaceResults snapshot={snap} myResult={state.myResult} actions={resultActions} />
+        <>
+          <RaceResults snapshot={snap} myResult={state.myResult} actions={resultActions} />
+          {me && <SignupPrompt />}
+        </>
       )}
 
       {status === 'WAITING' ? (
