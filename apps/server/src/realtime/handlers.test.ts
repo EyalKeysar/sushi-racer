@@ -1,4 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { FinishResultDTO, RaceSnapshot } from '@sushi/shared';
+import { prisma } from '../db';
 import { connectClient, createTestServer, emitAck, type TestServer } from '../../test/helpers';
 
 describe('socket handshake', () => {
@@ -19,6 +21,55 @@ describe('socket handshake', () => {
     expect(res.ok).toBe(true);
     if (res.ok) expect(Math.abs(res.data.serverNow - Date.now())).toBeLessThan(1000);
     s.close();
+  });
+
+  it('plays a full public race over sockets and stores the results', async () => {
+    const fast = await createTestServer({ SR_COUNTDOWN_MS: '200', SR_LOBBY_FILL_MS: '200' });
+    try {
+      const { cookie, identity } = await fast.newGuest();
+      const s = await connectClient(fast.url, cookie);
+      const joined = await emitAck<RaceSnapshot>(s, 'queue:join', {});
+      expect(joined.ok).toBe(true);
+      if (!joined.ok) return;
+      const snap = joined.data;
+      expect(snap.you).toBe(`g:${identity.id}`);
+
+      // wait for RACING
+      await vi.waitFor(
+        () => expect(fast.manager.raceOf(`g:${identity.id}`)?.status).toBe('RACING'),
+        {
+          timeout: 3000,
+        },
+      );
+      const race = fast.manager.raceOf(`g:${identity.id}`)!;
+      expect(race.racers).toHaveLength(3);
+
+      s.emit('race:progress', { raceId: snap.raceId, committed: 0, progressChars: 4 });
+      await vi.waitFor(() => expect(race.racer(`g:${identity.id}`)!.progressChars).toBe(4));
+
+      await new Promise((r) => setTimeout(r, 300));
+      const fin = await emitAck<FinishResultDTO>(s, 'race:finish', {
+        raceId: snap.raceId,
+        totalKeystrokes: 50,
+        correctKeystrokes: 48,
+      });
+      expect(fin.ok).toBe(true);
+      if (fin.ok) {
+        expect(fin.data.place).toBeGreaterThanOrEqual(1);
+        expect(fin.data.accuracy).toBe(96);
+      }
+
+      await vi.waitFor(
+        async () => {
+          const rows = await prisma.raceResult.findMany({ where: { raceId: snap.raceId } });
+          expect(rows).toHaveLength(3);
+        },
+        { timeout: 3000 },
+      );
+      s.close();
+    } finally {
+      await fast.close();
+    }
   });
 
   it('acks VALIDATION for a bad payload', async () => {

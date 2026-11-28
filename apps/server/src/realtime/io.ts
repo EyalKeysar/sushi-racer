@@ -8,6 +8,9 @@ import {
 } from '@sushi/shared';
 import type { Deps } from '../deps';
 import { resolveIdentity } from '../auth/identity';
+import { RaceManager } from '../race/RaceManager';
+import { saveRaceResults } from '../race/persist';
+import type { RaceEmitter } from '../race/types';
 import { registerHandlers, type SocketData } from './handlers';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -15,8 +18,13 @@ type InterServer = {};
 export type SrServer = Server<ClientToServerEvents, ServerToClientEvents, InterServer, SocketData>;
 export type SrSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterServer, SocketData>;
 
+export interface Realtime {
+  io: SrServer;
+  manager: RaceManager;
+}
+
 /** ARCH §10 – Socket.IO server on the same origin, authenticated by the identity cookies. */
-export function createIo(httpServer: http.Server, deps: Deps): SrServer {
+export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
   const io: SrServer = new Server(httpServer, {
     path: '/socket.io',
     serveClient: false,
@@ -27,6 +35,18 @@ export function createIo(httpServer: http.Server, deps: Deps): SrServer {
     pingInterval: 10000,
     pingTimeout: 8000,
     maxHttpBufferSize: 64 * 1024,
+  });
+
+  const emitter: RaceEmitter = {
+    toSocket: (socketId, event, payload) => {
+      (io.to(socketId).emit as (ev: string, p: unknown) => boolean)(event, payload);
+    },
+  };
+  const manager = new RaceManager({
+    emitter,
+    passages: deps.passages,
+    timings: deps.config.timings,
+    onRaceFinished: (race) => saveRaceResults(deps.prisma, race),
   });
 
   io.use((socket, next) => {
@@ -40,6 +60,6 @@ export function createIo(httpServer: http.Server, deps: Deps): SrServer {
       .catch(() => next(new Error('NO_IDENTITY')));
   });
 
-  io.on('connection', (socket) => registerHandlers(io, socket));
-  return io;
+  io.on('connection', (socket) => registerHandlers(socket, manager));
+  return { io, manager };
 }

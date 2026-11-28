@@ -203,6 +203,15 @@ export class Race {
     r.connected = false;
   }
 
+  /** Socket dropped mid-race: keep the slot (grace handling in T23). */
+  markDisconnected(racerId: string) {
+    const r = this.racer(racerId);
+    if (!r) return;
+    r.connected = false;
+    r.disconnectedAt = this.now();
+    this.broadcastState();
+  }
+
   // ---------- state machine ----------
 
   startCountdown() {

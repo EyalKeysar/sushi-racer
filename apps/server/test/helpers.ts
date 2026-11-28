@@ -10,7 +10,8 @@ import type {
   ServerToClientEvents,
 } from '@sushi/shared';
 import { createApp } from '../src/app';
-import { createIo, type SrServer } from '../src/realtime/io';
+import { createRealtime, type SrServer } from '../src/realtime/io';
+import type { RaceManager } from '../src/race/RaceManager';
 import { loadConfig } from '../src/config';
 import { prisma } from '../src/db';
 import type { Deps } from '../src/deps';
@@ -35,6 +36,7 @@ export interface TestServer {
   url: string;
   app: Express;
   io: SrServer;
+  manager: RaceManager;
   deps: Deps;
   /** GET /api/me with no cookie → a fresh guest; returns its cookie header + identity */
   newGuest(): Promise<{ cookie: string; identity: Identity }>;
@@ -46,13 +48,14 @@ export async function createTestServer(env: Record<string, string> = {}): Promis
   const deps = await makeDeps(env);
   const app = createApp(deps);
   const server = http.createServer(app);
-  const io = createIo(server, deps);
+  const { io, manager } = createRealtime(server, deps);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   return {
     url: `http://127.0.0.1:${port}`,
     app,
     io,
+    manager,
     deps,
     async newGuest() {
       const res = await request(app).get('/api/me');

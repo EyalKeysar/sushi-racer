@@ -170,7 +170,7 @@ Tests (fake timers, fake emitter): 1 human → at 8 s, 2 bots are added and the 
 **Verify:** Standard checks.
 **Depends on:** T03, T17
 
-## [ ] T19 – RaceManager, public matchmaking handlers and persistence
+## [x] T19 – RaceManager, public matchmaking handlers and persistence
 **Goal:** Real public races over Socket.IO, with results stored.
 **Files:** `apps/server/src/race/{RaceManager,persist}.ts`, `RaceManager.test.ts`, `realtime/handlers.ts` (`queue:join`, `race:progress`, `race:finish`, `race:leave`, plus a basic `disconnect`: leave in WAITING/COUNTDOWN, mark disconnected in RACING; the full grace logic comes in T23), `realtime/schemas.ts`, `handlers.test.ts` (integration).
 **Requirements:** ARCH §12.1 matchmaking, §11.1 persistence, §9.5, and the §10 rows for these events. RaceManager keeps `racesById`, `racesByChannel`, `racerIndex: Map<identityKey, channelId>` and `socketIndex: Map<socketId, channelId>`, and exposes `stats()` for A11.

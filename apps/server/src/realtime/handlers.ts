@@ -1,9 +1,10 @@
 import { ZodError, type ZodTypeAny, type z } from 'zod';
 import type { AckResponse, Identity } from '@sushi/shared';
 import { GameError } from '../race/errors';
+import type { RaceManager } from '../race/RaceManager';
 import { log } from '../logger';
 import { schemas } from './schemas';
-import type { SrServer, SrSocket } from './io';
+import type { SrSocket } from './io';
 
 export interface SocketData {
   identity: Identity;
@@ -38,10 +39,34 @@ export function wrap<S extends ZodTypeAny, T>(
   };
 }
 
-export function registerHandlers(_io: SrServer, socket: SrSocket) {
-  log.debug('socket connected', { id: socket.id, who: socket.data.identity.displayName });
+export function registerHandlers(socket: SrSocket, manager: RaceManager) {
+  const identity = socket.data.identity;
+  log.debug('socket connected', { id: socket.id, who: identity.displayName });
+  manager.socketConnected(socket.id, identity);
+
   socket.on(
     'time:sync',
     wrap(schemas['time:sync'], () => ({ serverNow: Date.now() })),
   );
+  socket.on(
+    'queue:join',
+    wrap(schemas['queue:join'], () => manager.joinPublic(identity, socket.id)),
+  );
+  socket.on(
+    'race:leave',
+    wrap(schemas['race:leave'], () => {
+      manager.leave(identity, socket.id);
+      return null;
+    }),
+  );
+  socket.on(
+    'race:finish',
+    wrap(schemas['race:finish'], (p) => manager.finish(identity, p)),
+  );
+  // no ack; invalid payloads are dropped silently (ARCH §9.2)
+  socket.on('race:progress', (p: unknown) => {
+    const parsed = schemas['race:progress'].safeParse(p);
+    if (parsed.success) manager.progress(identity, parsed.data);
+  });
+  socket.on('disconnect', () => manager.disconnect(socket.id));
 }
