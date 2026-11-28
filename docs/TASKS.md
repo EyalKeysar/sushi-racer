@@ -162,7 +162,7 @@ Tests: with a fixed seed, `progressAt` never decreases, `progressAt(0) === 0` an
 **Verify:** Standard checks.
 **Depends on:** T04, T09
 
-## [ ] T18 – Race state machine (public flow)
+## [x] T18 – Race state machine (public flow)
 **Goal:** A `Race` class implementing ARCH §11 for public races, testable without sockets.
 **Files:** `apps/server/src/race/{Race,types}.ts`, `Race.test.ts`.
 **Requirements:** ARCH §11 table (WAITING→COUNTDOWN→RACING→FINISHED, public parts); hooks for ARCH §12.1 steps 4–5 (`addHuman`, `addBot`, `removeRacer`, `replaceBotWith`); `handleProgress` per ARCH §9.2; `handleFinish` per ARCH §9.4 (places per PRD §5.4); DNF rules of PRD §7; `race:tick` every `TICK_MS`; per-recipient `race:state` snapshots through `RaceEmitter { toSocket(socketId, event, payload): void }`; end conditions; callbacks `onFinished(race)` (persistence in T19) and `onEmpty(race)`. Timings come from `config.timings`. `RacerState` in `race/types.ts` has: racerId, identity (or null for bots), isBot, displayName, sushi, slot, socketId (or null), connected, disconnectedAt, status, committed, progressChars, wpm, accuracy, durationMs, place, bot (or null).
