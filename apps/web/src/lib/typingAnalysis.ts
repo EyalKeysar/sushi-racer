@@ -1,3 +1,5 @@
+import { wpm } from '@sushi/shared';
+
 /**
  * DESIGN §4.12 – post-race typing report: per-word speed heatmap and per-key keyboard stats.
  * Pure functions; the data is recorded locally by useTypingEngine (nothing is sent to the server).
@@ -52,6 +54,50 @@ export function wordSpeeds(text: string, reachedAt: number[]): WordSpeed[] {
     out.push({ start, end, word: m[0], wpm: m[0].length / 5 / (ms / 60000) });
   }
   return out;
+}
+
+// ---------- speed over time ----------
+
+export const SPEED_WINDOW_MS = 3000;
+
+export interface SpeedPoint {
+  /** ms since GO */
+  t: number;
+  wpm: number;
+}
+
+export interface SpeedSeries {
+  points: SpeedPoint[];
+  /** average WPM over the whole recorded span */
+  average: number;
+  startMs: number;
+  endMs: number;
+}
+
+/**
+ * Speed over the last SPEED_WINDOW_MS, sampled from 1 s after the start to the finish (at most
+ * about 100 samples). After a reload only the part typed since then has timing.
+ */
+export function speedSeries(reachedAt: number[], maxPoints = 100): SpeedSeries | null {
+  const known = reachedAt.filter((t) => Number.isFinite(t));
+  const resumed = known.length < reachedAt.length;
+  // after a reload, the first timed character marks the start and is not counted
+  const startMs = resumed ? (known[0] ?? 0) : 0;
+  const typed = resumed ? known.slice(1) : known;
+  const endMs = typed[typed.length - 1];
+  if (endMs === undefined || endMs <= startMs) return null;
+
+  const step = Math.max(500, Math.ceil((endMs - startMs) / maxPoints));
+  const times: number[] = [];
+  for (let t = startMs + 1000; t < endMs - step / 2; t += step) times.push(t);
+  times.push(endMs);
+
+  const points = times.map((t) => {
+    const from = Math.max(startMs, t - SPEED_WINDOW_MS);
+    const chars = typed.filter((at) => at > from && at <= t).length;
+    return { t, wpm: wpm(chars, t - from) };
+  });
+  return { points, average: wpm(typed.length, endMs - startMs), startMs, endMs };
 }
 
 // ---------- keyboard ----------

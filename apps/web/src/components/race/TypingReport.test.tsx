@@ -44,5 +44,11 @@ describe('typing report', () => {
     expect(screen.getAllByTestId('heat-word')).toHaveLength(2);
     expect(screen.getByTestId('key-b')).toHaveTextContent('50%'); // pressed x when b was expected
     expect(screen.getByText('Your keys')).toBeInTheDocument();
+    const graph = screen.getByRole('img', { name: /^Speed over time\. Average \d+ WPM/ });
+    expect(graph).toHaveAttribute('tabindex', '0');
+    expect(screen.getByTestId('average-line')).toBeInTheDocument();
+    graph.focus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getAllByText(/^\d+:\d\d · \d+ WPM$/).length).toBeGreaterThan(0);
   });
 });

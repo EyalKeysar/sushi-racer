@@ -294,3 +294,10 @@ Tests: a route change focuses the h1; the countdown region has `aria-live="asser
 **Requirements:** ARCH §16.4 exactly. Use `getByRole` selectors (buttons "Race friends" and "Start race"; the textbox "Type the passage here"). Read the room code from the URL (`/r/XXXXXX`).
 **Verify:** `npx playwright install chromium` (one time; needs internet), then `npm run e2e` passes; standard checks.
 **Depends on:** T32
+
+## [x] T34 – Speed-over-time graph and gliding caret
+**Goal:** Show typing speed across the race in the results, and move the cursor smoothly.
+**Files:** `apps/web/src/components/race/{SpeedGraph,PassageText,TypingPanel}.tsx`, `lib/typingAnalysis.ts`, `lib/chart.ts`, `components/profile/WpmChart.tsx`, tests.
+**Requirements:** DESIGN §4.12 (speed over time) and §5 (caret).
+**Verify:** Standard checks; build check. Manual: finish a practice race with a pause; the graph dips there, and the cursor glides between characters.
+**Depends on:** T31

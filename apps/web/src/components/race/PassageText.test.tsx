@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { PassageText } from './PassageText';
 
 const TEXT = 'Call me Ishmael.';
@@ -15,6 +15,36 @@ describe('PassageText', () => {
     expect(cls(container, 7)).toContain('text-error'); // space in error
     expect(container.querySelector('[data-i="7"]')?.textContent).toBe('·');
     expect(cls(container, 8)).toContain('text-text'); // untyped
+  });
+
+  it('keeps one caret that glides along a line and jumps between lines', () => {
+    // pretend each character is 10 px wide and the line breaks after "Call me "
+    const left = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const i = Number(this.dataset.i ?? 0);
+      return (i < 8 ? i : i - 8) * 10;
+    });
+    const top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return Number(this.dataset.i ?? 0) < 8 ? 0 : 38;
+    });
+    const { rerender } = render(<PassageText text={TEXT} committed={0} input="" />);
+    const caret = screen.getByTestId('caret');
+    expect(caret.style.transition).toBe('transform 0ms linear');
+
+    rerender(<PassageText text={TEXT} committed={0} input="C" />);
+    expect(screen.getByTestId('caret')).toBe(caret); // same element, so CSS can animate it
+    expect(caret.style.transform).toContain('translate(9px');
+    const ms = Number(/transform (\d+(\.\d+)?)ms/.exec(caret.style.transition)![1]);
+    expect(ms).toBeGreaterThanOrEqual(80);
+    expect(ms).toBeLessThanOrEqual(160);
+
+    rerender(<PassageText text={TEXT} committed={8} input="" />); // next line
+    expect(caret.style.transition).toBe('transform 0ms linear');
+    left.mockRestore();
+    top.mockRestore();
   });
 
   it('underlines the current word only', () => {

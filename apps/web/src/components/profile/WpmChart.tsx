@@ -2,11 +2,10 @@ import { useState } from 'react';
 import type { ProfileDTO } from '@sushi/shared';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { formatDateTime, formatWpm, MODE_LABELS } from '../../lib/format';
+import { niceAxis } from '../../lib/chart';
 
 const HEIGHT = 220;
 const PAD = { left: 36, right: 12, top: 12, bottom: 12 };
-const STEP = 20;
-const MAX_STEPS = 12;
 
 /** DESIGN §4.9 – hand-written SVG line chart of the last 50 finished races. */
 export function WpmChart({ points }: { points: ProfileDTO['chart'] }) {
@@ -14,9 +13,8 @@ export function WpmChart({ points }: { points: ProfileDTO['chart'] }) {
   const [active, setActive] = useState<number | null>(null);
   const width = measured || 600;
   const max = Math.max(0, ...points.map((p) => p.wpm));
-  // every 20 WPM; widen the step only when that would crowd the axis (above 240 WPM)
-  const step = STEP * Math.max(1, Math.ceil(max / (STEP * MAX_STEPS)));
-  const top = Math.max(step, Math.ceil(max / step) * step);
+  // every 20 WPM (widened only above 240 WPM)
+  const { top, ticks: gridlines } = niceAxis(max);
   const plotW = width - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const x = (i: number) =>
@@ -24,7 +22,6 @@ export function WpmChart({ points }: { points: ProfileDTO['chart'] }) {
   const y = (wpm: number) => PAD.top + plotH - (wpm / top) * plotH;
   const label = (p: ProfileDTO['chart'][number]) =>
     `${formatWpm(p.wpm)} WPM · ${formatDateTime(p.createdAt)} · ${MODE_LABELS[p.mode]}`;
-  const gridlines = Array.from({ length: top / step + 1 }, (_, i) => i * step);
   const shown = active === null ? undefined : points[active];
 
   return (

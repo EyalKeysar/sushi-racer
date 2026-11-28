@@ -5,6 +5,7 @@ import { formatAcc, formatWpm } from '../../lib/format';
 import { PassageText } from './PassageText';
 import { TypingInput } from './TypingInput';
 import { KeyboardHeatmap, SpeedHeatmap } from './TypingReport';
+import { SpeedGraph } from './SpeedGraph';
 
 export interface TypingPanelProps {
   engine: TypingEngine;
@@ -45,6 +46,7 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
             finished={state.finished}
           />
         )}
+        {report && <SpeedGraph recording={engine.recording} />}
         {report && <KeyboardHeatmap text={state.text} recording={engine.recording} />}
         {state.finished && finishedSlot ? (
           finishedSlot

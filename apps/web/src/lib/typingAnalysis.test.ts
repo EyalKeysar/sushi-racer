@@ -6,6 +6,7 @@ import {
   recordAttempt,
   recordProgress,
   speedScale,
+  speedSeries,
   wordSpeeds,
 } from './typingAnalysis';
 
@@ -31,6 +32,30 @@ describe('typingAnalysis', () => {
     expect(ws.map((w) => w.word)).toEqual([]); // "cd" starts after an unknown space time
     const ws2 = wordSpeeds('ab cd ef', [NaN, NaN, NaN, 900, 1500, 1600, 1700, 1800]);
     expect(ws2.map((w) => w.word)).toEqual(['ef']);
+  });
+
+  it('samples speed over a 3 s window, ending at the finish', () => {
+    // 10 chars in the first 2 s (60 WPM), then 10 chars over the next 8 s
+    const reached = [
+      ...Array.from({ length: 10 }, (_, i) => (i + 1) * 200),
+      ...Array.from({ length: 10 }, (_, i) => 2000 + (i + 1) * 800),
+    ];
+    const s = speedSeries(reached)!;
+    expect(s.startMs).toBe(0);
+    expect(s.endMs).toBe(10000);
+    expect(s.average).toBeCloseTo(24); // 20 chars in 10 s
+    expect(s.points[0]).toEqual({ t: 1000, wpm: 60 });
+    expect(s.points.at(-1)!.t).toBe(10000);
+    expect(s.points.at(-1)!.wpm).toBeLessThan(20); // slow ending
+    expect(s.points.length).toBeLessThanOrEqual(101);
+  });
+
+  it('starts the speed graph where timing is known after a reload', () => {
+    const s = speedSeries([NaN, NaN, 5000, 5200, 5400, 7000])!;
+    expect(s.startMs).toBe(5000);
+    expect(s.average).toBeCloseTo(18); // 3 chars in 2 s
+    expect(speedSeries([])).toBeNull();
+    expect(speedSeries([NaN, NaN])).toBeNull();
   });
 
   it('maps characters to physical keys', () => {
