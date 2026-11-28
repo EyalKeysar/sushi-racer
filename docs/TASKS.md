@@ -209,7 +209,7 @@ Tests: the code field uppercases input and strips invalid chars; Join is enabled
 **Verify:** Standard checks; build check. Manual: finish a practice race with a deliberate typo and a pause; the paused word is red and the missed key shows a non-zero %.
 **Depends on:** T22
 
-## [ ] T23 – Disconnects and reconnects
+## [x] T23 – Disconnects and reconnects
 **Goal:** Flaky connections and page reloads don't lose a race.
 **Files:** `apps/server/src/race/{Race,RaceManager}.ts`, `realtime/handlers.ts` (`race:resync`, full `disconnect`), tests in `Race.test.ts` and `handlers.test.ts`; web `useRaceSession.ts`, `lib/raceStorage.ts`, `ConnectionBanner.tsx` (toast "Reconnected").
 **Requirements:** ARCH §13.1 and §13.2; PRD US-09, E9 and E11 (on `REPLACED`: toast "This race continued in another tab." and navigate home).

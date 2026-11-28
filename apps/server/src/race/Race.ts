@@ -5,6 +5,7 @@ import {
   PRIVATE_MAX_RACERS,
   PUBLIC_MAX_RACERS,
   PUBLIC_MIN_RACERS,
+  RECONNECT_GRACE_MS,
   round2,
   SUSHI_KINDS,
   TICK_MS,
@@ -255,14 +256,30 @@ export class Race {
         changed = true;
       }
     }
-    this.onTick(elapsed);
+    if (this.expireDisconnected()) changed = true;
     if (changed) this.broadcastState();
     this.broadcastTick();
     this.checkEnd();
   }
 
-  /** Hook for disconnect-grace handling (T23). */
-  protected onTick(_elapsedMs: number) {}
+  /** ARCH §13.1 – racers gone longer than RECONNECT_GRACE_MS during RACING become DNF. */
+  private expireDisconnected(): boolean {
+    let changed = false;
+    const now = this.now();
+    for (const r of this.racers) {
+      if (
+        !r.isBot &&
+        r.status === 'RACING' &&
+        !r.connected &&
+        r.disconnectedAt !== null &&
+        now - r.disconnectedAt >= RECONNECT_GRACE_MS
+      ) {
+        this.markDnf(r);
+        changed = true;
+      }
+    }
+    return changed;
+  }
 
   private checkEnd() {
     if (this.status !== 'RACING') return;

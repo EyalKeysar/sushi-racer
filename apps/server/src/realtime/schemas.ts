@@ -8,6 +8,7 @@ export const schemas = {
   'time:sync': z.object({ clientNow: z.number() }),
   'queue:join': empty,
   'race:leave': empty,
+  'race:resync': z.object({ raceId: z.string().max(100), channelId: z.string().max(100) }),
   'race:progress': z.object({
     raceId: z.string().max(100),
     committed: count,

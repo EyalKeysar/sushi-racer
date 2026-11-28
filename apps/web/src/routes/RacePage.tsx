@@ -18,6 +18,7 @@ import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Dialog } from '../components/ui/Dialog';
 import { Spinner } from '../components/ui/Spinner';
+import { useToast } from '../components/ui/Toast';
 
 const TIPS = [
   'You must fix a typo before you can keep going.',
@@ -71,6 +72,15 @@ function PublicRace({ onRaceAgain }: { onRaceAgain: () => void }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [canType, focused]);
+
+  // PRD E11 – another tab took over this seat
+  const toast = useToast();
+  const errorCode = state.error?.code;
+  useEffect(() => {
+    if (errorCode !== 'REPLACED') return;
+    toast.show('This race continued in another tab.');
+    navigate('/');
+  }, [errorCode, toast, navigate]);
 
   // DESIGN §6.7 – hop + confetti for a top-3 finish
   const trackRef = useRef<HTMLDivElement>(null);

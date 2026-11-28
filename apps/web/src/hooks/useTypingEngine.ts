@@ -70,8 +70,8 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
     const s = initial ?? createEngine(nextText);
     stateRef.current = s;
     recRef.current = newRecording();
-    // resumed engines start mid-text; earlier chars have no timing
-    if (s.committed > 0) recordProgress(recRef.current, s.committed, 0);
+    // resumed engines start mid-text; earlier chars have no timing (NaN = unknown)
+    if (s.committed > 0) recordProgress(recRef.current, s.committed, NaN);
     setState(s);
     setFinishedAtMs(null);
   }, []);

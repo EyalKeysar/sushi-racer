@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  createEngine,
   PROGRESS_SEND_MS,
+  restoreEngine,
   type AckResponse,
   type ErrorCode,
   type FinishResultDTO,
@@ -9,6 +11,7 @@ import {
 } from '@sushi/shared';
 import { getSocket } from '../lib/socket';
 import { toLocalTime } from '../lib/clock';
+import { raceStorage } from '../lib/raceStorage';
 import { useTypingEngine, type TypingEngine } from './useTypingEngine';
 
 export type SessionPhase = 'connecting' | 'joined' | 'error' | 'closed';
@@ -31,8 +34,6 @@ export interface RaceSession {
   canType: boolean;
   leave: () => Promise<void>;
 }
-
-const CURRENT_RACE_KEY = 'sr.currentRace';
 
 function emitAck<T>(event: string, payload: unknown): Promise<AckResponse<T>> {
   const socket = getSocket();
@@ -63,6 +64,29 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
   const raceIdRef = useRef<string | null>(null);
   const leftRef = useRef(false);
   const finishSent = useRef(false);
+  const pendingLeave = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+  /** set when we resumed a race after a reload: engine restores from here */
+  const resumed = useRef<{ raceId: string; youCommitted: number } | null>(null);
+
+  /** After a reload, try to resume the stored race; otherwise matchmake. */
+  async function joinOrResume(): Promise<AckResponse<RaceSnapshot>> {
+    const cur = raceStorage.getCurrent();
+    if (cur && cur.mode === 'PUBLIC') {
+      const res = await emitAck<RaceSnapshot>('race:resync', {
+        raceId: cur.raceId,
+        channelId: cur.channelId,
+      });
+      if (res.ok && res.data.status !== 'FINISHED') {
+        resumed.current = { raceId: res.data.raceId, youCommitted: res.data.youCommitted };
+        return res;
+      }
+      raceStorage.clearEngine(cur.raceId);
+      raceStorage.clearCurrent();
+    }
+    return emitAck<RaceSnapshot>('queue:join', {});
+  }
 
   // ---- socket subscriptions + join ----
   useEffect(() => {
@@ -92,25 +116,52 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
     const onError = (e: { code: ErrorCode; message: string }) => {
       setState((prev) => ({ ...prev, phase: 'error', error: e }));
     };
+    // reconnect after a drop → reattach to the same race (ARCH §13.2)
+    const onConnect = () => {
+      const s = snapRef.current;
+      if (!s?.you || s.status === 'FINISHED') return;
+      void emitAck<RaceSnapshot>('race:resync', { raceId: s.raceId, channelId: s.channelId }).then(
+        (res) => {
+          if (res.ok) setState((prev) => ({ ...prev, snapshot: res.data }));
+        },
+      );
+    };
     socket.on('race:state', onState);
     socket.on('race:tick', onTick);
     socket.on('race:error', onError);
+    socket.on('connect', onConnect);
 
-    void emitAck<RaceSnapshot>('queue:join', {}).then((res) => {
-      if (leftRef.current) return;
-      if (res.ok) setState((prev) => ({ ...prev, phase: 'joined', snapshot: res.data }));
-      else setState((prev) => ({ ...prev, phase: 'error', error: res.error }));
-    });
-
-    return () => {
+    const unsubscribe = () => {
       socket.off('race:state', onState);
       socket.off('race:tick', onTick);
       socket.off('race:error', onError);
-      if (!leftRef.current) {
-        leftRef.current = true;
-        socket.emit('race:leave', {}, () => {});
-      }
-      sessionStorage.removeItem(CURRENT_RACE_KEY);
+      socket.off('connect', onConnect);
+    };
+
+    // React StrictMode remount: cancel the pending leave and keep the existing seat
+    if (pendingLeave.current) {
+      clearTimeout(pendingLeave.current);
+      pendingLeave.current = null;
+    } else {
+      void joinOrResume().then((res) => {
+        if (leftRef.current) return;
+        if (res.ok) setState((prev) => ({ ...prev, phase: 'joined', snapshot: res.data }));
+        else setState((prev) => ({ ...prev, phase: 'error', error: res.error }));
+      });
+    }
+
+    return () => {
+      unsubscribe();
+      pendingLeave.current = setTimeout(() => {
+        pendingLeave.current = null;
+        if (!leftRef.current) {
+          leftRef.current = true;
+          socket.emit('race:leave', {}, () => {});
+        }
+        const cur = raceStorage.getCurrent();
+        if (cur) raceStorage.clearEngine(cur.raceId);
+        raceStorage.clearCurrent();
+      }, 0);
     };
   }, []);
 
@@ -121,19 +172,45 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
     raceIdRef.current = snap.raceId;
     finishSent.current = false;
     setPerfGo(null);
-    resetEngine(snap.passage.text);
-    if (snap.you) {
-      sessionStorage.setItem(
-        CURRENT_RACE_KEY,
-        JSON.stringify({
-          raceId: snap.raceId,
-          channelId: snap.channelId,
-          mode: snap.mode,
-          roomCode: snap.roomCode,
-        }),
+    const r = resumed.current;
+    if (r && r.raceId === snap.raceId) {
+      // ARCH §13.2 – restore the saved engine if it is at least as far as the server knows
+      const saved = raceStorage.loadEngine(snap.raceId);
+      resetEngine(
+        snap.passage.text,
+        saved && saved.committed >= r.youCommitted
+          ? restoreEngine(snap.passage.text, saved)
+          : createEngine(snap.passage.text, r.youCommitted),
       );
+      resumed.current = null;
+    } else {
+      resetEngine(snap.passage.text);
+    }
+    if (snap.you) {
+      raceStorage.setCurrent({
+        raceId: snap.raceId,
+        channelId: snap.channelId,
+        mode: snap.mode,
+        roomCode: snap.roomCode,
+      });
     }
   }, [snap, resetEngine]);
+
+  // ---- remember progress for a reload (on every commit) ----
+  const committed = engine.state.committed;
+  useEffect(() => {
+    const id = raceIdRef.current;
+    if (!id || !snapRef.current?.you) return;
+    if (engine.state.finished) {
+      raceStorage.clearEngine(id);
+      return;
+    }
+    raceStorage.saveEngine(id, {
+      committed,
+      totalKeystrokes: engine.state.totalKeystrokes,
+      correctKeystrokes: engine.state.correctKeystrokes,
+    });
+  }, [committed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- unlock at GO (server goAt converted to local time) ----
   const goAt = snap?.goAt ?? null;
@@ -185,7 +262,8 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
   const leave = useCallback(async () => {
     if (leftRef.current) return;
     leftRef.current = true;
-    sessionStorage.removeItem(CURRENT_RACE_KEY);
+    if (raceIdRef.current) raceStorage.clearEngine(raceIdRef.current);
+    raceStorage.clearCurrent();
     await emitAck<null>('race:leave', {});
   }, []);
 

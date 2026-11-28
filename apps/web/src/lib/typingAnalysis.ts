@@ -46,6 +46,8 @@ export function wordSpeeds(text: string, reachedAt: number[]): WordSpeed[] {
     const done = reachedAt[end - 1];
     if (done === undefined) break;
     const from = start > 0 ? (reachedAt[start - 1] ?? 0) : 0;
+    // unknown timing (resumed after a reload) → leave the word uncoloured
+    if (!Number.isFinite(done) || !Number.isFinite(from)) continue;
     const ms = Math.max(1, done - from);
     out.push({ start, end, word: m[0], wpm: m[0].length / 5 / (ms / 60000) });
   }
@@ -110,6 +112,7 @@ export function keyStats(text: string, rec: TypingRecording): Map<string, KeySta
     if (ch === undefined) continue;
     const k = keyFor(ch);
     const d = (rec.reachedAt[i] ?? 0) - (rec.reachedAt[i - 1] ?? 0);
+    if (!Number.isFinite(d)) continue;
     const cur = time.get(k) ?? { sum: 0, n: 0 };
     cur.sum += d;
     cur.n += 1;

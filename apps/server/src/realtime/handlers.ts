@@ -60,6 +60,10 @@ export function registerHandlers(socket: SrSocket, manager: RaceManager) {
     }),
   );
   socket.on(
+    'race:resync',
+    wrap(schemas['race:resync'], (p) => manager.resync(identity, socket.id, p.channelId)),
+  );
+  socket.on(
     'race:finish',
     wrap(schemas['race:finish'], (p) => manager.finish(identity, p)),
   );

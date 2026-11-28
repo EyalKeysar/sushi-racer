@@ -74,6 +74,48 @@ describe('RaceManager', () => {
     expect(again.racers.filter((r) => !r.isBot)).toHaveLength(1);
   });
 
+  it('a racer who drops mid-race keeps the slot for 30 s, then DNFs', () => {
+    const { m } = make();
+    const s = m.joinPublic(guest(1), 's1');
+    m.joinPublic(guest(2), 's2');
+    vi.advanceTimersByTime(13000); // RACING
+    m.disconnect('s1');
+    const race = m.racesByChannel.get(s.channelId)!;
+    expect(race.racer('g:mgr1')!.connected).toBe(false);
+    vi.advanceTimersByTime(20000);
+    const back = m.resync(guest(1), 's1b', s.channelId);
+    expect(back.you).toBe('g:mgr1');
+    expect(race.racer('g:mgr1')!.connected).toBe(true);
+    expect(race.racer('g:mgr1')!.status).toBe('RACING');
+
+    m.disconnect('s1b');
+    vi.advanceTimersByTime(30100);
+    expect(race.racer('g:mgr1')!.status).toBe('DNF');
+    expect(() => m.resync(guest(1), 's1c', s.channelId)).toThrow('not in this race');
+  });
+
+  it('resync returns the committed position', () => {
+    const { m } = make();
+    const s = m.joinPublic(guest(1), 's1');
+    vi.advanceTimersByTime(13000);
+    vi.advanceTimersByTime(2000);
+    m.progress(guest(1), { raceId: s.raceId, committed: 5, progressChars: 7 });
+    m.disconnect('s1');
+    const back = m.resync(guest(1), 's1b', s.channelId);
+    expect(back.youCommitted).toBe(5);
+  });
+
+  it('a lobby disconnect removes the racer after 5 s', () => {
+    const { m } = make();
+    const s = m.joinPublic(guest(1), 's1');
+    m.joinPublic(guest(2), 's2');
+    m.disconnect('s1');
+    const race = m.racesByChannel.get(s.channelId)!;
+    expect(race.racer('g:mgr1')).toBeDefined();
+    vi.advanceTimersByTime(5000);
+    expect(race.racer('g:mgr1')).toBeUndefined();
+  });
+
   it('deletes an empty public race and calls the persistence hook on finish', () => {
     const { m, onRaceFinished } = make();
     m.joinPublic(guest(1), 's1');

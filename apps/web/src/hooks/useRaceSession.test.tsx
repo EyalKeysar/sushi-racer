@@ -46,7 +46,10 @@ describe('public race session', () => {
     }));
     setSocketForTests(fake.socket);
   });
-  afterEach(() => setSocketForTests(null));
+  afterEach(() => {
+    setSocketForTests(null);
+    sessionStorage.clear();
+  });
 
   function renderPage() {
     return renderWithProviders(
@@ -87,6 +90,34 @@ describe('public race session', () => {
     };
     expect(fin.totalKeystrokes).toBe(5);
     expect(await screen.findByText(/1st place · 60 WPM/)).toBeInTheDocument();
+  });
+
+  it('resumes a stored race after a reload instead of matchmaking', async () => {
+    sessionStorage.setItem(
+      'sr.currentRace',
+      JSON.stringify({ raceId: 'r1', channelId: 'c1', mode: 'PUBLIC', roomCode: null }),
+    );
+    sessionStorage.setItem(
+      'sr.engine.r1',
+      JSON.stringify({ committed: 3, totalKeystrokes: 4, correctKeystrokes: 3 }),
+    );
+    const racers = snapshot().racers.map((r) => ({ ...r, status: 'RACING' as const }));
+    fake.respond('race:resync', () => ({
+      ok: true,
+      data: snapshot({ status: 'RACING', goAt: Date.now() - 5000, youCommitted: 3, racers }),
+    }));
+    renderPage();
+    const input = await screen.findByRole('textbox', { name: 'Type the passage here' });
+    expect(fake.emitted.some((e) => e.event === 'queue:join')).toBe(false);
+    await waitFor(() => expect(input).not.toHaveAttribute('readonly'));
+    await userEvent.type(input, 'cd'); // "ab " already committed
+    await waitFor(() =>
+      expect(fake.emitted.filter((e) => e.event === 'race:finish')).toHaveLength(1),
+    );
+    const fin = fake.emitted.find((e) => e.event === 'race:finish')!.payload as {
+      totalKeystrokes: number;
+    };
+    expect(fin.totalKeystrokes).toBe(6); // 4 restored + 2 typed
   });
 
   it('keeps the input locked before GO', async () => {

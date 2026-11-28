@@ -26,6 +26,13 @@ describe('typingAnalysis', () => {
     expect(ws[1]!.wpm).toBeCloseTo(2 / 5 / (1200 / 60000)); // 20
   });
 
+  it('skips words whose timing is unknown (resumed after reload)', () => {
+    const ws = wordSpeeds('ab cd', [NaN, NaN, NaN, 900, 1500]);
+    expect(ws.map((w) => w.word)).toEqual([]); // "cd" starts after an unknown space time
+    const ws2 = wordSpeeds('ab cd ef', [NaN, NaN, NaN, 900, 1500, 1600, 1700, 1800]);
+    expect(ws2.map((w) => w.word)).toEqual(['ef']);
+  });
+
   it('maps characters to physical keys', () => {
     expect(keyFor('A')).toBe('a');
     expect(keyFor('?')).toBe('/');

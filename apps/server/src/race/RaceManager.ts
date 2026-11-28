@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
   LATE_JOIN_CUTOFF_MS,
+  LOBBY_DISCONNECT_GRACE_MS,
   mulberry32,
   RESULTS_LINGER_MS,
   type FinishPayload,
@@ -117,18 +118,50 @@ export class RaceManager {
     if (race) this.leaveRace(race, key);
   }
 
-  /** Basic disconnect (full grace logic in T23). */
+  /**
+   * ARCH §13.1 – keep the slot for a while: 5 s in the lobby/countdown, 30 s while racing
+   * (the 30 s check runs in Race ticks).
+   */
   disconnect(socketId: string) {
-    const identityKey = this.online.get(socketId);
     this.online.delete(socketId);
     const channelId = this.socketIndex.get(socketId);
     this.socketIndex.delete(socketId);
-    if (!channelId || !identityKey) return;
+    if (!channelId) return;
     const race = this.racesByChannel.get(channelId);
-    const r = race?.racer(identityKey);
-    if (!race || !r || r.socketId !== socketId) return;
-    if (race.status === 'RACING') race.markDisconnected(identityKey);
-    else this.leaveRace(race, identityKey);
+    const r = race?.racerBySocket(socketId);
+    if (!race || !r) return;
+    const identityKey = r.racerId;
+    if (race.status === 'FINISHED') {
+      r.connected = false;
+      return;
+    }
+    race.markDisconnected(identityKey);
+    if (race.status === 'WAITING' || race.status === 'COUNTDOWN') {
+      setTimeout(() => {
+        const still = race.racer(identityKey);
+        if (
+          still &&
+          !still.connected &&
+          (race.status === 'WAITING' || race.status === 'COUNTDOWN') &&
+          this.racesByChannel.get(race.channelId) === race
+        ) {
+          this.leaveRace(race, identityKey);
+        }
+      }, LOBBY_DISCONNECT_GRACE_MS);
+    }
+  }
+
+  /** ARCH §13.1 race:resync – reattach this socket to the racer after a reconnect/reload. */
+  resync(identity: Identity, socketId: string, channelId: string): RaceSnapshot {
+    const key = humanRacerId(identity);
+    const race = this.racesByChannel.get(channelId);
+    if (!race) throw new GameError('RACE_NOT_FOUND', 'That race is over.');
+    if (!race.racer(key) || race.racer(key)?.status === 'DNF') {
+      throw new GameError('NOT_IN_RACE', 'You are not in this race');
+    }
+    this.racerIndex.set(key, race.channelId);
+    this.reattach(race, key, socketId);
+    return race.snapshot(key);
   }
 
   // ---------- internals ----------
@@ -141,7 +174,8 @@ export class RaceManager {
   private reattach(race: Race, key: string, socketId: string) {
     const r = race.racer(key);
     if (!r) return;
-    if (r.socketId && r.socketId !== socketId) {
+    // only a live old socket is "another tab"; a dead one is just a reconnect
+    if (r.socketId && r.socketId !== socketId && r.connected) {
       this.opts.emitter.toSocket(r.socketId, 'race:error', {
         code: 'REPLACED',
         message: 'This race continued in another tab.',
