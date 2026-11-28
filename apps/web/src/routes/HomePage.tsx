@@ -1,3 +1,126 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { normalizeRoomCode, ROOM_CODE_LENGTH } from '@sushi/shared';
+import { apiGet } from '../lib/api';
+import { HeroBelt } from '../components/race/HeroBelt';
+import { Button, buttonClasses } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+
+interface LiveStats {
+  racesRunning: number;
+  racersOnline: number;
+}
+
+function useLiveStats() {
+  const [stats, setStats] = useState<LiveStats | null>(null);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      apiGet<LiveStats>('/api/stats/live')
+        .then((s) => {
+          if (!alive) return;
+          setStats(s);
+          setOffline(false);
+        })
+        .catch(() => alive && setOffline(true));
+    void load();
+    const id = setInterval(load, 10000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+  return { stats, offline };
+}
+
+/** DESIGN §4.1 */
 export function HomePage() {
-  return <h1 className="font-display text-4xl font-bold">Type fast. Eat first.</h1>;
+  const navigate = useNavigate();
+  const [code, setCode] = useState('');
+  const { stats, offline } = useLiveStats();
+
+  function join(e: FormEvent) {
+    e.preventDefault();
+    if (code.length === ROOM_CODE_LENGTH) navigate(`/r/${code}`);
+  }
+
+  return (
+    <div className="flex flex-col gap-12">
+      <section className="grid items-center gap-8 md:grid-cols-2">
+        <div className="flex flex-col gap-6">
+          <div>
+            <h1 tabIndex={-1} className="font-display text-[40px] leading-[48px] font-bold">
+              Type fast. Eat first.
+            </h1>
+            <p className="mt-3 max-w-md text-lg text-muted">
+              Race your sushi down the belt by typing real classic texts. No signup needed.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3">
+            <Link to="/race" className={buttonClasses('primary', 'lg', 'self-start')}>
+              Race now
+            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Button size="lg" variant="secondary" disabled title="Coming soon">
+                Race friends
+              </Button>
+              <Link to="/practice" className={buttonClasses('secondary', 'lg')}>
+                Practice
+              </Link>
+            </div>
+          </div>
+          <form onSubmit={join} className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Have a room code?
+              <input
+                value={code}
+                onChange={(e) => setCode(normalizeRoomCode(e.target.value))}
+                placeholder="ABC234"
+                aria-label="Room code"
+                autoComplete="off"
+                spellCheck={false}
+                className="h-10 w-36 rounded-md border border-border bg-surface px-3 font-mono tracking-widest uppercase"
+              />
+            </label>
+            <Button type="submit" variant="secondary" disabled={code.length !== ROOM_CODE_LENGTH}>
+              Join
+            </Button>
+          </form>
+        </div>
+        <div className="hidden md:block">
+          <HeroBelt />
+        </div>
+      </section>
+
+      <section className="grid gap-6 md:grid-cols-3">
+        <Card>
+          <h2 className="font-display text-xl font-semibold">Live now</h2>
+          {offline ? (
+            <p className="mt-2 text-muted">Kitchen is offline. Retrying…</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-1 tabular-nums">
+              <li>{stats?.racesRunning ?? '–'} races running</li>
+              <li>{stats?.racersOnline ?? '–'} racers online</li>
+            </ul>
+          )}
+        </Card>
+        <Card>
+          <h2 className="font-display text-xl font-semibold">Your stats</h2>
+          <p className="mt-2 text-muted">Sign up to keep your stats forever.</p>
+          <Button className="mt-4" variant="secondary" disabled title="Coming soon">
+            Sign up
+          </Button>
+        </Card>
+        <Card>
+          <h2 className="font-display text-xl font-semibold">How it works</h2>
+          <ol className="mt-2 list-inside list-decimal text-muted">
+            <li>Type the text</li>
+            <li>Fix typos</li>
+            <li>Reach the counter</li>
+          </ol>
+        </Card>
+      </section>
+    </div>
+  );
 }

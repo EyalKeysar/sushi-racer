@@ -194,7 +194,7 @@ Tests: table order for a mix of finished, typing and DNF racers; bot accuracy sh
 **Verify:** Standard checks; build check. Manual: finishing a public race shows the celebration, and the results match the wireframe.
 **Depends on:** T20
 
-## [ ] T22 – Home page and live stats
+## [x] T22 – Home page and live stats
 **Goal:** The real home page.
 **Files:** `apps/server/src/http/routes/stats.ts` (+ test), `apps/web/src/routes/HomePage.tsx`, `components/race/HeroBelt.tsx`, test `HomePage.test.tsx`.
 **Requirements:** DESIGN §4.1, all elements and states: hero; buttons; room-code field using `normalizeRoomCode`; the "Live now" card polling A11 every 10 s; the "Your stats" card in its guest variant for everyone (T28 adds the user variant). The "Race friends" button is rendered disabled with `title="Coming soon"` until T25 enables it.

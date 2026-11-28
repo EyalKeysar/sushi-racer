@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FinishResultDTO, RaceSnapshot } from '@sushi/shared';
+import request from 'supertest';
 import { prisma } from '../db';
 import { connectClient, createTestServer, emitAck, type TestServer } from '../../test/helpers';
 
@@ -43,6 +44,8 @@ describe('socket handshake', () => {
       );
       const race = fast.manager.raceOf(`g:${identity.id}`)!;
       expect(race.racers).toHaveLength(3);
+      const live = await request(fast.app).get('/api/stats/live');
+      expect(live.body).toEqual({ racesRunning: 1, racersOnline: 1 });
 
       s.emit('race:progress', { raceId: snap.raceId, committed: 0, progressChars: 4 });
       await vi.waitFor(() => expect(race.racer(`g:${identity.id}`)!.progressChars).toBe(4));

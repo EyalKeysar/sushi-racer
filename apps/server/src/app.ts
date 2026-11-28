@@ -11,8 +11,20 @@ import { healthRouter } from './http/routes/health';
 import { meRouter } from './http/routes/me';
 import { passagesRouter } from './http/routes/passages';
 import { practiceRouter } from './http/routes/practice';
+import { statsRouter, type LiveStatsSource } from './http/routes/stats';
 
-export function createApp(deps: Deps): Express {
+/** Bound after the realtime layer starts (the app is created before the HTTP server). */
+export interface LiveStatsRef extends LiveStatsSource {
+  source: LiveStatsSource | null;
+}
+
+export function createApp(deps: Deps): Express & { liveStats: LiveStatsRef } {
+  const liveStats: LiveStatsRef = {
+    source: null,
+    stats() {
+      return this.source ? this.source.stats() : { racesRunning: 0, racersOnline: 0 };
+    },
+  };
   const { config } = deps;
   const app = express();
   app.disable('x-powered-by');
@@ -40,6 +52,7 @@ export function createApp(deps: Deps): Express {
   api.use(meRouter(deps));
   api.use(passagesRouter(deps));
   api.use(practiceRouter(deps));
+  api.use(statsRouter(liveStats));
   api.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'Not found')));
   app.use('/api', api);
 
@@ -58,5 +71,5 @@ export function createApp(deps: Deps): Express {
   }
 
   app.use(errorHandler);
-  return app;
+  return Object.assign(app, { liveStats });
 }

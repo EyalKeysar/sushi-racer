@@ -13,7 +13,8 @@ async function main() {
 
   const app = createApp({ config, prisma, passages });
   const server = http.createServer(app);
-  const { io } = createRealtime(server, { config, prisma, passages });
+  const { io, manager } = createRealtime(server, { config, prisma, passages });
+  app.liveStats.source = manager;
 
   server.listen(config.PORT, config.HOST, () => {
     log.info(`Sushi Racer listening on http://${config.HOST}:${config.PORT}`);
