@@ -114,7 +114,7 @@ Tests: the first `GET /api/me` sets `sr_guest` and returns a guest whose name ma
 **Verify:** Standard checks; build check. Manual: the dev header shows a "Guest … 123" chip; the chosen sushi survives a reload.
 **Depends on:** T07, T10
 
-## [ ] T12 – Random passage API
+## [x] T12 – Random passage API
 **Goal:** Clients can fetch a random passage or a specific one.
 **Files:** `apps/server/src/http/routes/passages.ts`, test `passages.test.ts`.
 **Requirements:** ARCH A7 and its details bullet (`exclude` max 10 ids, `id` param, `SR_FIXED_PASSAGE_ID` override).

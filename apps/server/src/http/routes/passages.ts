@@ -1,0 +1,29 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import type { Deps } from '../../deps';
+import { toDTO } from '../../passages/passageService';
+import { notFound } from '../errors';
+
+const querySchema = z.object({
+  exclude: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.split(',').filter(Boolean).slice(0, 10) : [])),
+  id: z.string().max(100).optional(),
+});
+
+/** ARCH A7 – GET /api/passages/random?exclude=a,b or ?id=<passageId> */
+export function passagesRouter(deps: Deps) {
+  const r = Router();
+  r.get('/passages/random', (req, res) => {
+    const { exclude, id } = querySchema.parse(req.query);
+    if (id) {
+      const p = deps.passages.getById(id);
+      if (!p) throw notFound('Passage not found');
+      res.json({ passage: toDTO(p) });
+      return;
+    }
+    res.json({ passage: toDTO(deps.passages.random(exclude)) });
+  });
+  return r;
+}
