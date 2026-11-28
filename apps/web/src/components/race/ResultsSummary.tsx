@@ -18,6 +18,8 @@ export interface ResultsSummaryProps {
   /** extra line under the stats (e.g. save status) */
   footer?: ReactNode;
   practice?: boolean;
+  /** re-focus the first enabled button when this changes */
+  focusKey?: string;
 }
 
 export function resultHeadline(place: number | null, dnf: boolean, practice: boolean): string {
@@ -38,11 +40,12 @@ export function ResultsSummary({
   actions,
   footer,
   practice = false,
+  focusKey,
 }: ResultsSummaryProps) {
   const actionsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    actionsRef.current?.querySelector('button')?.focus();
-  }, []);
+    actionsRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [focusKey]);
 
   return (
     <Card className="flex flex-col gap-5">

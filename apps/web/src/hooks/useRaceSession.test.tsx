@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { RaceSnapshot } from '@sushi/shared';
@@ -46,7 +46,10 @@ describe('public race session', () => {
     }));
     setSocketForTests(fake.socket);
   });
-  afterEach(() => {
+  afterEach(async () => {
+    // unmount and let the deferred race:leave run before the next test
+    cleanup();
+    await new Promise((r) => setTimeout(r, 0));
     setSocketForTests(null);
     sessionStorage.clear();
   });
@@ -118,6 +121,31 @@ describe('public race session', () => {
       totalKeystrokes: number;
     };
     expect(fin.totalKeystrokes).toBe(6); // 4 restored + 2 typed
+  });
+
+  it('"Race again" leaves the old race before joining the next one', async () => {
+    const racers = snapshot().racers.map((r) => ({ ...r, status: 'DNF' as const }));
+    fake.respond('queue:join', () => ({
+      ok: true,
+      data: snapshot({ status: 'FINISHED', goAt: Date.now() - 9000, racers }),
+    }));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Race again' }));
+    await waitFor(() => expect(fake.emitted.length).toBeGreaterThanOrEqual(3));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fake.emitted.map((e) => e.event)).toEqual(['queue:join', 'race:leave', 'queue:join']);
+  });
+
+  it('shows "cancelled" when the server lost the race during a reconnect', async () => {
+    renderPage();
+    await screen.findByText('Public race · Waiting for racers…');
+    act(() => fake.serverEmit('race:state', snapshot({ status: 'RACING', goAt: Date.now() })));
+    fake.respond('race:resync', () => ({
+      ok: false,
+      error: { code: 'RACE_NOT_FOUND', message: 'That race is over.' },
+    }));
+    act(() => fake.serverEmit('connect', undefined));
+    expect(await screen.findByText('Connection lost. The race was cancelled.')).toBeInTheDocument();
   });
 
   it('keeps the input locked before GO', async () => {

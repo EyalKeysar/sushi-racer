@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { HomePage } from './HomePage';
-import { mockFetch, renderWithProviders } from '../test/utils';
+import { setSocketForTests } from '../lib/socket';
+import { createFakeSocket } from '../test/fakeSocket';
+import { mockFetch, renderRoutes, renderWithProviders } from '../test/utils';
 
 describe('HomePage', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -26,6 +28,26 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'Race now' })).toHaveAttribute('href', '/race');
     expect(await screen.findByText('3 races running')).toBeInTheDocument();
     expect(screen.getByText('11 racers online')).toBeInTheDocument();
+  });
+
+  it('"Race friends" creates a room and opens it', async () => {
+    const fake = createFakeSocket();
+    fake.respond('room:create', () => ({ ok: true, data: { code: 'ABC234' } }));
+    setSocketForTests(fake.socket);
+    vi.stubGlobal(
+      'fetch',
+      mockFetch({ 'GET /api/stats/live': { racesRunning: 0, racersOnline: 0 } }),
+    );
+    const { router } = renderRoutes(
+      [
+        { path: '/', element: <HomePage /> },
+        { path: '/r/:code', element: <p>room</p> },
+      ],
+      '/',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Race friends' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/r/ABC234'));
+    setSocketForTests(null);
   });
 
   it('normalizes the room code and enables Join at 6 chars', async () => {

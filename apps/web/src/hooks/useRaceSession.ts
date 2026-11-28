@@ -3,7 +3,6 @@ import {
   createEngine,
   PROGRESS_SEND_MS,
   restoreEngine,
-  type AckResponse,
   type ErrorCode,
   type FinishResultDTO,
   type RaceSnapshot,
@@ -13,6 +12,9 @@ import { getSocket } from '../lib/socket';
 import { toLocalTime } from '../lib/clock';
 import { raceStorage } from '../lib/raceStorage';
 import { useTypingEngine, type TypingEngine } from './useTypingEngine';
+import { emitAck, joinOrResume, rejoin, type RaceSessionKind, type Resumed } from './raceJoin';
+
+export type { RaceSessionKind };
 
 export type SessionPhase = 'connecting' | 'joined' | 'error' | 'closed';
 
@@ -23,8 +25,6 @@ export interface RaceSessionState {
   myResult: FinishResultDTO | null;
 }
 
-export type RaceSessionKind = { kind: 'public' };
-
 export interface RaceSession {
   state: RaceSessionState;
   engine: TypingEngine;
@@ -33,21 +33,24 @@ export interface RaceSession {
   /** input is typeable */
   canType: boolean;
   leave: () => Promise<void>;
+  /** private room host actions; they reject with the server's message */
+  start: () => Promise<void>;
+  rematch: () => Promise<void>;
+  addBot: () => Promise<void>;
+  removeBot: (racerId: string) => Promise<void>;
 }
 
-function emitAck<T>(event: string, payload: unknown): Promise<AckResponse<T>> {
-  const socket = getSocket();
-  return new Promise((resolve) => {
-    (socket.emit as (ev: string, p: unknown, ack: (r: AckResponse<T>) => void) => void)(
-      event,
-      payload,
-      resolve,
-    );
-  });
+/** Leave scheduled by the last unmounted session (see the join effect below). */
+let flushPreviousLeave: (() => void) | null = null;
+
+async function roomAction(event: string, payload: Record<string, string> = {}) {
+  const res = await emitAck<null>(event, payload);
+  if (!res.ok) throw new Error(res.error.message);
 }
 
-/** ARCH §15.3 – socket-driven race state for the race page. */
-export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): RaceSession {
+/** ARCH §15.3 – socket-driven race state for the race and room pages. */
+export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): RaceSession {
+  const kindRef = useRef(opts); // pages remount (via key) when the kind changes
   const [state, setState] = useState<RaceSessionState>({
     phase: 'connecting',
     snapshot: null,
@@ -56,9 +59,10 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
   });
   const [perfGo, setPerfGo] = useState<number | null>(null);
   const snap = state.snapshot;
-  const amRacer = !!snap?.you;
+  const me = snap?.racers.find((r) => r.racerId === snap.you);
+  const stillRacing = !!me && me.status !== 'FINISHED' && me.status !== 'DNF';
   const racing = snap?.status === 'RACING' || snap?.status === 'COUNTDOWN';
-  const canType = amRacer && racing && perfGo !== null;
+  const canType = stillRacing && racing && perfGo !== null;
   const engine = useTypingEngine(snap?.passage.text ?? '', { locked: !canType, perfGo });
 
   const raceIdRef = useRef<string | null>(null);
@@ -67,26 +71,8 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
   const pendingLeave = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapRef = useRef(snap);
   snapRef.current = snap;
-  /** set when we resumed a race after a reload: engine restores from here */
-  const resumed = useRef<{ raceId: string; youCommitted: number } | null>(null);
-
-  /** After a reload, try to resume the stored race; otherwise matchmake. */
-  async function joinOrResume(): Promise<AckResponse<RaceSnapshot>> {
-    const cur = raceStorage.getCurrent();
-    if (cur && cur.mode === 'PUBLIC') {
-      const res = await emitAck<RaceSnapshot>('race:resync', {
-        raceId: cur.raceId,
-        channelId: cur.channelId,
-      });
-      if (res.ok && res.data.status !== 'FINISHED') {
-        resumed.current = { raceId: res.data.raceId, youCommitted: res.data.youCommitted };
-        return res;
-      }
-      raceStorage.clearEngine(cur.raceId);
-      raceStorage.clearCurrent();
-    }
-    return emitAck<RaceSnapshot>('queue:join', {});
-  }
+  /** set when we resumed a race after a reload: the engine restores from here */
+  const resumed = useRef<Resumed | null>(null);
 
   // ---- socket subscriptions + join ----
   useEffect(() => {
@@ -94,10 +80,13 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
     leftRef.current = false;
     const onState = (s: RaceSnapshot) => {
       setState((prev) => {
-        if (prev.snapshot && prev.snapshot.raceId !== s.raceId) {
-          return { ...prev, snapshot: s, myResult: null };
-        }
-        return { ...prev, snapshot: s, phase: 'joined' };
+        const newRound = prev.snapshot && prev.snapshot.raceId !== s.raceId;
+        return {
+          ...prev,
+          snapshot: s,
+          phase: 'joined',
+          myResult: newRound ? null : prev.myResult,
+        };
       });
     };
     const onTick = (t: RaceTickDTO) => {
@@ -116,15 +105,16 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
     const onError = (e: { code: ErrorCode; message: string }) => {
       setState((prev) => ({ ...prev, phase: 'error', error: e }));
     };
-    // reconnect after a drop → reattach to the same race (ARCH §13.2)
+    // reconnect after a drop → reattach to the same race or room (ARCH §13.2)
     const onConnect = () => {
       const s = snapRef.current;
-      if (!s?.you || s.status === 'FINISHED') return;
-      void emitAck<RaceSnapshot>('race:resync', { raceId: s.raceId, channelId: s.channelId }).then(
-        (res) => {
-          if (res.ok) setState((prev) => ({ ...prev, snapshot: res.data }));
-        },
-      );
+      const kind = kindRef.current;
+      if (!s || (kind.kind === 'public' && (!s.you || s.status === 'FINISHED'))) return;
+      void rejoin(kind, s).then((res) => {
+        if (leftRef.current) return;
+        if (res.ok) setState((prev) => ({ ...prev, phase: 'joined', snapshot: res.data }));
+        else setState((prev) => ({ ...prev, phase: 'error', error: res.error }));
+      });
     };
     socket.on('race:state', onState);
     socket.on('race:tick', onTick);
@@ -138,13 +128,17 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
       socket.off('connect', onConnect);
     };
 
-    // React StrictMode remount: cancel the pending leave and keep the existing seat
+    // React StrictMode remount of this instance: cancel its pending leave and keep the seat.
+    // A different instance (e.g. "Race again"): its leave must reach the server before we join.
     if (pendingLeave.current) {
       clearTimeout(pendingLeave.current);
       pendingLeave.current = null;
+      flushPreviousLeave = null;
     } else {
-      void joinOrResume().then((res) => {
+      flushPreviousLeave?.();
+      void joinOrResume(kindRef.current).then(({ res, resumed: r }) => {
         if (leftRef.current) return;
+        resumed.current = r;
         if (res.ok) setState((prev) => ({ ...prev, phase: 'joined', snapshot: res.data }));
         else setState((prev) => ({ ...prev, phase: 'error', error: res.error }));
       });
@@ -152,8 +146,10 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
 
     return () => {
       unsubscribe();
-      pendingLeave.current = setTimeout(() => {
+      const leaveNow = () => {
+        if (pendingLeave.current) clearTimeout(pendingLeave.current);
         pendingLeave.current = null;
+        flushPreviousLeave = null;
         if (!leftRef.current) {
           leftRef.current = true;
           socket.emit('race:leave', {}, () => {});
@@ -161,7 +157,9 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
         const cur = raceStorage.getCurrent();
         if (cur) raceStorage.clearEngine(cur.raceId);
         raceStorage.clearCurrent();
-      }, 0);
+      };
+      pendingLeave.current = setTimeout(leaveNow, 0);
+      flushPreviousLeave = leaveNow;
     };
   }, []);
 
@@ -267,5 +265,10 @@ export function useRaceSession(_opts: RaceSessionKind = { kind: 'public' }): Rac
     await emitAck<null>('race:leave', {});
   }, []);
 
-  return { state, engine, perfGo, canType, leave };
+  const start = useCallback(() => roomAction('room:start'), []);
+  const rematch = useCallback(() => roomAction('room:rematch'), []);
+  const addBot = useCallback(() => roomAction('room:addBot'), []);
+  const removeBot = useCallback((racerId: string) => roomAction('room:removeBot', { racerId }), []);
+
+  return { state, engine, perfGo, canType, leave, start, rematch, addBot, removeBot };
 }

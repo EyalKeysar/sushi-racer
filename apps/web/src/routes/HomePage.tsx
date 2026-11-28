@@ -5,6 +5,8 @@ import { apiGet } from '../lib/api';
 import { HeroBelt } from '../components/race/HeroBelt';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { useToast } from '../components/ui/Toast';
+import { emitAck } from '../hooks/raceJoin';
 
 interface LiveStats {
   racesRunning: number;
@@ -40,6 +42,17 @@ export function HomePage() {
   const [code, setCode] = useState('');
   const { stats, offline } = useLiveStats();
 
+  const toast = useToast();
+  const [creating, setCreating] = useState(false);
+
+  async function raceFriends() {
+    setCreating(true);
+    const res = await emitAck<{ code: string }>('room:create', {});
+    setCreating(false);
+    if (res.ok) navigate(`/r/${res.data.code}`);
+    else toast.show(res.error.message);
+  }
+
   function join(e: FormEvent) {
     e.preventDefault();
     if (code.length === ROOM_CODE_LENGTH) navigate(`/r/${code}`);
@@ -62,7 +75,7 @@ export function HomePage() {
               Race now
             </Link>
             <div className="flex flex-wrap gap-3">
-              <Button size="lg" variant="secondary" disabled title="Coming soon">
+              <Button size="lg" variant="secondary" onClick={raceFriends} loading={creating}>
                 Race friends
               </Button>
               <Link to="/practice" className={buttonClasses('secondary', 'lg')}>

@@ -86,27 +86,52 @@ export function LaneBelt({
   );
 }
 
-export function LaneLabel({ racer, isYou }: { racer: RacerDTO; isYou: boolean }) {
+export function LaneLabel({
+  racer,
+  isYou,
+  onRemove,
+}: {
+  racer: RacerDTO;
+  isYou: boolean;
+  /** private room host: remove this bot */
+  onRemove?: () => void;
+}) {
   const rim = PLATE_RIMS[racer.slot % PLATE_RIMS.length] ?? PLATE_RIMS[0];
+  const hasBadge = isYou || racer.isBot || racer.isHost;
   return (
     <div className="flex h-14 min-w-0 items-center gap-2 pr-2">
       <Sushi kind={racer.sushi} rim={rim} size={20} decorative />
-      <span className={`truncate text-sm ${isYou ? 'font-semibold' : ''}`}>
-        {racer.displayName}
-      </span>
-      <span className="hidden shrink-0 gap-1 md:flex">
-        {isYou && <Badge variant="you" />}
-        {racer.isBot && <Badge variant="bot" />}
-        {racer.isHost && <Badge variant="host" />}
-      </span>
-      <span className="flex shrink-0 md:hidden">
-        {(isYou || racer.isBot) && (
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${isYou ? 'bg-primary' : 'bg-muted'}`}
-            aria-label={isYou ? 'You' : 'Bot'}
-          />
+      <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-col md:items-start md:gap-0.5">
+        <span className={`max-w-full truncate text-sm ${isYou ? 'font-semibold' : ''}`}>
+          {racer.displayName}
+        </span>
+        {hasBadge && (
+          <span className="hidden gap-1 md:flex">
+            {isYou && <Badge variant="you" />}
+            {racer.isBot && <Badge variant="bot" />}
+            {racer.isHost && <Badge variant="host" />}
+          </span>
         )}
-      </span>
+        <span className="flex shrink-0 md:hidden">
+          {(isYou || racer.isBot) && (
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${isYou ? 'bg-primary' : 'bg-muted'}`}
+              role="img"
+              aria-label={isYou ? 'You' : 'Bot'}
+            />
+          )}
+        </span>
+      </div>
+      {onRemove && racer.isBot && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove bot ${racer.displayName}`}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-lg leading-none text-link hover:bg-surface-2"
+        >
+          ×
+        </button>
+      )}
     </div>
   );
 }

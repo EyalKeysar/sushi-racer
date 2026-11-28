@@ -14,6 +14,8 @@ export interface TrackProps {
   ownProgressChars?: number;
   /** extra content over the track (countdown overlay) */
   overlay?: React.ReactNode;
+  /** shows a remove button on bot lanes (private room host) */
+  onRemoveBot?: (racerId: string) => void;
 }
 
 /**
@@ -29,6 +31,7 @@ export function Track({
   showEmptySlots,
   ownProgressChars,
   overlay,
+  onRemoveBot,
 }: TrackProps) {
   const [measureRef, beltWidth] = useElementWidth<HTMLDivElement>();
   const sorted = [...racers].sort((a, b) => a.slot - b.slot);
@@ -53,7 +56,11 @@ export function Track({
             isYou && ownProgressChars !== undefined ? ownProgressChars : r.progressChars;
           return [
             <div key={`${r.racerId}-l`} style={{ gridColumn: 1, gridRow: row }}>
-              <LaneLabel racer={r} isYou={isYou} />
+              <LaneLabel
+                racer={r}
+                isYou={isYou}
+                onRemove={onRemoveBot ? () => onRemoveBot(r.racerId) : undefined}
+              />
             </div>,
             <div key={`${r.racerId}-b`} style={{ gridColumn: 2, gridRow: row }}>
               <LaneBelt

@@ -1,0 +1,55 @@
+import { useEffect, useRef, useState } from 'react';
+import { copyText } from '../../lib/clipboard';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+
+function CopyButton({ label, copy }: { label: string; copy: () => Promise<boolean> }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <Button variant="secondary" onClick={async () => setCopied(await copy())}>
+      {copied ? 'Copied!' : label}
+    </Button>
+  );
+}
+
+/** DESIGN §4.7 – shareable link and code. */
+export function InvitePanel({ code }: { code: string }) {
+  const link = `${window.location.origin}/r/${code}`;
+  const linkRef = useRef<HTMLInputElement>(null);
+  return (
+    <Card className="flex flex-col gap-4">
+      <h2 className="font-display text-xl font-semibold">Invite friends</h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
+          Link:
+          <input
+            ref={linkRef}
+            readOnly
+            value={link}
+            onFocus={(e) => e.target.select()}
+            className="h-10 min-w-0 flex-1 rounded-md border border-border bg-surface-2 px-3 font-mono text-sm"
+          />
+        </label>
+        <CopyButton label="Copy link" copy={() => copyText(link, linkRef.current)} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-sm font-medium">Code:</span>
+        <span
+          data-testid="room-code"
+          className="font-display text-[32px] leading-10 font-bold tracking-[0.3em]"
+        >
+          {code}
+        </span>
+        <CopyButton label="Copy code" copy={() => copyText(code)} />
+      </div>
+      <p className="text-sm text-muted">
+        Friends on the same network can open the link or type the code on the home page.
+      </p>
+    </Card>
+  );
+}

@@ -225,7 +225,7 @@ Tests: create → two identities join → the creator is host; non-host `room:st
 **Verify:** Standard checks.
 **Depends on:** T23
 
-## [ ] T25 – Private room page and invite
+## [x] T25 – Private room page and invite
 **Goal:** Race friends from the browser.
 **Files:** `apps/web/src/routes/RoomPage.tsx`, `components/race/{InvitePanel,HostControls}.tsx`, `HomePage.tsx` (enable "Race friends": `room:create`, then navigate to `/r/<code>`), `useRaceSession.ts` (room kind), test `RoomPage.test.tsx`.
 **Requirements:** DESIGN §4.7 (copying the invite link/code incl. the fallback, host controls, bot remove buttons, room-not-found and room-full states, the non-host waiting line); DESIGN §4.5 private result buttons ("Race again" for the host, "Waiting for host…" for others); PRD US-03 AC1–AC6.
