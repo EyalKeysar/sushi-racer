@@ -114,8 +114,12 @@ export function HomePage() {
             <p className="mt-2 text-muted">Kitchen is offline. Retrying…</p>
           ) : (
             <ul className="mt-2 flex flex-col gap-1 tabular-nums">
-              <li>{stats?.racesRunning ?? '–'} races running</li>
-              <li>{stats?.racersOnline ?? '–'} racers online</li>
+              <li>
+                {stats?.racesRunning ?? '–'} {stats?.racesRunning === 1 ? 'race' : 'races'} running
+              </li>
+              <li>
+                {stats?.racersOnline ?? '–'} {stats?.racersOnline === 1 ? 'racer' : 'racers'} online
+              </li>
             </ul>
           )}
         </Card>

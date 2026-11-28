@@ -28,6 +28,15 @@ describe('WpmChart', () => {
     expect(screen.getByText(/^61 WPM · .* · Practice$/)).toBeInTheDocument();
   });
 
+  it('keeps the axis readable for very high speeds', () => {
+    const { container } = render(
+      <WpmChart points={[{ wpm: 952, mode: 'PUBLIC', createdAt: points[0]!.createdAt }]} />,
+    );
+    const ticks = [...container.querySelectorAll('text')].map((t) => Number(t.textContent));
+    expect(ticks.length).toBeLessThanOrEqual(13);
+    expect(ticks.at(-1)).toBeGreaterThanOrEqual(952);
+  });
+
   it('has an empty state', () => {
     render(<WpmChart points={[]} />);
     expect(screen.getByText('No races yet.')).toBeInTheDocument();
