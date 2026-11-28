@@ -12,12 +12,18 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { createAppRouter } from './router';
+import { PrefsProvider } from './context/PrefsContext';
+import { ToastProvider } from './components/ui/Toast';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root missing');
 
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={createAppRouter()} />
+    <PrefsProvider>
+      <ToastProvider>
+        <RouterProvider router={createAppRouter()} />
+      </ToastProvider>
+    </PrefsProvider>
   </StrictMode>,
 );

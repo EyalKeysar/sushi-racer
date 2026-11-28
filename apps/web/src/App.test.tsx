@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { screen } from '@testing-library/react';
 import { routes } from './router';
+import { renderRoutes } from './test/utils';
 
 describe('app routes', () => {
   it('renders the home page heading', () => {
-    const router = createMemoryRouter(routes, { initialEntries: ['/'] });
-    render(<RouterProvider router={router} />);
+    renderRoutes(routes, '/');
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 
   it('renders the not-found page for unknown routes', () => {
-    const router = createMemoryRouter(routes, { initialEntries: ['/nope'] });
-    render(<RouterProvider router={router} />);
+    renderRoutes(routes, '/nope');
     expect(screen.getByRole('heading', { name: /never came back/ })).toBeInTheDocument();
   });
 });

@@ -61,7 +61,7 @@ Tests: `wpm(250, 60000) === 50`; `wpm(10, 0) === 0`; `accuracy(0,0) === 100`; `t
 **Verify:** Standard checks; `npm run build -w @sushi/web` succeeds; `npm run dev -w @sushi/web` â†’ http://localhost:5173 shows the home placeholder in Inter on the rice-paper background, and the Network tab shows no external hosts.
 **Depends on:** T01
 
-## [ ] T06 â€“ UI kit, header, footer and theme
+## [x] T06 â€“ UI kit, header, footer and theme
 **Goal:** Reusable UI components and the real header with a theme toggle.
 **Files:** `apps/web/src/components/ui/{Button,Card,TextField,Badge,Toast,StatTile,Dialog,Tabs,Spinner}.tsx`, `components/layout/{Header,Footer,SkipLink,AppShell}.tsx`, `context/PrefsContext.tsx`, `components/ui/ui.test.tsx`.
 **Requirements:** DESIGN Â§3 table exactly (variants, sizes, states). `Toast`: `ToastProvider` + `useToast().show(message)`. `Dialog`: native `<dialog>` with `showModal()`; Esc closes; focus returns to the opener. `Tabs`: `role="tablist"`, arrow-key navigation. `PrefsContext`: theme `'light'|'dark'` (initial value from `localStorage["sr.theme"]`, else `prefers-color-scheme`), toggles `.dark` on `<html>`; `reduceMotion` boolean from `localStorage["sr.reduceMotion"]`, toggles `.reduce-motion` on `<html>`. Header per DESIGN Â§3; the auth area shows disabled "Log in"/"Sign up" buttons for now (identity arrives in T11). Add the reduced-motion CSS of DESIGN Â§9 to `index.css`, targeting both `@media (prefers-reduced-motion: reduce)` and `.reduce-motion`.
