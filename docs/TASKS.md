@@ -146,7 +146,7 @@ Tests: a valid submission → 201 and both rows exist with the right wpm/accurac
 **Verify:** Standard checks; build check. Manual: after a practice race in dev the "Saved" line appears; `npx prisma studio` (in `apps/server`) shows the row.
 **Depends on:** T14
 
-## [ ] T16 – Socket.IO server, auth handshake and clock sync
+## [x] T16 – Socket.IO server, auth handshake and clock sync
 **Goal:** An authenticated realtime connection, with the clock offset known on the client.
 **Files:** `apps/server/src/realtime/{io,handlers,schemas}.ts`, `src/race/errors.ts` (`GameError(code, message)`), `src/index.ts` (attach io), `test/helpers.ts` (`createTestServer()`, `connectClient(cookie)`), `src/realtime/handlers.test.ts`; web `src/lib/socket.ts`, `src/lib/clock.ts`, `IdentityContext.tsx` (connect the socket after identity loads; expose `socketStatus: 'connecting'|'connected'|'disconnected'`), `components/layout/ConnectionBanner.tsx` (DESIGN §4.11).
 **Requirements:** ARCH §10 server options, auth middleware and handler wrapper; implement only `time:sync` for now (other events come later). ARCH §13.3 clock sync. Typed sockets using the `@sushi/shared` event maps on both sides.

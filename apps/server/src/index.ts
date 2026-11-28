@@ -4,6 +4,7 @@ import { createApp } from './app';
 import { log } from './logger';
 import { enableWal, prisma } from './db';
 import { PassageService } from './passages/passageService';
+import { createIo } from './realtime/io';
 
 async function main() {
   await enableWal();
@@ -12,6 +13,7 @@ async function main() {
 
   const app = createApp({ config, prisma, passages });
   const server = http.createServer(app);
+  const io = createIo(server, { config, prisma, passages });
 
   server.listen(config.PORT, config.HOST, () => {
     log.info(`Sushi Racer listening on http://${config.HOST}:${config.PORT}`);
@@ -19,6 +21,7 @@ async function main() {
 
   const shutdown = (signal: string) => {
     log.info('Shutting down', { signal });
+    void io.close();
     server.close(() => {
       void prisma.$disconnect().finally(() => process.exit(0));
     });

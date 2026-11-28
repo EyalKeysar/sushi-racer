@@ -1,3 +1,16 @@
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import request from 'supertest';
+import type { Express } from 'express';
+import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
+import type {
+  AckResponse,
+  ClientToServerEvents,
+  Identity,
+  ServerToClientEvents,
+} from '@sushi/shared';
+import { createApp } from '../src/app';
+import { createIo, type SrServer } from '../src/realtime/io';
 import { loadConfig } from '../src/config';
 import { prisma } from '../src/db';
 import type { Deps } from '../src/deps';
@@ -16,6 +29,76 @@ export async function makeDeps(env: Record<string, string> = {}): Promise<Deps> 
   const passages = new PassageService(prisma, config.SR_FIXED_PASSAGE_ID);
   await passages.loadAll();
   return { config, prisma, passages };
+}
+
+export interface TestServer {
+  url: string;
+  app: Express;
+  io: SrServer;
+  deps: Deps;
+  /** GET /api/me with no cookie → a fresh guest; returns its cookie header + identity */
+  newGuest(): Promise<{ cookie: string; identity: Identity }>;
+  close(): Promise<void>;
+}
+
+/** Real HTTP + Socket.IO server on a random port. */
+export async function createTestServer(env: Record<string, string> = {}): Promise<TestServer> {
+  const deps = await makeDeps(env);
+  const app = createApp(deps);
+  const server = http.createServer(app);
+  const io = createIo(server, deps);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    app,
+    io,
+    deps,
+    async newGuest() {
+      const res = await request(app).get('/api/me');
+      return { cookie: cookieHeader(res.headers['set-cookie']), identity: res.body.identity };
+    },
+    close: () =>
+      new Promise<void>((resolve) => {
+        void io.close();
+        server.close(() => resolve());
+      }),
+  };
+}
+
+export type TestClient = ClientSocket<ServerToClientEvents, ClientToServerEvents>;
+
+/** Connect a socket.io client with the given cookie; resolves once connected. */
+export function connectClient(url: string, cookie: string): Promise<TestClient> {
+  return new Promise((resolve, reject) => {
+    const s: TestClient = ioClient(url, {
+      path: '/socket.io',
+      transports: ['websocket'],
+      extraHeaders: cookie ? { cookie } : {},
+      reconnection: false,
+      forceNew: true,
+    });
+    s.once('connect', () => resolve(s));
+    s.once('connect_error', (err) => {
+      s.close();
+      reject(err);
+    });
+  });
+}
+
+/** Emit with ack as a promise. */
+export function emitAck<T>(
+  s: TestClient,
+  event: string,
+  payload: unknown,
+): Promise<AckResponse<T>> {
+  return new Promise((resolve) => {
+    (s.emit as (ev: string, p: unknown, ack: (r: AckResponse<T>) => void) => void)(
+      event,
+      payload,
+      resolve,
+    );
+  });
 }
 
 /** Extract `name=value` pairs from a supertest response's set-cookie header. */
