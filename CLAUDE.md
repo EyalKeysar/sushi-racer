@@ -12,6 +12,7 @@ Specs (the source of truth, read only the sections your task references):
 - `docs/DESIGN.md`: tokens, screens, components, sushi SVGs, animations, a11y
 - `docs/ARCHITECTURE.md`: layout, schema, REST, Socket.IO events, state machine, input handling and results, deployment
 - `docs/TASKS.md`: ordered task list
+- `docs/HANDOFF.md`: current state, established code patterns and Windows/Prisma pitfalls. **Read it before your first task.**
 - `docs/RESEARCH.md`: background only
 - `docs/passages.json`: race passages (copied to `apps/server/prisma/passages.json`)
 

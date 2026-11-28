@@ -60,6 +60,12 @@ export class Race {
   endsAt: number | null = null;
   /** racer count at GO (for persistence) */
   racerCountAtGo = 0;
+  /** private: identityKey of the room creator */
+  creatorKey: string | null = null;
+  /** private: spectators waiting for a seat in the next round (socketId → identity) */
+  queued = new Map<string, Identity>();
+  /** private: idle-close timer while no human is connected */
+  idleTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly opts: RaceOptions;
   private readonly now: () => number;
@@ -107,9 +113,81 @@ export class Race {
   racerBySocket(socketId: string) {
     return this.racers.find((r) => r.socketId === socketId);
   }
-  /** Overridden by private rooms (T24); public races have no host. */
+  /**
+   * ARCH §12.2 – private host: the creator while they're a connected racer, otherwise the
+   * earliest-joined connected human. Public races have no host.
+   */
   hostRacerId(): string | null {
-    return null;
+    if (this.mode !== 'PRIVATE') return null;
+    const creator = this.creatorKey ? this.racer(this.creatorKey) : undefined;
+    if (creator?.connected) return creator.racerId;
+    const first = [...this.connectedHumans].sort((a, b) => a.joinSeq - b.joinSeq)[0];
+    return first?.racerId ?? null;
+  }
+
+  // ---------- spectators (private rooms + public spectating) ----------
+
+  addSpectator(socketId: string, queuedIdentity?: Identity) {
+    this.spectators.add(socketId);
+    if (queuedIdentity) this.queued.set(socketId, queuedIdentity);
+    this.opts.emitter.toSocket(socketId, 'race:state', this.snapshot(null));
+    this.broadcastState();
+  }
+
+  removeSpectator(socketId: string) {
+    this.spectators.delete(socketId);
+    this.queued.delete(socketId);
+    this.broadcastState();
+  }
+
+  /**
+   * ARCH §11 FINISHED → WAITING (private rematch): new round id and passage, drop
+   * disconnected humans, promote queued spectators, reset everyone to the start line.
+   */
+  rematch(passage: PassageDTO): { promoted: Array<{ socketId: string; identity: Identity }> } {
+    if (this.status !== 'FINISHED') throw new GameError('BAD_STATE', 'The race is not over yet');
+    this.clearTimers();
+    this.roundId = randomUUID();
+    this.passage = passage;
+    this.status = 'WAITING';
+    this.goAt = null;
+    this.endsAt = null;
+    this.fillEndsAt = null;
+    this.racerCountAtGo = 0;
+    this.nextPlace = 1;
+    this.racers = this.racers.filter((r) => r.isBot || r.connected);
+    const promoted: Array<{ socketId: string; identity: Identity }> = [];
+    for (const [socketId, identity] of [...this.queued]) {
+      if (this.racers.length >= this.maxRacers) break;
+      this.queued.delete(socketId);
+      this.spectators.delete(socketId);
+      if (!this.racer(humanRacerId(identity))) {
+        this.racers.push(
+          this.newRacer({
+            racerId: humanRacerId(identity),
+            identity,
+            isBot: false,
+            displayName: identity.displayName,
+            sushi: identity.sushi,
+            socketId,
+          }),
+        );
+      }
+      promoted.push({ socketId, identity });
+    }
+    for (const r of this.racers) {
+      r.status = 'WAITING';
+      r.committed = 0;
+      r.progressChars = 0;
+      r.wpm = 0;
+      r.accuracy = null;
+      r.durationMs = null;
+      r.place = null;
+      if (r.bot) r.bot = new Bot(passage.text, r.bot.targetWpm, this.opts.rng);
+    }
+    this.compactSlots();
+    this.broadcastState();
+    return { promoted };
   }
 
   // ---------- membership ----------
@@ -417,10 +495,6 @@ export class Race {
     this.timers = [];
     if (this.tickTimer) clearInterval(this.tickTimer);
     this.tickTimer = null;
-  }
-
-  protected resetForRound() {
-    this.nextPlace = 1;
   }
 
   protected compactSlots() {
