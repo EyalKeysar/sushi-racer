@@ -9,11 +9,17 @@ import { SignupPage } from './routes/SignupPage';
 import { ProfilePage } from './routes/ProfilePage';
 import { LeaderboardPage } from './routes/LeaderboardPage';
 import { NotFoundPage } from './routes/NotFoundPage';
+import { DevSushiPage } from './routes/DevSushiPage';
+
+const devRoutes: RouteObject[] = import.meta.env.DEV
+  ? [{ path: '/dev/sushi', element: <DevSushiPage /> }]
+  : [];
 
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
+      ...devRoutes,
       { path: '/', element: <HomePage /> },
       { path: '/practice', element: <PracticePage /> },
       { path: '/race', element: <RacePage /> },

@@ -69,7 +69,7 @@ Tests: a disabled Button can't be clicked; the theme toggle adds `.dark`; Tabs a
 **Verify:** Standard checks; build check. Manual: toggle the theme in dev; Tab shows focus rings.
 **Depends on:** T05
 
-## [ ] T07 â€“ Sushi SVG characters and logo
+## [x] T07 â€“ Sushi SVG characters and logo
 **Goal:** All 8 sushi pieces, logo, favicon and picker.
 **Files:** `apps/web/src/components/sushi/{Sushi,LogoIcon,SushiPicker}.tsx`, `apps/web/public/favicon.svg`, `apps/web/src/routes/DevSushiPage.tsx` (route `/dev/sushi`, registered only when `import.meta.env.DEV`), `components/sushi/Sushi.test.tsx`; the Header uses `LogoIcon` + wordmark.
 **Requirements:** DESIGN Â§7 shapes, coordinates and colours exactly; DESIGN Â§1.1 logo; plate `rim` prop; `face` prop; `plateInner` from the theme (dark: `#E9E4DA`). `SushiPicker` per DESIGN Â§4.8 (radiogroup, arrow keys). The dev page shows all kinds at 56 px and 128 px on light and dark cards, plus all 10 rim colours.

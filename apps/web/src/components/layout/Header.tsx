@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { usePrefs } from '../../context/PrefsContext';
 import { Button } from '../ui/Button';
+import { Logo } from '../sushi/LogoIcon';
 
 const NAV = [
   { to: '/race', label: 'Race' },
@@ -73,7 +74,7 @@ export function Header({ logo, account }: HeaderProps) {
     <header className="sticky top-0 z-20 border-b border-border bg-surface">
       <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-4 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2" aria-label="Sushi Racer home">
-          {logo ?? <span className="font-display text-[22px] font-bold">Sushi Racer</span>}
+          {logo ?? <Logo />}
         </Link>
         <nav aria-label="Main" className="mx-auto hidden gap-1 md:flex">
           {NAV.map((n) => (
