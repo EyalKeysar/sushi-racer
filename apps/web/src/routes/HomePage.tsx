@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from '@sushi/shared';
 import { apiGet } from '../lib/api';
 import { HeroBelt } from '../components/race/HeroBelt';
+import { YourStats } from '../components/profile/YourStats';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
@@ -118,13 +119,7 @@ export function HomePage() {
             </ul>
           )}
         </Card>
-        <Card>
-          <h2 className="font-display text-xl font-semibold">Your stats</h2>
-          <p className="mt-2 text-muted">Sign up to keep your stats forever.</p>
-          <Link to="/signup" className={buttonClasses('secondary', 'md', 'mt-4')}>
-            Sign up
-          </Link>
-        </Card>
+        <YourStats />
         <Card>
           <h2 className="font-display text-xl font-semibold">How it works</h2>
           <ol className="mt-2 list-inside list-decimal text-muted">

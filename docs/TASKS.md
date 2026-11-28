@@ -249,7 +249,7 @@ Tests: client-side validation messages; a server 409 shows "Username taken"; a s
 **Verify:** Standard checks; build check. Manual: sign up as a guest who has done a practice race, and the result moves to the new account (visible on the profile after T28).
 **Depends on:** T25, T26
 
-## [ ] T28 – Profile
+## [x] T28 – Profile
 **Goal:** The profile API and page.
 **Files:** `apps/server/src/stats/profile.ts`, `src/http/routes/users.ts` (+ tests); web `src/routes/ProfilePage.tsx`, `components/profile/{ProfileHeader,WpmChart,RecentRaces}.tsx`, `src/hooks/useApi.ts`, `HomePage.tsx` (the user variant of the "Your stats" card), test `WpmChart.test.tsx`.
 **Requirements:** ARCH A9's exact stat definitions; DESIGN §4.9 (tiles, chart spec, recent races table, not-found state, edit-sushi dialog on your own profile using `PATCH /api/me`); PRD US-06.

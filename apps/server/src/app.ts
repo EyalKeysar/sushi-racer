@@ -10,6 +10,7 @@ import { identityMiddleware } from './http/identityMiddleware';
 import { healthRouter } from './http/routes/health';
 import { meRouter } from './http/routes/me';
 import { authRouter } from './http/routes/auth';
+import { usersRouter } from './http/routes/users';
 import { passagesRouter } from './http/routes/passages';
 import { practiceRouter } from './http/routes/practice';
 import { statsRouter, type LiveStatsSource } from './http/routes/stats';
@@ -52,6 +53,7 @@ export function createApp(deps: Deps): Express & { liveStats: LiveStatsRef } {
   api.use(identityMiddleware(deps));
   api.use(meRouter(deps));
   api.use(authRouter(deps));
+  api.use(usersRouter(deps));
   api.use(passagesRouter(deps));
   api.use(practiceRouter(deps));
   api.use(statsRouter(liveStats));

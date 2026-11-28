@@ -1,0 +1,51 @@
+import { Link } from 'react-router';
+import type { ProfileDTO } from '@sushi/shared';
+import { useIdentity } from '../../context/IdentityContext';
+import { useApi } from '../../hooks/useApi';
+import { formatWpm } from '../../lib/format';
+import { buttonClasses } from '../ui/Button';
+import { Card } from '../ui/Card';
+
+/** DESIGN §4.1 – the home page "Your stats" card (guest and user variants). */
+export function YourStats() {
+  const { identity } = useIdentity();
+  const username = identity?.kind === 'user' ? identity.displayName : null;
+  const { data, error } = useApi<{ profile: ProfileDTO }>(
+    username ? `/api/users/${encodeURIComponent(username)}` : null,
+  );
+  const p = data?.profile;
+
+  return (
+    <Card>
+      <h2 className="font-display text-xl font-semibold">Your stats</h2>
+      {!username ? (
+        <>
+          <p className="mt-2 text-muted">Sign up to keep your stats forever.</p>
+          <Link to="/signup" className={buttonClasses('secondary', 'md', 'mt-4')}>
+            Sign up
+          </Link>
+        </>
+      ) : error ? (
+        <p className="mt-2 text-muted">Couldn&apos;t load your stats.</p>
+      ) : !p ? (
+        <p className="mt-2 text-muted">Loading…</p>
+      ) : (
+        <>
+          {p.avgWpmLast10 === null ? (
+            <p className="mt-2 text-muted">No races yet. Your first plate is waiting!</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-1 tabular-nums">
+              <li>Avg {formatWpm(p.avgWpmLast10)} WPM</li>
+              <li>
+                {p.bestWpm === null ? 'No best race yet' : `Best ${formatWpm(p.bestWpm)} WPM`}
+              </li>
+            </ul>
+          )}
+          <Link to={`/u/${p.username}`} className={buttonClasses('secondary', 'md', 'mt-4')}>
+            View profile
+          </Link>
+        </>
+      )}
+    </Card>
+  );
+}
