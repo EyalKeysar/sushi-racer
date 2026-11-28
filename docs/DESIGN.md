@@ -334,6 +334,13 @@ Same layout as Race with these differences:
 - Global connection banner (any race/room page): when socket disconnects, a top banner (warning-bg) "Reconnecting…" with spinner; on reconnect toast "Reconnected"; after 30 s failure: "Connection lost. [Reload]".
 - 404 page: tagline + `[Back home]`, with a single sushi (`inari`) spinning slowly on a plate (static with reduced motion).
 
+### 4.12 Typing report (race and practice results)
+Added 2026-11-28 at the owner's request. Implemented in `apps/web/src/components/race/TypingReport.tsx` + `lib/typingAnalysis.ts`; data is recorded locally by `useTypingEngine` and never sent to the server.
+- **When:** once your engine is finished, the passage card shows the report instead of the all-green passage, both in races and in practice.
+- **Recording:** `reachedAt[i]` = ms since GO when passage char *i* was first typed correctly. Per-key attempts are counted against the **expected** character, and only for keystrokes typed while the input had no error (cascading error keystrokes are ignored).
+- **Speed heatmap:** each word's WPM = `len/5 / ((reachedAt[end-1] − reachedAt[start-1]) / 60000)` (the first word measures from GO). Colour = `hsl(t·120, 75%, 34%)` light / `hsl(t·120, 70%, 66%)` dark, where *t* ∈ [0,1] scales the race's own 10th–90th percentile WPM range (widened to at least ±15 % around the median). Each word has `title="{n} WPM"`. A legend "Slower ▬ Faster" sits below the text, and a sr-only line names the fastest and slowest words.
+- **Keyboard:** US QWERTY rows (number row, Q, A, Z rows, Space). Characters map to physical keys (uppercase → letter key, shifted symbols → their base key, `"` → `'`). Key fill = `hsl(t·120, 70%, 84%)` light / `hsl(t·120, 45%, 28%)` dark, by average ms per correct character on that key (char 0 is excluded because it includes reaction time; same percentile scaling, inverted). Each key shows its label and error % (`errors / attempts`). Unused keys are greyed (surface-2, opacity .6). Every key has `aria-label`/`title`, e.g. "S: 24 presses, 1 missed (4%), 180 ms average". Caption: "Colour = your average speed on that key. Number = how often you missed it."
+
 ## 5. Text display behaviour
 Component: `<PassageText text committed input />` in `apps/web/src/components/race/PassageText.tsx`.
 

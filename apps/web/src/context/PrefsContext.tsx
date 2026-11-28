@@ -53,6 +53,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Theme without requiring the provider (falls back to the <html> class). */
+export function useTheme(): Theme {
+  const ctx = useContext(PrefsContext);
+  if (ctx) return ctx.theme;
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
+
 export function usePrefs() {
   const ctx = useContext(PrefsContext);
   if (!ctx) throw new Error('usePrefs must be used inside PrefsProvider');

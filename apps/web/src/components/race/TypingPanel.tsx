@@ -4,6 +4,7 @@ import type { TypingEngine } from '../../hooks/useTypingEngine';
 import { formatAcc, formatWpm } from '../../lib/format';
 import { PassageText } from './PassageText';
 import { TypingInput } from './TypingInput';
+import { KeyboardHeatmap, SpeedHeatmap } from './TypingReport';
 
 export interface TypingPanelProps {
   engine: TypingEngine;
@@ -28,15 +29,23 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
     const acc = accuracy(state.correctKeystrokes, state.totalKeystrokes);
     const pct = progressPct(engine.progressChars, state.text.length);
 
+    // DESIGN §4.12 – once finished, the passage becomes a speed heatmap + keyboard report
+    const report = state.finished && engine.recording.reachedAt.length > 0;
+
     return (
       <div className="flex flex-col gap-4">
-        <PassageText
-          text={state.text}
-          committed={state.committed}
-          input={state.input}
-          locked={locked}
-          finished={state.finished}
-        />
+        {report ? (
+          <SpeedHeatmap text={state.text} recording={engine.recording} />
+        ) : (
+          <PassageText
+            text={state.text}
+            committed={state.committed}
+            input={state.input}
+            locked={locked}
+            finished={state.finished}
+          />
+        )}
+        {report && <KeyboardHeatmap text={state.text} recording={engine.recording} />}
         {state.finished && finishedSlot ? (
           finishedSlot
         ) : (

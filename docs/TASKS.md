@@ -202,6 +202,13 @@ Tests: the code field uppercases input and strips invalid chars; Join is enabled
 **Verify:** Standard checks; build check.
 **Depends on:** T21
 
+## [x] T22a – Typing report: speed heatmap and keyboard
+**Goal:** After finishing (race or practice), show where you were slow and which keys you miss.
+**Files:** `apps/web/src/lib/typingAnalysis.ts` (+ test), `hooks/useTypingEngine.ts` (recording), `components/race/TypingReport.tsx` (+ test), `components/race/TypingPanel.tsx`, `context/PrefsContext.tsx` (`useTheme`).
+**Requirements:** DESIGN §4.12 exactly.
+**Verify:** Standard checks; build check. Manual: finish a practice race with a deliberate typo and a pause; the paused word is red and the missed key shows a non-zero %.
+**Depends on:** T22
+
 ## [ ] T23 – Disconnects and reconnects
 **Goal:** Flaky connections and page reloads don't lose a race.
 **Files:** `apps/server/src/race/{Race,RaceManager}.ts`, `realtime/handlers.ts` (`race:resync`, full `disconnect`), tests in `Race.test.ts` and `handlers.test.ts`; web `useRaceSession.ts`, `lib/raceStorage.ts`, `ConnectionBanner.tsx` (toast "Reconnected").

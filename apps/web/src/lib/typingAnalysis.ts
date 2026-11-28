@@ -1,0 +1,179 @@
+/**
+ * DESIGN §4.12 – post-race typing report: per-word speed heatmap and per-key keyboard stats.
+ * Pure functions; the data is recorded locally by useTypingEngine (nothing is sent to the server).
+ */
+
+export interface TypingRecording {
+  /** reachedAt[i] = ms since GO when passage char i was first typed correctly */
+  reachedAt: number[];
+  /** attempts per expected character (only keystrokes typed while the input had no error) */
+  attempts: Map<string, { attempts: number; errors: number }>;
+}
+
+export function newRecording(): TypingRecording {
+  return { reachedAt: [], attempts: new Map() };
+}
+
+export function recordAttempt(rec: TypingRecording, expected: string, correct: boolean) {
+  const cur = rec.attempts.get(expected) ?? { attempts: 0, errors: 0 };
+  cur.attempts += 1;
+  if (!correct) cur.errors += 1;
+  rec.attempts.set(expected, cur);
+}
+
+/** Mark chars up to (excluding) `progress` as reached at `t`, first time only. */
+export function recordProgress(rec: TypingRecording, progress: number, t: number) {
+  while (rec.reachedAt.length < progress) rec.reachedAt.push(t);
+}
+
+// ---------- word speeds ----------
+
+export interface WordSpeed {
+  start: number;
+  /** exclusive, without the trailing space */
+  end: number;
+  word: string;
+  wpm: number;
+}
+
+export function wordSpeeds(text: string, reachedAt: number[]): WordSpeed[] {
+  const out: WordSpeed[] = [];
+  const re = /\S+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const start = m.index;
+    const end = start + m[0].length;
+    const done = reachedAt[end - 1];
+    if (done === undefined) break;
+    const from = start > 0 ? (reachedAt[start - 1] ?? 0) : 0;
+    const ms = Math.max(1, done - from);
+    out.push({ start, end, word: m[0], wpm: m[0].length / 5 / (ms / 60000) });
+  }
+  return out;
+}
+
+// ---------- keyboard ----------
+
+export const KEY_ROWS: string[][] = [
+  ['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='],
+  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\\'],
+  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', "'"],
+  ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/'],
+  ['space'],
+];
+
+const SHIFTED: Record<string, string> = {
+  '~': '`',
+  '!': '1',
+  '@': '2',
+  '#': '3',
+  $: '4',
+  '%': '5',
+  '^': '6',
+  '&': '7',
+  '*': '8',
+  '(': '9',
+  ')': '0',
+  _: '-',
+  '+': '=',
+  '{': '[',
+  '}': ']',
+  '|': '\\',
+  ':': ';',
+  '"': "'",
+  '<': ',',
+  '>': '.',
+  '?': '/',
+};
+
+/** Physical US-layout key for a typed character. */
+export function keyFor(ch: string): string {
+  if (ch === ' ') return 'space';
+  if (/[A-Z]/.test(ch)) return ch.toLowerCase();
+  return SHIFTED[ch] ?? ch;
+}
+
+export interface KeyStat {
+  key: string;
+  attempts: number;
+  errors: number;
+  errorPct: number;
+  /** mean ms to type this key's characters correctly (null if never typed) */
+  avgMs: number | null;
+}
+
+export function keyStats(text: string, rec: TypingRecording): Map<string, KeyStat> {
+  const time = new Map<string, { sum: number; n: number }>();
+  // char 0 includes reaction time after GO, so it is skipped for speed
+  for (let i = 1; i < rec.reachedAt.length; i++) {
+    const ch = text[i];
+    if (ch === undefined) continue;
+    const k = keyFor(ch);
+    const d = (rec.reachedAt[i] ?? 0) - (rec.reachedAt[i - 1] ?? 0);
+    const cur = time.get(k) ?? { sum: 0, n: 0 };
+    cur.sum += d;
+    cur.n += 1;
+    time.set(k, cur);
+  }
+  const counts = new Map<string, { attempts: number; errors: number }>();
+  for (const [ch, c] of rec.attempts) {
+    const k = keyFor(ch);
+    const cur = counts.get(k) ?? { attempts: 0, errors: 0 };
+    cur.attempts += c.attempts;
+    cur.errors += c.errors;
+    counts.set(k, cur);
+  }
+  const out = new Map<string, KeyStat>();
+  for (const k of new Set([...time.keys(), ...counts.keys()])) {
+    const c = counts.get(k) ?? { attempts: 0, errors: 0 };
+    const t = time.get(k);
+    out.set(k, {
+      key: k,
+      attempts: c.attempts,
+      errors: c.errors,
+      errorPct: c.attempts ? (c.errors / c.attempts) * 100 : 0,
+      avgMs: t && t.n ? t.sum / t.n : null,
+    });
+  }
+  return out;
+}
+
+// ---------- colour scale ----------
+
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * p)));
+  return sorted[idx] ?? 0;
+}
+
+/**
+ * Map values to 0 (slowest) … 1 (fastest) relative to this race, using the 10th–90th
+ * percentile range so one outlier doesn't flatten everything. `higherIsFaster` = false for times.
+ */
+export function speedScale(values: number[], higherIsFaster = true): (v: number) => number {
+  const sorted = [...values].sort((a, b) => a - b);
+  let lo = percentile(sorted, 0.1);
+  let hi = percentile(sorted, 0.9);
+  // require a meaningful spread (±15 % of the median) so steady typing doesn't look dramatic
+  const median = percentile(sorted, 0.5);
+  const minHalf = Math.abs(median) * 0.15;
+  if (hi - lo < 2 * minHalf) {
+    lo = Math.min(lo, median - minHalf);
+    hi = Math.max(hi, median + minHalf);
+  }
+  return (v: number) => {
+    if (hi <= lo) return 1;
+    const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+    return higherIsFaster ? t : 1 - t;
+  };
+}
+
+/** Red (0, slow) → amber → green (1, fast). Text colour tuned per theme for contrast. */
+export function heatText(t: number, dark: boolean): string {
+  return `hsl(${Math.round(t * 120)} ${dark ? 70 : 75}% ${dark ? 66 : 34}%)`;
+}
+
+/** Key background: light tint in light mode, deep tint in dark mode. */
+export function heatFill(t: number, dark: boolean): string {
+  return `hsl(${Math.round(t * 120)} ${dark ? 45 : 70}% ${dark ? 28 : 84}%)`;
+}

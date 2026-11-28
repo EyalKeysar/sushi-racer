@@ -1,12 +1,20 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  correctPrefixLength,
   createEngine,
+  currentSegment,
   hasError as engineHasError,
   progressChars as engineProgress,
   reduce,
   type EngineAction,
   type EngineState,
 } from '@sushi/shared';
+import {
+  newRecording,
+  recordAttempt,
+  recordProgress,
+  type TypingRecording,
+} from '../lib/typingAnalysis';
 
 export interface TypingEngineOptions {
   initial?: EngineState;
@@ -22,6 +30,8 @@ export interface TypingEngine {
   hasError: boolean;
   /** ms from GO to the finishing keystroke (null until finished) */
   finishedAtMs: number | null;
+  /** per-char timing + per-key attempts for the typing report (complete once finished) */
+  recording: TypingRecording;
   reset: (text: string, initial?: EngineState) => void;
 }
 
@@ -31,23 +41,37 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
   const stateRef = useRef(state);
   const optsRef = useRef(opts);
   optsRef.current = opts;
+  const recRef = useRef<TypingRecording>(newRecording());
 
   const dispatch = useCallback((a: EngineAction) => {
     if (optsRef.current.locked) return;
     const prev = stateRef.current;
     const next = reduce(prev, a);
     if (next === prev) return;
+    const go = optsRef.current.perfGo ?? 0;
+    const t = performance.now() - go;
+
+    // DESIGN §4.12 – record keystroke accuracy per expected char (only while error-free)
+    if (a.type === 'insert' && next.lastEvent !== 'blocked') {
+      const seg = currentSegment(prev.text, prev.committed);
+      if (correctPrefixLength(prev.input, seg) === prev.input.length) {
+        const expected = seg[prev.input.length];
+        if (expected !== undefined) recordAttempt(recRef.current, expected, a.char === expected);
+      }
+    }
+    recordProgress(recRef.current, engineProgress(next), t);
+
     stateRef.current = next;
     setState(next);
-    if (next.finished && !prev.finished) {
-      const go = optsRef.current.perfGo;
-      setFinishedAtMs(go === null ? 0 : Math.round(performance.now() - go));
-    }
+    if (next.finished && !prev.finished) setFinishedAtMs(Math.round(t));
   }, []);
 
   const reset = useCallback((nextText: string, initial?: EngineState) => {
     const s = initial ?? createEngine(nextText);
     stateRef.current = s;
+    recRef.current = newRecording();
+    // resumed engines start mid-text; earlier chars have no timing
+    if (s.committed > 0) recordProgress(recRef.current, s.committed, 0);
     setState(s);
     setFinishedAtMs(null);
   }, []);
@@ -56,6 +80,7 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
   if (state.text !== text && stateRef.current.text !== text) {
     const s = createEngine(text);
     stateRef.current = s;
+    recRef.current = newRecording();
     setState(s);
     setFinishedAtMs(null);
   }
@@ -67,6 +92,7 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
       progressChars: engineProgress(state),
       hasError: engineHasError(state),
       finishedAtMs,
+      recording: recRef.current,
       reset,
     }),
     [state, dispatch, finishedAtMs, reset],
