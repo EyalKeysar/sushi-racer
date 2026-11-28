@@ -138,7 +138,7 @@ Tests: with the mocked passage `"ab cd"`, after the countdown (fake timers) typi
 **Verify:** Standard checks; build check. Manual: with `npm run dev`, `/practice` is playable start to finish.
 **Depends on:** T08, T12, T13
 
-## [ ] T15 – Save practice results
+## [x] T15 – Save practice results
 **Goal:** Practice results are stored, and the page shows whether saving worked.
 **Files:** `apps/server/src/http/routes/practice.ts` (+ test), web `usePracticeSession.ts`, `PracticePage.tsx`.
 **Requirements:** ARCH A8 (body, zod limits, computation) + the ARCH §7 storage notes (Race + RaceResult rows, mode PRACTICE, guestId or userId). Response `FinishResultDTO`. The web page shows "Saved to your profile ✓" or "Couldn't save: {message}" (DESIGN §4.6).

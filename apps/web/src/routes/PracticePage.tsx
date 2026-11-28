@@ -111,6 +111,13 @@ export function PracticePage({ countdownMs }: { countdownMs?: number }) {
               accuracy={s.result.accuracy}
               durationMs={s.result.durationMs}
               passageLength={s.passage.text.length}
+              footer={
+                s.saveStatus.state === 'saved' ? (
+                  <p className="text-sm text-correct">Saved to your profile ✓</p>
+                ) : s.saveStatus.state === 'error' ? (
+                  <p className="text-sm text-error">Couldn't save: {s.saveStatus.message}</p>
+                ) : null
+              }
               actions={
                 <>
                   <Button onClick={s.newText}>Practice again</Button>

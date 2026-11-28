@@ -11,7 +11,15 @@ describe('PracticePage', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('plays a full practice race and shows results', async () => {
-    vi.stubGlobal('fetch', mockFetch({ 'GET /api/passages/random': { passage: PASSAGE } }));
+    vi.stubGlobal(
+      'fetch',
+      mockFetch({
+        'GET /api/passages/random': { passage: PASSAGE },
+        'POST /api/practice/results': {
+          result: { place: null, wpm: 50, accuracy: 100, durationMs: 1000 },
+        },
+      }),
+    );
     renderWithProviders(
       <MemoryRouter>
         <PracticePage countdownMs={50} />
@@ -27,6 +35,7 @@ describe('PracticePage', () => {
     expect(screen.getByRole('button', { name: 'Retry this text' })).toBeInTheDocument();
     expect(screen.getByText('Fresh off the belt!')).toBeInTheDocument();
     expect(screen.getByText('Test — Tester (1900)')).toBeInTheDocument();
+    expect(await screen.findByText('Saved to your profile ✓')).toBeInTheDocument();
   });
 
   it('shows an error with retry when the passage cannot load', async () => {

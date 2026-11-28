@@ -6,7 +6,7 @@ import {
   wpm,
   type PassageDTO,
 } from '@sushi/shared';
-import { apiGet } from '../lib/api';
+import { apiGet, apiPost } from '../lib/api';
 import { useTypingEngine, type TypingEngine } from './useTypingEngine';
 
 export type PracticePhase = 'loading' | 'countdown' | 'racing' | 'finished' | 'error';
@@ -17,6 +17,9 @@ export interface PracticeResult {
   durationMs: number;
 }
 
+export type SaveStatus =
+  { state: 'idle' | 'saving' | 'saved' } | { state: 'error'; message: string };
+
 export interface PracticeSession {
   phase: PracticePhase;
   passage: PassageDTO | null;
@@ -26,6 +29,7 @@ export interface PracticeSession {
   perfGo: number | null;
   engine: TypingEngine;
   result: PracticeResult | null;
+  saveStatus: SaveStatus;
   newText: () => void;
   retry: () => void;
 }
@@ -54,6 +58,7 @@ export function usePracticeSession(countdownMs = PRACTICE_COUNTDOWN_MS): Practic
   const [goAt, setGoAt] = useState<number | null>(null);
   const [perfGo, setPerfGo] = useState<number | null>(null);
   const [result, setResult] = useState<PracticeResult | null>(null);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>({ state: 'idle' });
   const engine = useTypingEngine(passage?.text ?? '', {
     locked: phase !== 'racing',
     perfGo,
@@ -117,7 +122,23 @@ export function usePracticeSession(countdownMs = PRACTICE_COUNTDOWN_MS): Practic
       durationMs,
     });
     setPhase('finished');
-  }, [phase, engine.state, engine.finishedAtMs]);
+    if (passage) {
+      setSaveStatus({ state: 'saving' });
+      apiPost('/api/practice/results', {
+        passageId: passage.id,
+        durationMs: Math.max(1000, durationMs),
+        totalKeystrokes: engine.state.totalKeystrokes,
+        correctKeystrokes: engine.state.correctKeystrokes,
+      })
+        .then(() => setSaveStatus({ state: 'saved' }))
+        .catch((e: unknown) =>
+          setSaveStatus({
+            state: 'error',
+            message: e instanceof Error ? e.message : 'unknown error',
+          }),
+        );
+    }
+  }, [phase, engine.state, engine.finishedAtMs, passage]);
 
   const retry = useCallback(() => {
     if (passage) startCountdown(passage);
@@ -131,6 +152,7 @@ export function usePracticeSession(countdownMs = PRACTICE_COUNTDOWN_MS): Practic
     perfGo,
     engine,
     result,
+    saveStatus,
     newText: () => void load(),
     retry,
   };

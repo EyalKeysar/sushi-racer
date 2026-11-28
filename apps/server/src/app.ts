@@ -10,6 +10,7 @@ import { identityMiddleware } from './http/identityMiddleware';
 import { healthRouter } from './http/routes/health';
 import { meRouter } from './http/routes/me';
 import { passagesRouter } from './http/routes/passages';
+import { practiceRouter } from './http/routes/practice';
 
 export function createApp(deps: Deps): Express {
   const { config } = deps;
@@ -38,6 +39,7 @@ export function createApp(deps: Deps): Express {
   api.use(identityMiddleware(deps));
   api.use(meRouter(deps));
   api.use(passagesRouter(deps));
+  api.use(practiceRouter(deps));
   api.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'Not found')));
   app.use('/api', api);
 
