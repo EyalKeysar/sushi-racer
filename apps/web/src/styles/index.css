@@ -73,6 +73,85 @@
   animation: input-shake 150ms linear;
 }
 
+/* DESIGN §6.1 / §6.3 conveyor belt slats */
+.belt {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--sr-belt-slat) 0 3px,
+    transparent 3px 24px
+  );
+}
+@keyframes belt-move {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: 24px;
+  }
+}
+.belt-move {
+  animation: belt-move linear infinite;
+}
+.belt-slow {
+  animation-duration: 2.4s;
+}
+.belt-fast {
+  animation-duration: 0.6s;
+}
+
+/* DESIGN §6.4 racing bob */
+@keyframes sushi-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+.sushi-bob {
+  animation: sushi-bob 400ms ease-in-out infinite alternate;
+}
+
+/* DESIGN §6.5 place badge pop, §6.6 countdown */
+@keyframes pop-in {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.place-pop {
+  animation: pop-in 400ms var(--ease-spring) both;
+}
+@keyframes countdown-pop {
+  from {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.countdown-pop {
+  animation: countdown-pop 300ms var(--ease-out) both;
+}
+@keyframes countdown-go {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.countdown-go {
+  animation: countdown-go 400ms var(--ease-out) both;
+}
+
 /* DESIGN §9 reduced motion: OS setting or the in-app toggle (.reduce-motion on <html>). */
 @media (prefers-reduced-motion: reduce) {
   *,

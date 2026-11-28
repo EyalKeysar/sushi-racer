@@ -122,7 +122,7 @@ Tests: the response has `passage.text`, `title`, `author`, `year`; `?id=austen-p
 **Verify:** Standard checks.
 **Depends on:** T11
 
-## [ ] T13 – Track, lanes, chef's counter and countdown overlay
+## [x] T13 – Track, lanes, chef's counter and countdown overlay
 **Goal:** The conveyor-belt race visuals as presentational components.
 **Files:** `apps/web/src/components/race/{Track,Lane,ChefCounter,CountdownOverlay,RaceStatusDetails}.tsx`, `hooks/useCountdown.ts`, `hooks/useMediaQuery.ts`, tests `Track.test.tsx`, `CountdownOverlay.test.tsx`; a demo section on `/dev/sushi` with sliders for 3 lanes' progress and a "Start countdown" button.
 **Requirements:** DESIGN §6.1–6.6 exactly: lane grid columns (DESIGN §4.4), belt slat speed per race status, sushi translateX formula using the belt width measured with `ResizeObserver`, the sushi states table, the place badge, the own-lane highlight + marker, empty-slot lanes, the WPM column. Props: `Track({ racers: RacerDTO[], you: string | null, status: RaceStatus, passageLength: number, maxRacers: number, showEmptySlots: boolean, ownProgressChars?: number })`. `CountdownOverlay({ msLeft, onDone })` per DESIGN §4.3/§6.6, with an assertive live region. `useCountdown(targetLocalMs)` returns msLeft, updated by requestAnimationFrame. `RaceStatusDetails` per DESIGN §9.
