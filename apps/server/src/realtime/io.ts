@@ -10,6 +10,8 @@ import type { Deps } from '../deps';
 import { resolveIdentity } from '../auth/identity';
 import { RaceManager } from '../race/RaceManager';
 import { saveRaceResults } from '../race/persist';
+import { createRatings } from '../stats/ratings';
+import { log } from '../logger';
 import type { RaceEmitter } from '../race/types';
 import { registerHandlers, type SocketData } from './handlers';
 
@@ -42,8 +44,10 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
       (io.to(socketId).emit as (ev: string, p: unknown) => boolean)(event, payload);
     },
   };
+  const ratings = createRatings(deps.prisma);
   const manager = new RaceManager({
     emitter,
+    ratingOf: (identity) => ratings.get(identity),
     passages: deps.passages,
     timings: deps.config.timings,
     onRaceFinished: (race) => saveRaceResults(deps.prisma, race),
@@ -60,6 +64,12 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
       .catch(() => next(new Error('NO_IDENTITY')));
   });
 
-  io.on('connection', (socket) => registerHandlers(socket, manager));
+  io.on('connection', (socket) => {
+    // warm the cache before this user can be in a race that adds bots
+    ratings.refresh(socket.data.identity).catch((err: unknown) => {
+      log.warn('Could not load rating', { err: String(err) });
+    });
+    registerHandlers(socket, manager);
+  });
   return { io, manager };
 }

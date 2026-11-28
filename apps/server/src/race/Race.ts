@@ -34,6 +34,8 @@ export interface RaceOptions {
   rng: Rng;
   roomCode?: string | null;
   now?: () => number;
+  /** a human's typing speed, used to pace bots (ARCH §12.3; default 40) */
+  ratingOf?: (identity: Identity) => number;
   /** called once per round when the race reaches FINISHED */
   onFinished?: (race: Race) => void;
   /** public: called when the last human leaves before RACING */
@@ -231,7 +233,7 @@ export class Race {
     return r;
   }
 
-  addBot(baseWpm = 40): RacerState {
+  addBot(baseWpm = this.humanBaseWpm()): RacerState {
     if (this.racers.length >= this.maxRacers) throw new GameError('ROOM_FULL', 'This race is full');
     const used = new Set(this.racers.map((r) => r.displayName));
     const name = BOT_NAMES.find((n) => !used.has(n)) ?? `Bot ${this.botCounter + 1}`;
@@ -305,7 +307,7 @@ export class Race {
     if (this.status !== 'WAITING') throw new GameError('BAD_STATE', 'Race already started');
     this.clearTimers();
     if (this.mode === 'PUBLIC') {
-      while (this.racers.length < PUBLIC_MIN_RACERS) this.addBot(this.humanBaseWpm());
+      while (this.racers.length < PUBLIC_MIN_RACERS) this.addBot();
     }
     const now = this.now();
     this.status = 'COUNTDOWN';
@@ -520,9 +522,12 @@ export class Race {
     return s;
   }
 
-  /** humans' rating; ARCH §12.3 (guests and new users count as 40) */
-  protected humanBaseWpm(): number {
-    return 40;
+  /** ARCH §12.3 – mean rating of the humans in the race (guests and new users count as 40) */
+  private humanBaseWpm(): number {
+    const ratings = this.humans.map((r) =>
+      r.identity ? (this.opts.ratingOf?.(r.identity) ?? 40) : 40,
+    );
+    return ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 40;
   }
 
   private newRacer(p: {

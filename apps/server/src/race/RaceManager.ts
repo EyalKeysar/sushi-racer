@@ -22,6 +22,8 @@ export interface RaceManagerOptions {
   emitter: RaceEmitter;
   passages: PassageService;
   timings: RaceTimings;
+  /** typing speed per human, used to pace bots */
+  ratingOf?: (identity: Identity) => number;
   /** persistence hook (prisma in production, a spy in tests) */
   onRaceFinished?: (race: Race) => void | Promise<void>;
   now?: () => number;
@@ -245,6 +247,7 @@ export class RaceManager {
       emitter: this.opts.emitter,
       rng: mulberry32(randomInt(2 ** 31)),
       now: this.now,
+      ratingOf: this.opts.ratingOf,
       onFinished: (r) => {
         void this.opts.onRaceFinished?.(r);
         // private rooms stay open for a rematch
