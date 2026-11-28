@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router';
-import { DEFAULT_SUSHI, type RacerDTO } from '@sushi/shared';
+import { DEFAULT_SUSHI, type PassageDTO, type RacerDTO } from '@sushi/shared';
+import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
+import { useApi } from '../hooks/useApi';
+import { SpectatorBanner } from '../components/layout/SpectatorBanner';
+import { PassageText } from '../components/race/PassageText';
 import { useIdentity } from '../context/IdentityContext';
 import { usePracticeSession } from '../hooks/usePracticeSession';
 import { useCountdown } from '../hooks/useCountdown';
@@ -14,8 +18,39 @@ import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 
-/** DESIGN §4.6 – solo practice on one belt. */
+/** DESIGN §4.6 – solo practice on one belt; spectator devices only read (DESIGN §8). */
 export function PracticePage({ countdownMs }: { countdownMs?: number }) {
+  return useSpectatorDevice() ? <ReadOnlyPractice /> : <Practice countdownMs={countdownMs} />;
+}
+
+function ReadOnlyPractice() {
+  const { data, error } = useApi<{ passage: PassageDTO }>('/api/passages/random');
+  return (
+    <div className="flex flex-col gap-6">
+      <SpectatorBanner />
+      <h1 tabIndex={-1} className="font-display text-[28px] leading-9 font-semibold">
+        Omakase practice: just you and the belt.
+      </h1>
+      <Card className="flex flex-col gap-3">
+        {data ? (
+          <>
+            <PassageText text={data.passage.text} committed={0} input="" />
+            <p className="text-sm text-muted">
+              {data.passage.title} — {data.passage.author} ({data.passage.year})
+            </p>
+          </>
+        ) : (
+          <p className="text-muted">{error ? error.message : 'Rolling a fresh passage…'}</p>
+        )}
+      </Card>
+      <Link to="/" className={buttonClasses('secondary', 'md', 'self-start')}>
+        Back home
+      </Link>
+    </div>
+  );
+}
+
+function Practice({ countdownMs }: { countdownMs?: number }) {
   const s = usePracticeSession(countdownMs);
   const { identity } = useIdentity();
   const inputRef = useRef<HTMLInputElement>(null);

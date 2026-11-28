@@ -3,7 +3,7 @@ import { getSocket } from '../lib/socket';
 import { raceStorage } from '../lib/raceStorage';
 
 export type RaceSessionKind =
-  { kind: 'public' } | { kind: 'room'; code: string; spectator: boolean };
+  { kind: 'public' } | { kind: 'spectate' } | { kind: 'room'; code: string; spectator: boolean };
 
 export interface Resumed {
   raceId: string;
@@ -25,6 +25,7 @@ const resync = (r: { raceId: string; channelId: string }) =>
   emitAck<RaceSnapshot>('race:resync', { raceId: r.raceId, channelId: r.channelId });
 
 function joinFresh(kind: RaceSessionKind) {
+  if (kind.kind === 'spectate') return emitAck<RaceSnapshot>('race:spectate', {});
   return kind.kind === 'room'
     ? emitAck<RaceSnapshot>('room:join', { code: kind.code, spectator: kind.spectator })
     : emitAck<RaceSnapshot>('queue:join', {});
@@ -36,10 +37,11 @@ export async function joinOrResume(
 ): Promise<{ res: AckResponse<RaceSnapshot>; resumed: Resumed | null }> {
   const cur = raceStorage.getCurrent();
   const matches =
-    cur &&
-    (kind.kind === 'public'
-      ? cur.mode === 'PUBLIC'
-      : cur.mode === 'PRIVATE' && cur.roomCode === normalizeRoomCode(kind.code));
+    (kind.kind === 'public' && cur?.mode === 'PUBLIC') ||
+    (kind.kind === 'room' &&
+      !kind.spectator &&
+      cur?.mode === 'PRIVATE' &&
+      cur.roomCode === normalizeRoomCode(kind.code));
   if (cur && matches) {
     const res = await resync(cur);
     // a finished public race is over: matchmake instead

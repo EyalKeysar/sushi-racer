@@ -109,7 +109,9 @@ export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): Race
     const onConnect = () => {
       const s = snapRef.current;
       const kind = kindRef.current;
-      if (!s || (kind.kind === 'public' && (!s.you || s.status === 'FINISHED'))) return;
+      if (!s || (kind.kind === 'public' && !s.you)) return;
+      // keep showing public results instead of jumping to another race
+      if (kind.kind !== 'room' && s.status === 'FINISHED') return;
       void rejoin(kind, s).then((res) => {
         if (leftRef.current) return;
         if (res.ok) setState((prev) => ({ ...prev, phase: 'joined', snapshot: res.data }));

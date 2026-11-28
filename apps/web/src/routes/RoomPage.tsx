@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { normalizeRoomCode, type ErrorCode } from '@sushi/shared';
 import { useRaceSession } from '../hooks/useRaceSession';
+import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
+import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { HostControls } from '../components/race/HostControls';
 import { InvitePanel } from '../components/race/InvitePanel';
 import { RaceView } from '../components/race/RaceView';
@@ -19,11 +21,12 @@ const ERROR_TEXT: Partial<Record<ErrorCode, string>> = {
 export function RoomPage() {
   const { code = '' } = useParams();
   const normalized = normalizeRoomCode(code);
-  return <PrivateRoom key={normalized} code={normalized} />;
+  const spectator = useSpectatorDevice();
+  return <PrivateRoom key={`${normalized}-${spectator}`} code={normalized} spectator={spectator} />;
 }
 
-function PrivateRoom({ code }: { code: string }) {
-  const session = useRaceSession({ kind: 'room', code, spectator: false });
+function PrivateRoom({ code, spectator }: { code: string; spectator: boolean }) {
+  const session = useRaceSession({ kind: 'room', code, spectator });
   const { state } = session;
   const snap = state.snapshot;
   const navigate = useNavigate();
@@ -76,6 +79,7 @@ function PrivateRoom({ code }: { code: string }) {
       session={session}
       snapshot={snap}
       title={title}
+      banner={spectator ? <SpectatorBanner /> : null}
       aboveTrack={
         <>
           <InvitePanel code={snap.roomCode ?? code} />
@@ -101,7 +105,7 @@ function PrivateRoom({ code }: { code: string }) {
             <Button onClick={run(session.rematch)} disabled={snap.status !== 'FINISHED'}>
               Race again
             </Button>
-          ) : (
+          ) : spectator ? null : (
             <Button disabled>Waiting for host…</Button>
           )}
           <Link to="/" className={buttonClasses('secondary')}>

@@ -55,7 +55,7 @@ export function ResultsSummary({
           {resultHeadline(place, dnf, practice)}
         </h2>
       </div>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <StatTile label="WPM" value={formatWpm(wpm)} />
         <StatTile label="Accuracy" value={accuracy === null ? '—' : formatAcc(accuracy)} />
         <StatTile label="Time" value={durationMs === null ? '—' : formatDuration(durationMs)} />

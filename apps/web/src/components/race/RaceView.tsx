@@ -24,6 +24,8 @@ export interface RaceViewProps {
   session: RaceSession;
   snapshot: RaceSnapshot;
   title: string;
+  /** notice above the status line (spectator devices) */
+  banner?: ReactNode;
   /** shown in place of the timer while WAITING */
   waitingTimer?: ReactNode;
   /** lobby content above the track (private rooms: invite + host controls) */
@@ -41,6 +43,7 @@ export function RaceView({
   session,
   snapshot: snap,
   title,
+  banner,
   waitingTimer,
   aboveTrack,
   waitingNote,
@@ -108,6 +111,7 @@ export function RaceView({
   return (
     <div className="flex flex-col gap-6">
       <ConnectionBanner />
+      {banner}
       <div className="flex flex-wrap items-center gap-4">
         <h1 tabIndex={-1} className="font-display text-[28px] leading-9 font-semibold">
           {title}

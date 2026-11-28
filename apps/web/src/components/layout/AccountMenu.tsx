@@ -41,9 +41,12 @@ export function AccountMenu() {
         <Link to="/login" className={buttonClasses('ghost')}>
           Log in
         </Link>
-        <Link to="/signup" className={buttonClasses('secondary', 'md', 'hidden sm:inline-flex')}>
-          Sign up
-        </Link>
+        {/* a wrapper hides it: the button classes set their own display */}
+        <span className="hidden sm:inline-flex">
+          <Link to="/signup" className={buttonClasses('secondary')}>
+            Sign up
+          </Link>
+        </span>
       </>
     );
   }
@@ -74,9 +77,11 @@ export function AccountMenu() {
   return (
     <>
       {isGuest && (
-        <Link to="/login" className={buttonClasses('ghost')}>
-          Log in
-        </Link>
+        <span className="hidden sm:inline-flex">
+          <Link to="/login" className={buttonClasses('ghost')}>
+            Log in
+          </Link>
+        </span>
       )}
       <div ref={wrap} className="relative">
         <button
@@ -112,6 +117,14 @@ export function AccountMenu() {
                 </button>
                 <Link role="menuitem" to="/signup" className={ITEM} onClick={() => setOpen(false)}>
                   Sign up to save stats
+                </Link>
+                <Link
+                  role="menuitem"
+                  to="/login"
+                  className={`${ITEM} sm:hidden`}
+                  onClick={() => setOpen(false)}
+                >
+                  Log in
                 </Link>
               </>
             ) : (

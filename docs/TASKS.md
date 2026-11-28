@@ -265,7 +265,7 @@ Tests: guests, DNF and PRACTICE results are excluded; the avg board requires 10 
 **Verify:** Standard checks; build check.
 **Depends on:** T28
 
-## [ ] T30 – Mobile spectator mode and responsive pass
+## [x] T30 – Mobile spectator mode and responsive pass
 **Goal:** Phones can watch races, and layouts adapt to screen size.
 **Files:** `apps/web/src/lib/device.ts`, `components/layout/SpectatorBanner.tsx`, `RacePage.tsx`, `RoomPage.tsx`, `PracticePage.tsx`, `HomePage.tsx`, `Header.tsx` (hamburger sheet), `Track`/`Lane` (narrow layout), test `device.test.ts`.
 **Requirements:** DESIGN §8 (breakpoints, spectator detection and its override, per-page behaviour); PRD US-08; the server's `race:spectate` from T24 and `room:join {spectator:true}`.

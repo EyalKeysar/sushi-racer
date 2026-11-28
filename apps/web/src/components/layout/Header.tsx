@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { usePrefs } from '../../context/PrefsContext';
 import { Logo } from '../sushi/LogoIcon';
@@ -67,6 +67,12 @@ export interface HeaderProps {
 
 export function Header({ logo, account }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-2 ${isActive ? 'text-link' : 'text-text'}`;
 

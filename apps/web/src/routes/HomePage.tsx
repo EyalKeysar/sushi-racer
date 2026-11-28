@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from '@sushi/shared';
 import { apiGet } from '../lib/api';
 import { HeroBelt } from '../components/race/HeroBelt';
+import { SpectatorBanner } from '../components/layout/SpectatorBanner';
+import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
 import { YourStats } from '../components/profile/YourStats';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -42,6 +44,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const [code, setCode] = useState('');
   const { stats, offline } = useLiveStats();
+  const spectator = useSpectatorDevice();
 
   const toast = useToast();
   const [creating, setCreating] = useState(false);
@@ -61,7 +64,8 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-12">
-      <section className="grid items-center gap-8 md:grid-cols-2">
+      {spectator && <SpectatorBanner />}
+      <section className="grid items-center gap-8 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
           <div>
             <h1 tabIndex={-1} className="font-display text-[40px] leading-[48px] font-bold">
@@ -73,7 +77,7 @@ export function HomePage() {
           </div>
           <div className="flex flex-col gap-3">
             <Link to="/race" className={buttonClasses('primary', 'lg', 'self-start')}>
-              Race now
+              {spectator ? 'Watch a live race' : 'Race now'}
             </Link>
             <div className="flex flex-wrap gap-3">
               <Button size="lg" variant="secondary" onClick={raceFriends} loading={creating}>

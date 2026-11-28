@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useRaceSession } from '../hooks/useRaceSession';
+import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
+import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { useCountdown } from '../hooks/useCountdown';
 import { toLocalTime } from '../lib/clock';
 import { RaceView } from '../components/race/RaceView';
@@ -29,11 +31,19 @@ function useRotatingTip() {
 /** /race – public matchmaking (DESIGN §4.2–4.5). Remounted per round via `key`. */
 export function RacePage() {
   const [round, setRound] = useState(0);
-  return <PublicRace key={round} onRaceAgain={() => setRound((r) => r + 1)} />;
+  const spectator = useSpectatorDevice();
+  return (
+    <PublicRace
+      key={`${round}-${spectator}`}
+      spectator={spectator}
+      onRaceAgain={() => setRound((r) => r + 1)}
+    />
+  );
 }
 
-function PublicRace({ onRaceAgain }: { onRaceAgain: () => void }) {
-  const session = useRaceSession({ kind: 'public' });
+/** Spectator devices watch the newest running race instead of joining (DESIGN §8). */
+function PublicRace({ spectator, onRaceAgain }: { spectator: boolean; onRaceAgain: () => void }) {
+  const session = useRaceSession({ kind: spectator ? 'spectate' : 'public' });
   const { state } = session;
   const snap = state.snapshot;
   const tip = useRotatingTip();
@@ -51,17 +61,27 @@ function PublicRace({ onRaceAgain }: { onRaceAgain: () => void }) {
     navigate('/');
   }, [errorCode, toast, navigate]);
 
+  const banner = spectator ? <SpectatorBanner /> : null;
+
   if (state.phase === 'error') {
+    const none = state.error?.code === 'NO_RACES';
     return (
-      <Card role="alert" className="flex flex-col items-start gap-4">
-        <p>{state.error?.message ?? "Couldn't join a race."}</p>
-        <div className="flex gap-2">
-          <Button onClick={onRaceAgain}>Try again</Button>
-          <Link to="/" className={buttonClasses('secondary')}>
-            Back home
-          </Link>
-        </div>
-      </Card>
+      <div className="flex flex-col gap-4">
+        {banner}
+        <Card role="alert" className="flex flex-col items-start gap-4">
+          <p>
+            {none
+              ? 'No races running right now.'
+              : (state.error?.message ?? "Couldn't join a race.")}
+          </p>
+          <div className="flex gap-2">
+            <Button onClick={onRaceAgain}>{none ? 'Check again' : 'Try again'}</Button>
+            <Link to="/" className={buttonClasses('secondary')}>
+              Back home
+            </Link>
+          </div>
+        </Card>
+      </div>
     );
   }
 
@@ -85,12 +105,13 @@ function PublicRace({ onRaceAgain }: { onRaceAgain: () => void }) {
       session={session}
       snapshot={snap}
       title={title}
+      banner={banner}
       waitingTimer={`Starting in ${Math.ceil(fillLeft / 1000)}s`}
       waitingNote={<p className="text-sm text-muted">Tip: {tip}</p>}
       lobbyLanes={snap.maxRacers}
       resultActions={
         <>
-          <Button onClick={onRaceAgain}>Race again</Button>
+          <Button onClick={onRaceAgain}>{spectator ? 'Watch another race' : 'Race again'}</Button>
           <Link to="/" className={buttonClasses('secondary')}>
             Home
           </Link>
