@@ -77,7 +77,7 @@ Tests: each kind renders an `svg` whose `aria-label` is its display name; `face=
 **Verify:** Standard checks; build check. Manual: `/dev/sushi` shows 8 distinct, recognisable pieces.
 **Depends on:** T06
 
-## [ ] T08 â€“ Passage text and typing input
+## [x] T08 â€“ Passage text and typing input
 **Goal:** The typing UI wired to the shared engine, usable in isolation.
 **Files:** `apps/web/src/components/race/{PassageText,TypingInput,TypingPanel}.tsx`, `hooks/useTypingEngine.ts`, `lib/format.ts`, tests `PassageText.test.tsx`, `TypingInput.test.tsx`, `format.test.ts`; temporary demo at the bottom of `/dev/sushi`: a TypingPanel with the `test-short` text from `docs/passages.json` hard-coded.
 **Requirements:**

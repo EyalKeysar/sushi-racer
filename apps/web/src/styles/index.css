@@ -36,6 +36,43 @@
   --shadow-raised: var(--sr-shadow-raised);
 }
 
+/* DESIGN §5 caret: solid while typing, blinks after 600 ms idle (element remounts per keystroke). */
+@keyframes caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.caret-blink {
+  animation: caret-blink 1s steps(1) 600ms infinite;
+}
+
+/* DESIGN §5 error shake */
+@keyframes input-shake {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+.shake {
+  animation: input-shake 150ms linear;
+}
+
 /* DESIGN §9 reduced motion: OS setting or the in-app toggle (.reduce-motion on <html>). */
 @media (prefers-reduced-motion: reduce) {
   *,

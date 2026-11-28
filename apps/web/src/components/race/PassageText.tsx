@@ -1,0 +1,141 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { correctPrefixLength, currentSegment, segmentEnd } from '@sushi/shared';
+
+export interface PassageTextProps {
+  text: string;
+  committed: number;
+  input: string;
+  /** before GO: dimmed */
+  locked?: boolean;
+  finished?: boolean;
+}
+
+const LINE_PX_FALLBACK = 38;
+
+interface Seg {
+  start: number;
+  word: string;
+  /** true when the segment ends with a space */
+  space: boolean;
+}
+
+function splitSegments(text: string): Seg[] {
+  const out: Seg[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const end = segmentEnd(text, i);
+    const raw = text.slice(i, end);
+    const space = raw.endsWith(' ');
+    out.push({ start: i, word: space ? raw.slice(0, -1) : raw, space });
+    i = end;
+  }
+  return out;
+}
+
+/** DESIGN §5 – per-character colouring, caret, current-word underline, auto-scroll. */
+export function PassageText({
+  text,
+  committed,
+  input,
+  locked = false,
+  finished = false,
+}: PassageTextProps) {
+  const segments = useMemo(() => splitSegments(text), [text]);
+  const seg = currentSegment(text, committed);
+  const cp = correctPrefixLength(input, seg);
+  const progress = committed + cp;
+  const inError = cp < input.length;
+  const errorEnd = inError ? Math.min(text.length, committed + input.length) : progress;
+  const caretIndex = inError ? progress : committed + input.length;
+  const wordEnd = committed + (seg.endsWith(' ') ? seg.length - 1 : seg.length);
+
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [caret, setCaret] = useState<{ left: number; top: number; height: number } | null>(null);
+  const [shift, setShift] = useState(0);
+
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+    const measure = () => {
+      if (finished || caretIndex >= text.length) {
+        setCaret(null);
+        return;
+      }
+      const el = inner.querySelector<HTMLElement>(`[data-i="${caretIndex}"]`);
+      if (!el) return;
+      const lh = parseFloat(getComputedStyle(inner).lineHeight) || LINE_PX_FALLBACK;
+      const line = Math.round((el.offsetTop + el.offsetHeight / 2 - lh / 2) / lh);
+      setCaret({ left: el.offsetLeft, top: Math.max(0, line) * lh, height: lh });
+      setShift(Math.max(0, line - 1) * lh);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [caretIndex, finished, text]);
+
+  function charClass(i: number): string {
+    if (i < progress || finished) return 'text-correct';
+    if (inError && i < errorEnd) return 'text-error bg-error-bg rounded-[2px]';
+    return 'text-text';
+  }
+
+  function renderChar(i: number, ch: string) {
+    const isErrorSpace = ch === ' ' && inError && i >= progress && i < errorEnd;
+    const underline = !finished && i >= committed && i < wordEnd;
+    return (
+      <span
+        key={i}
+        data-i={i}
+        className={`${charClass(i)} ${
+          underline ? 'underline decoration-muted decoration-2 underline-offset-[6px]' : ''
+        }`}
+      >
+        {isErrorSpace ? '·' : ch}
+      </span>
+    );
+  }
+
+  return (
+    <div
+      className={`relative max-h-[120px] overflow-hidden font-mono text-[18px] leading-[30px] sm:max-h-[152px] sm:text-[22px] sm:leading-[38px] ${
+        locked ? 'opacity-55' : ''
+      }`}
+    >
+      <p aria-label="Passage to type" className="sr-only">
+        {text}
+      </p>
+      <div
+        ref={innerRef}
+        aria-hidden="true"
+        className="relative transition-transform duration-[120ms]"
+        style={{ transform: `translateY(-${shift}px)` }}
+      >
+        {segments.map((s) => (
+          <span key={s.start}>
+            <span className="whitespace-nowrap">
+              {s.word.split('').map((ch, k) => renderChar(s.start + k, ch))}
+            </span>
+            {s.space && renderChar(s.start + s.word.length, ' ')}
+          </span>
+        ))}
+        {caret && !locked && (
+          <span
+            key={caretIndex}
+            data-testid="caret"
+            className={`pointer-events-none absolute w-[2px] ${
+              inError ? 'bg-error' : 'bg-primary caret-blink'
+            }`}
+            style={{
+              height: caret.height * 0.8,
+              transform: `translate(${caret.left - 1}px, ${caret.top + caret.height * 0.1}px)`,
+              top: 0,
+              left: 0,
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

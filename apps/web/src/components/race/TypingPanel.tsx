@@ -1,0 +1,60 @@
+import { forwardRef } from 'react';
+import { accuracy, progressPct, wpm } from '@sushi/shared';
+import type { TypingEngine } from '../../hooks/useTypingEngine';
+import { formatAcc, formatWpm } from '../../lib/format';
+import { PassageText } from './PassageText';
+import { TypingInput } from './TypingInput';
+
+export interface TypingPanelProps {
+  engine: TypingEngine;
+  locked: boolean;
+  /** ms since GO, for the live WPM */
+  elapsedMs: number;
+  placeholder?: string;
+  /** replaces the input (e.g. "Finished! 3rd place") */
+  finishedSlot?: React.ReactNode;
+  onBlur?: () => void;
+  onFocus?: () => void;
+}
+
+/** DESIGN §4.4 passage card body: text, input, live stats. */
+export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>(
+  function TypingPanel(
+    { engine, locked, elapsedMs, placeholder, finishedSlot, onBlur, onFocus },
+    ref,
+  ) {
+    const { state } = engine;
+    const liveWpm = elapsedMs < 1000 ? 0 : wpm(engine.progressChars, elapsedMs);
+    const acc = accuracy(state.correctKeystrokes, state.totalKeystrokes);
+    const pct = progressPct(engine.progressChars, state.text.length);
+
+    return (
+      <div className="flex flex-col gap-4">
+        <PassageText
+          text={state.text}
+          committed={state.committed}
+          input={state.input}
+          locked={locked}
+          finished={state.finished}
+        />
+        {state.finished && finishedSlot ? (
+          finishedSlot
+        ) : (
+          <TypingInput
+            ref={ref}
+            state={state}
+            hasError={engine.hasError}
+            locked={locked}
+            onAction={engine.dispatch}
+            placeholder={placeholder}
+            onBlur={onBlur}
+            onFocus={onFocus}
+          />
+        )}
+        <p className="text-sm text-muted tabular-nums" aria-live="off">
+          {formatWpm(liveWpm)} WPM · {formatAcc(acc)} accuracy · {Math.floor(pct)}%
+        </p>
+      </div>
+    );
+  },
+);

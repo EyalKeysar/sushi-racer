@@ -3,6 +3,8 @@ import { PLATE_RIMS, SUSHI_KINDS, SUSHI_NAMES, type SushiKind } from '@sushi/sha
 import { Sushi } from '../components/sushi/Sushi';
 import { SushiPicker } from '../components/sushi/SushiPicker';
 import { Card } from '../components/ui/Card';
+import { TypingPanel } from '../components/race/TypingPanel';
+import { useTypingEngine } from '../hooks/useTypingEngine';
 
 /** Dev-only gallery (/dev/sushi). Later tasks append component demos here. */
 export function DevSushiPage() {
@@ -37,6 +39,32 @@ export function DevSushiPage() {
         <SushiPicker value={picked} onChange={setPicked} />
         <p className="mt-2 text-sm text-muted">Picked: {SUSHI_NAMES[picked]}</p>
       </Card>
+      <TypingDemo />
     </div>
+  );
+}
+
+const DEMO_TEXT = 'Fresh salmon rides the belt to the counter.';
+
+function TypingDemo() {
+  const [perfGo] = useState(() => performance.now());
+  const engine = useTypingEngine(DEMO_TEXT, { locked: false, perfGo });
+  return (
+    <Card>
+      <h2 className="mb-4 font-display text-xl font-semibold">Typing demo</h2>
+      <TypingPanel
+        engine={engine}
+        locked={false}
+        elapsedMs={performance.now() - perfGo}
+        finishedSlot={
+          <div className="flex items-center gap-4">
+            <p>Finished in {engine.finishedAtMs} ms.</p>
+            <button className="text-link underline" onClick={() => engine.reset(DEMO_TEXT)}>
+              Again
+            </button>
+          </div>
+        }
+      />
+    </Card>
   );
 }
