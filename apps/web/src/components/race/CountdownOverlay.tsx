@@ -11,7 +11,7 @@ export function CountdownOverlay({ msLeft }: { msLeft: number }) {
         }`}
       >
         <span
-          className={`font-display text-[96px] leading-none font-bold ${go ? 'text-[56px] text-success' : ''}`}
+          className={`font-display text-[6rem] leading-none font-bold ${go ? 'text-[3.5rem] text-success' : ''}`}
         >
           {label}
         </span>

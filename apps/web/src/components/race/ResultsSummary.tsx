@@ -51,7 +51,7 @@ export function ResultsSummary({
     <Card className="flex flex-col gap-5">
       <div className="flex items-center gap-4">
         {place !== null && <PlaceBadge place={place} size={64} />}
-        <h2 className="font-display text-[28px] leading-9 font-semibold">
+        <h2 className="font-display text-[1.75rem] leading-9 font-semibold">
           {resultHeadline(place, dnf, practice)}
         </h2>
       </div>

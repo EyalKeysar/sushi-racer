@@ -7,9 +7,9 @@ import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { HostControls } from '../components/race/HostControls';
 import { InvitePanel } from '../components/race/InvitePanel';
 import { RaceView } from '../components/race/RaceView';
+import { JoiningCard } from '../components/race/JoiningCard';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 
 const ERROR_TEXT: Partial<Record<ErrorCode, string>> = {
@@ -51,13 +51,7 @@ function PrivateRoom({ code, spectator }: { code: string; spectator: boolean }) 
     );
   }
 
-  if (!snap) {
-    return (
-      <Card className="flex items-center gap-3 text-muted">
-        <Spinner /> Finding a table…
-      </Card>
-    );
-  }
+  if (!snap) return <JoiningCard />;
 
   const me = snap.racers.find((r) => r.racerId === snap.you);
   const isHost = !!me?.isHost;

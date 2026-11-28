@@ -273,7 +273,7 @@ Tests: `isSpectatorDevice` with a mocked `matchMedia`; the override on a physica
 **Verify:** Standard checks; build check. Manual: in the Chrome DevTools device toolbar (iPhone 12), the home page shows "Watch a live race", and a room link shows the spectator view.
 **Depends on:** T29
 
-## [ ] T31 – Accessibility and reduced-motion pass
+## [x] T31 – Accessibility and reduced-motion pass
 **Goal:** Meet DESIGN §9.
 **Files:** any web components needing fixes; `AppShell.tsx` (focus the h1 on route change), `Header.tsx` ("Reduce motion" toggle), `TypingPanel`/`PassageText` (hidden next-word description), `RaceStatusDetails` placement, test `a11y.test.tsx`.
 **Requirements:** Every bullet of DESIGN §9; the DESIGN §2.1 contrast notes (no primary-coloured text on light backgrounds).

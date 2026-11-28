@@ -101,7 +101,7 @@ export const TypingInput = forwardRef<HTMLInputElement | null, TypingInputProps>
           onBlur={onBlur}
           onFocus={onFocus}
           onAnimationEnd={() => setShaking(false)}
-          className={`h-14 w-full rounded-md border-2 px-4 font-mono text-[20px] leading-7 outline-none ${
+          className={`h-14 w-full rounded-md border-2 px-4 font-mono text-[1.25rem] leading-7 outline-none ${
             hasError
               ? 'border-error bg-error-bg text-error'
               : 'border-border bg-surface text-text focus:border-primary'

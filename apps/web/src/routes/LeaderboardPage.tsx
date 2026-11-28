@@ -72,7 +72,7 @@ export function LeaderboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 tabIndex={-1} className="font-display text-[40px] leading-[48px] font-bold">
+      <h1 tabIndex={-1} className="font-display text-[2.5rem] leading-[3rem] font-bold">
         Leaderboard
       </h1>
       <div className="flex flex-wrap justify-between gap-3">

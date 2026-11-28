@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { correctPrefixLength, currentSegment, segmentEnd } from '@sushi/shared';
 
 export interface PassageTextProps {
@@ -40,6 +40,7 @@ export function PassageText({
   locked = false,
   finished = false,
 }: PassageTextProps) {
+  const nextWordId = useId();
   const segments = useMemo(() => splitSegments(text), [text]);
   const seg = currentSegment(text, committed);
   const cp = correctPrefixLength(input, seg);
@@ -99,13 +100,17 @@ export function PassageText({
 
   return (
     <div
-      className={`relative max-h-[120px] overflow-hidden font-mono text-[18px] leading-[30px] sm:max-h-[152px] sm:text-[22px] sm:leading-[38px] ${
+      className={`relative max-h-[7.5rem] overflow-hidden font-mono text-[1.125rem] leading-[1.875rem] sm:max-h-[9.5rem] sm:text-[1.375rem] sm:leading-[2.375rem] ${
         locked ? 'opacity-55' : ''
       }`}
     >
-      <p aria-label="Passage to type" className="sr-only">
+      <p aria-label="Passage to type" aria-describedby={nextWordId} className="sr-only">
         {text}
       </p>
+      {/* DESIGN §9 – updated once per committed word, not per keystroke */}
+      <span id={nextWordId} className="sr-only">
+        {finished || committed >= text.length ? '' : `Next word: ${seg.trim()}`}
+      </span>
       <div
         ref={innerRef}
         aria-hidden="true"

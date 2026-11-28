@@ -36,7 +36,7 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
       }}
       className="m-auto w-[min(92vw,480px)] rounded-xl border border-border bg-surface p-6 text-text shadow-raised backdrop:bg-black/40"
     >
-      <h2 className="mb-4 font-display text-[28px] leading-9 font-semibold">{title}</h2>
+      <h2 className="mb-4 font-display text-[1.75rem] leading-9 font-semibold">{title}</h2>
       {children}
     </dialog>
   );

@@ -28,7 +28,7 @@ function ReadOnlyPractice() {
   return (
     <div className="flex flex-col gap-6">
       <SpectatorBanner />
-      <h1 tabIndex={-1} className="font-display text-[28px] leading-9 font-semibold">
+      <h1 tabIndex={-1} className="font-display text-[1.75rem] leading-9 font-semibold">
         Omakase practice: just you and the belt.
       </h1>
       <Card className="flex flex-col gap-3">
@@ -101,7 +101,7 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 tabIndex={-1} className="font-display text-[28px] leading-9 font-semibold">
+        <h1 tabIndex={-1} className="font-display text-[1.75rem] leading-9 font-semibold">
           Omakase practice: just you and the belt.
         </h1>
         <span className="ml-auto font-mono text-lg tabular-nums" aria-label="Elapsed time">

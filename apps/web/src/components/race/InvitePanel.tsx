@@ -41,7 +41,7 @@ export function InvitePanel({ code }: { code: string }) {
         <span className="text-sm font-medium">Code:</span>
         <span
           data-testid="room-code"
-          className="font-display text-[32px] leading-10 font-bold tracking-[0.3em]"
+          className="font-display text-[2rem] leading-10 font-bold tracking-[0.3em]"
         >
           {code}
         </span>

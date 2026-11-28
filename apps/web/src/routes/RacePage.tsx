@@ -6,9 +6,9 @@ import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { useCountdown } from '../hooks/useCountdown';
 import { toLocalTime } from '../lib/clock';
 import { RaceView } from '../components/race/RaceView';
+import { JoiningCard } from '../components/race/JoiningCard';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 
 const TIPS = [
@@ -85,13 +85,7 @@ function PublicRace({ spectator, onRaceAgain }: { spectator: boolean; onRaceAgai
     );
   }
 
-  if (!snap) {
-    return (
-      <Card className="flex items-center gap-3 text-muted">
-        <Spinner /> Finding a table…
-      </Card>
-    );
-  }
+  if (!snap) return <JoiningCard />;
 
   const title = {
     WAITING: 'Public race · Waiting for racers…',

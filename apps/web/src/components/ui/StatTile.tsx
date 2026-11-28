@@ -6,7 +6,7 @@ export function StatTile({ label, value }: { label: string; value: ReactNode }) 
       <span className="text-xs leading-4 font-medium tracking-wide text-muted uppercase">
         {label}
       </span>
-      <span className="font-display text-[40px] leading-[48px] font-bold tabular-nums">
+      <span className="font-display text-[2.5rem] leading-[3rem] font-bold tabular-nums">
         {value}
       </span>
     </div>

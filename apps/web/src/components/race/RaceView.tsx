@@ -113,7 +113,7 @@ export function RaceView({
       <ConnectionBanner />
       {banner}
       <div className="flex flex-wrap items-center gap-4">
-        <h1 tabIndex={-1} className="font-display text-[28px] leading-9 font-semibold">
+        <h1 tabIndex={-1} className="font-display text-[1.75rem] leading-9 font-semibold">
           {title}
         </h1>
         <span className="ml-auto font-mono text-lg tabular-nums">

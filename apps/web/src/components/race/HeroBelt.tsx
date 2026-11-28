@@ -33,7 +33,7 @@ export function HeroBelt() {
   return (
     <div
       aria-hidden="true"
-      className="grid grid-cols-[1fr_56px] gap-y-2 rounded-xl border border-border bg-surface p-3 shadow-card"
+      className="grid grid-cols-[1fr_3.5rem] gap-y-2 rounded-xl border border-border bg-surface p-3 shadow-card"
     >
       <div ref={ref} className="col-start-1 row-start-1 h-0" />
       <div className="col-start-2 row-span-3 row-start-1">

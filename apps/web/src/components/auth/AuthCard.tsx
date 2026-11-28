@@ -8,7 +8,7 @@ export function AuthCard({ title, children }: { title: string; children: ReactNo
     <Card className="mx-auto mt-8 flex w-full max-w-[420px] flex-col gap-4 sm:mt-16">
       <div className="flex flex-col items-center gap-2 text-center">
         <LogoIcon size={48} />
-        <h1 tabIndex={-1} className="font-display text-[28px] leading-9 font-semibold">
+        <h1 tabIndex={-1} className="font-display text-[1.75rem] leading-9 font-semibold">
           {title}
         </h1>
       </div>

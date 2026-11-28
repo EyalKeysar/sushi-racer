@@ -41,8 +41,8 @@ export function Track({
   return (
     <div className="relative rounded-lg border border-border bg-surface p-3 shadow-card">
       <div
-        className="grid grid-cols-[96px_1fr_48px] gap-y-2 md:grid-cols-[160px_1fr_72px_48px]"
-        style={{ gridTemplateRows: `repeat(${rows}, 56px)` }}
+        className="grid grid-cols-[6rem_1fr_3rem] gap-y-2 md:grid-cols-[10rem_1fr_4.5rem_3rem]"
+        style={{ gridTemplateRows: `repeat(${rows}, 3.5rem)` }}
       >
         <div ref={measureRef} className="h-0 self-start" style={{ gridColumn: 2, gridRow: 1 }} />
         <div style={{ gridColumn: 3, gridRow: `1 / span ${rows}` }}>

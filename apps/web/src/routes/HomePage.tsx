@@ -68,7 +68,7 @@ export function HomePage() {
       <section className="grid items-center gap-8 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
           <div>
-            <h1 tabIndex={-1} className="font-display text-[40px] leading-[48px] font-bold">
+            <h1 tabIndex={-1} className="font-display text-[2.5rem] leading-[3rem] font-bold">
               Type fast. Eat first.
             </h1>
             <p className="mt-3 max-w-md text-lg text-muted">

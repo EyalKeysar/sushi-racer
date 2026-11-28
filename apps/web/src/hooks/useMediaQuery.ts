@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 export function useMediaQuery(query: string): boolean {
   const get = () => typeof matchMedia === 'function' && matchMedia(query).matches;
@@ -14,8 +14,17 @@ export function useMediaQuery(query: string): boolean {
   return matches;
 }
 
+const hasReduceClass = () => document.documentElement.classList.contains('reduce-motion');
+
+function subscribeRootClass(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}
+
 /** OS setting or the in-app toggle (.reduce-motion on <html>). */
 export function useReducedMotion(): boolean {
   const os = useMediaQuery('(prefers-reduced-motion: reduce)');
-  return os || document.documentElement.classList.contains('reduce-motion');
+  const app = useSyncExternalStore(subscribeRootClass, hasReduceClass);
+  return os || app;
 }

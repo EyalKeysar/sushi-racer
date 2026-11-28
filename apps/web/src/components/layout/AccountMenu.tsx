@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { SushiKind } from '@sushi/shared';
 import { useIdentity } from '../../context/IdentityContext';
+import { usePrefs } from '../../context/PrefsContext';
 import { Sushi } from '../sushi/Sushi';
 import { SushiPicker } from '../sushi/SushiPicker';
 import { Button, buttonClasses } from '../ui/Button';
@@ -15,6 +16,9 @@ export function AccountMenu() {
   const { identity, setSushi, logout } = useIdentity();
   const navigate = useNavigate();
   const toast = useToast();
+  const { reduceMotion, setReduceMotion } = usePrefs();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState<SushiKind>('salmon-nigiri');
@@ -26,7 +30,12 @@ export function AccountMenu() {
     const onDoc = (e: MouseEvent) => {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    menu.current?.querySelector<HTMLElement>('[role^=menuitem]')?.focus();
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -85,6 +94,7 @@ export function AccountMenu() {
       )}
       <div ref={wrap} className="relative">
         <button
+          ref={trigger}
           type="button"
           aria-haspopup="menu"
           aria-expanded={open}
@@ -98,6 +108,7 @@ export function AccountMenu() {
         </button>
         {open && (
           <div
+            ref={menu}
             role="menu"
             className="absolute right-0 z-30 mt-2 w-56 rounded-md border border-border bg-surface p-1 shadow-raised"
           >
@@ -142,6 +153,16 @@ export function AccountMenu() {
                 </button>
               </>
             )}
+            <button
+              role="menuitemcheckbox"
+              aria-checked={reduceMotion}
+              type="button"
+              className={`${ITEM} flex items-center justify-between border-t border-border`}
+              onClick={() => setReduceMotion(!reduceMotion)}
+            >
+              Reduce motion
+              <span aria-hidden="true">{reduceMotion ? '✓' : ''}</span>
+            </button>
           </div>
         )}
         <Dialog open={picking} onClose={() => setPicking(false)} title="Choose your sushi">

@@ -40,7 +40,7 @@ export function ProfileHeader({
     <Card className="flex flex-wrap items-center gap-4">
       <Sushi kind={profile.sushi} size={96} />
       <div className="min-w-0 flex-1">
-        <h1 tabIndex={-1} className="truncate font-display text-[40px] leading-[48px] font-bold">
+        <h1 tabIndex={-1} className="truncate font-display text-[2.5rem] leading-[3rem] font-bold">
           {profile.username}
         </h1>
         <p className="text-muted">
