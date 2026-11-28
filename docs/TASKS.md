@@ -41,7 +41,7 @@ Milestones: M1 scaffolding (T01â€“T10) Â· M2 playable single player (T11�
 **Verify:** Standard checks; `npm test -w @sushi/shared` shows â‰¥ 15 engine tests passing.
 **Depends on:** T02
 
-## [ ] T04 â€“ Stats formulas, RNG and validators
+## [x] T04 â€“ Stats formulas, RNG and validators
 **Goal:** Shared math used by client and server.
 **Files:** `packages/shared/src/stats.ts`, `stats.test.ts`, `rng.ts`, `rng.test.ts`, `validation.ts`, `validation.test.ts`, `index.ts`.
 **Requirements:** `stats.ts` per ARCH Â§6 (last paragraph) and PRD Â§5: `wpm`, `accuracy`, `progressPct`, `timeLimitMs`, `points`, `round2`, `sortRacersForResults` (PRD Â§5.4). `rng.ts`: `mulberry32(seed): Rng` with `next(): number` in [0,1), `uniform(min,max)`, `int(min,maxExclusive)`, `pick<T>(arr)`. `validation.ts`: `isValidUsername(s)` (USERNAME_RE + not reserved + not starting with "guest", case-insensitive), `isValidPassword(s)`, `isValidRoomCode(s)`, `normalizeRoomCode(s)` (uppercase, strip chars not in the alphabet, max 6), `isSushiKind(s)`.
