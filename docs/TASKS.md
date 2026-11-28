@@ -130,7 +130,7 @@ Tests: a racer at 50 % has a `translateX` of half of (beltWidth − 56) with a m
 **Verify:** Standard checks; build check. Manual: the demo matches the DESIGN wireframes in light and dark; the belt stops with reduced motion.
 **Depends on:** T07
 
-## [ ] T14 – Playable practice mode (client-side)
+## [x] T14 – Playable practice mode (client-side)
 **Goal:** A complete single-player practice race in the browser (not saved yet).
 **Files:** `apps/web/src/hooks/usePracticeSession.ts`, `src/routes/PracticePage.tsx`, `components/race/ResultsSummary.tsx` (practice variant only for now), test `PracticePage.test.tsx` (mock `fetch`).
 **Requirements:** PRD US-01 AC1–AC4; ARCH §15.4 (without the POST); DESIGN §4.6 layout: status line + 1-lane Track + TypingPanel + attribution. Countdown 3 s (`PRACTICE_COUNTDOWN_MS`); input focused at GO; elapsed timer; Esc → new passage (recent ids in `localStorage["sr.recentPassages"]`, max 5); results summary with WPM (`wpm(L, finishedAtMs)`), accuracy, time and points; buttons "Practice again" / "Retry this text" / "Race others" (link to `/race`).
