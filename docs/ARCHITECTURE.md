@@ -412,7 +412,7 @@ export interface LeaderboardRow { rank: number; username: string; sushi: SushiKi
 export type ErrorCode =
   | 'VALIDATION' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'USERNAME_TAKEN' | 'BAD_CREDENTIALS'
   | 'RATE_LIMITED' | 'UNSUPPORTED_MEDIA' | 'INTERNAL'
-  | 'ROOM_NOT_FOUND' | 'ROOM_FULL' | 'RACE_NOT_FOUND' | 'NOT_HOST' | 'BAD_STATE' | 'NOT_IN_RACE'
+  | 'ROOM_NOT_FOUND' | 'ROOM_FULL' | 'ROOM_CLOSED' | 'RACE_NOT_FOUND' | 'NOT_HOST' | 'BAD_STATE' | 'NOT_IN_RACE'
   | 'REPLACED' | 'NO_RACES' | 'NO_IDENTITY';
 export interface ApiErrorBody { error: { code: ErrorCode; message: string; fields?: Record<string, string> } }
 ```

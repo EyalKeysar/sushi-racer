@@ -1,0 +1,106 @@
+export const SUSHI_KINDS = [
+  'salmon-nigiri',
+  'tuna-maki',
+  'tamago',
+  'ebi-nigiri',
+  'kappa-maki',
+  'ikura-gunkan',
+  'unagi-nigiri',
+  'inari',
+] as const;
+export const SUSHI_NAMES: Record<(typeof SUSHI_KINDS)[number], string> = {
+  'salmon-nigiri': 'Salmon Nigiri',
+  'tuna-maki': 'Tuna Maki',
+  tamago: 'Tamago',
+  'ebi-nigiri': 'Ebi Nigiri',
+  'kappa-maki': 'Kappa Maki',
+  'ikura-gunkan': 'Ikura Gunkan',
+  'unagi-nigiri': 'Unagi Nigiri',
+  inari: 'Inari',
+};
+export const DEFAULT_SUSHI = 'salmon-nigiri';
+export const BOT_NAMES = [
+  'Kappa Chan',
+  'Maki Bot',
+  'Nori-san',
+  'Tamago Taro',
+  'Wasabi Whiz',
+  'Ebi Express',
+  'Ikura Ichi',
+  'Unagi Uno',
+  'Inari Ina',
+  'Ginger Gus',
+] as const;
+export const GUEST_WORDS = [
+  'Wasabi',
+  'Nori',
+  'Ginger',
+  'Sesame',
+  'Shoyu',
+  'Tamago',
+  'Maki',
+  'Ikura',
+  'Unagi',
+  'Tobiko',
+  'Matcha',
+  'Mochi',
+] as const;
+export const PLATE_RIMS = [
+  '#FF7A59',
+  '#4C9BE8',
+  '#7FB539',
+  '#F6C744',
+  '#A77BDB',
+  '#2EC4B6',
+  '#E85D9A',
+  '#8D6E63',
+  '#5C6BC0',
+  '#9E9E9E',
+] as const;
+
+export const PUBLIC_MAX_RACERS = 5;
+export const PUBLIC_MIN_RACERS = 3;
+export const PRIVATE_MAX_RACERS = 10;
+export const PRIVATE_MIN_TO_START = 2;
+export const LOBBY_FILL_MS = 8000;
+export const COUNTDOWN_MS = 5000;
+export const PRACTICE_COUNTDOWN_MS = 3000;
+export const LATE_JOIN_CUTOFF_MS = 2000;
+export const TICK_MS = 100;
+export const PROGRESS_SEND_MS = 100;
+export const RECONNECT_GRACE_MS = 30000;
+export const LOBBY_DISCONNECT_GRACE_MS = 5000;
+export const RESULTS_LINGER_MS = 60000;
+export const PRIVATE_IDLE_CLOSE_MS = 30 * 60 * 1000;
+export const MAX_ERROR_CHARS = 10;
+export const TIME_LIMIT_PER_CHAR_MS = 500;
+export const TIME_LIMIT_MIN_MS = 60000;
+export const TIME_LIMIT_MAX_MS = 240000;
+export const RECENT_PASSAGES_TO_AVOID = 5;
+
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const ROOM_CODE_LENGTH = 6;
+export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
+export const RESERVED_USERNAMES = [
+  'admin',
+  'administrator',
+  'root',
+  'bot',
+  'chef',
+  'guest',
+  'system',
+  'moderator',
+  'sushi',
+  'sushiracer',
+];
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72;
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const GUEST_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+export const SESSION_COOKIE = 'sr_session';
+export const GUEST_COOKIE = 'sr_guest';
+
+export const LEADERBOARD_SIZE = 50;
+export const AVG_BOARD_MIN_RACES = 10;
+export const PROFILE_CHART_POINTS = 50;
+export const PROFILE_RECENT_ROWS = 20;
