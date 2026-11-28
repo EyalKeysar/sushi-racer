@@ -281,7 +281,7 @@ Tests: a route change focuses the h1; the countdown region has `aria-live="asser
 **Verify:** Standard checks; build check. Manual: complete a public race using only the keyboard; with OS reduced motion enabled, there is no belt or confetti animation.
 **Depends on:** T30
 
-## [ ] T32 – On-prem packaging, README, Docker and backups
+## [x] T32 – On-prem packaging, README, Docker and backups
 **Goal:** Anyone can install and run Sushi Racer offline.
 **Files:** `README.md`, `Dockerfile`, `docker-entrypoint.sh`, `docker-compose.yml`, `.dockerignore`, `apps/server/prisma/schema.prisma` (binaryTargets), `apps/server/src/scripts/backup.ts`, the `package.json` script `db:backup`.
 **Requirements:** ARCH §17, every subsection. README sections: What it is · Requirements (Node 22.12+) · Quick start (dev) · Run on a LAN (production) · Firewall · Auto-start (Windows Task Scheduler steps; a Linux systemd unit example with `WorkingDirectory`, `ExecStart=/usr/bin/npm start`, `Restart=always`) · Offline install options (§17.2, §17.3) · Admin tasks (reset a password, back up, add passages by editing `prisma/passages.json` and running `npm run db:seed`) · Troubleshooting (port in use, Prisma engine mismatch, cookies over HTTP).

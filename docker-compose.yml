@@ -1,0 +1,15 @@
+services:
+  sushi-racer:
+    build: .
+    image: sushi-racer:latest
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: file:./data/sushi.db
+    volumes:
+      - sushi-data:/app/apps/server/prisma/data
+    restart: unless-stopped
+
+volumes:
+  sushi-data:
