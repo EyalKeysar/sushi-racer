@@ -1,0 +1,38 @@
+{
+  "name": "sushi-racer",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w @sushi/server\" \"npm run dev -w @sushi/web\"",
+    "build": "npm run build -w @sushi/web && npm run build -w @sushi/server",
+    "start": "npm run start -w @sushi/server",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "e2e": "playwright test",
+    "db:migrate": "npm run db:migrate -w @sushi/server",
+    "db:deploy": "npm run db:deploy -w @sushi/server",
+    "db:seed": "npm run db:seed -w @sushi/server",
+    "setup": "npm install && npm run db:deploy"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.7",
+    "concurrently": "^9.2.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^3.2.7"
+  }
+}

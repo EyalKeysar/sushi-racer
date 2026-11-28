@@ -1,0 +1,887 @@
+# Sushi Racer – Technical Architecture
+
+Version 1.0 · 2026-11-28. Binding for implementation. When this doc and PRD.md disagree on a number, PRD.md §7 wins; please fix the drift.
+
+## Contents
+1. Overview and runtime topology
+2. Stack and versions
+3. Repository layout (file by file)
+4. Configuration and environment variables
+5. Shared package (`@sushi/shared`): constants and types
+6. Typing engine
+7. Data model (Prisma schema)
+8. REST API
+9. Input handling and result computation (no anti-cheat)
+10. Socket.IO protocol
+11. Race state machine
+12. Matchmaking, private rooms and bots
+13. Disconnects, reconnects, clock sync
+14. Auth and identity
+15. Frontend architecture
+16. Testing strategy
+17. Deployment (on-prem, offline)
+18. Decisions
+
+---
+
+## 1. Overview and runtime topology
+
+```
+           LAN / localhost (no internet needed at runtime)
+ Browser ──HTTP──► Node.js process (apps/server, port 3000)
+   │                ├─ Express: /api/*  (JSON REST)
+   │                ├─ Express static: apps/web/dist (SPA, fonts, favicon)
+   └──WebSocket───► ├─ Socket.IO: /socket.io  (races, rooms, ticks)
+                    ├─ RaceManager (in-memory races, bots, timers)
+                    └─ Prisma ──► SQLite file apps/server/prisma/sushi.db
+```
+- **One process** serves everything in production. Races live in memory (single instance by design); results/users live in SQLite.
+- **Development**: Vite dev server on `:5173` proxies `/api` and `/socket.io` (with `ws: true`) to the server on `:3000`, so the browser always uses same-origin URLs.
+- No outbound network calls anywhere at runtime (no CDNs, fonts are bundled, no telemetry).
+
+## 2. Stack and versions
+Node.js **22 LTS** (`.nvmrc` = `22`), npm 10, ESM everywhere (`"type": "module"`).
+
+| Area | Package (version range) |
+|---|---|
+| Language | `typescript ^5.6` |
+| Web | `react ^19.0.0`, `react-dom ^19.0.0`, `react-router ^7.1.0` (library mode, `createBrowserRouter`), `vite ^6.0.0`, `@vitejs/plugin-react ^4.3.0` |
+| Styling | `tailwindcss ^4.0.0`, `@tailwindcss/vite ^4.0.0` |
+| Fonts | `@fontsource/fredoka ^5`, `@fontsource/inter ^5`, `@fontsource/jetbrains-mono ^5` |
+| Realtime | `socket.io ^4.8.0`, `socket.io-client ^4.8.0` |
+| Server | `express ^5.0.0`, `cookie-parser ^1.4.7`, `cookie ^1.0.0`, `helmet ^8.0.0`, `zod ^3.23.0` |
+| DB | `prisma ^6.0.0` (dev dep, CLI), `@prisma/client ^6.0.0` |
+| Server tooling | `tsx ^4.19.0` (dev runner), `tsup ^8.3.0` (build) |
+| Tests | `vitest ^3.0.0`, `@testing-library/react ^16.1.0`, `@testing-library/jest-dom ^6.6.0`, `@testing-library/user-event ^14.5.0`, `jsdom ^25.0.0`, `supertest ^7.0.0`, `@types/supertest ^6`, `@playwright/test ^1.49.0` |
+| Lint/format | `eslint ^9.15.0`, `typescript-eslint ^8.15.0`, `eslint-plugin-react-hooks ^5.0.0`, `globals ^15`, `prettier ^3.4.0` |
+| Root dev | `concurrently ^9.1.0` |
+
+Prisma is pinned to major 6 (classic `prisma-client-js` generator with bundled query engine) because its conventions are stable and well known; do not upgrade to 7 during MVP.
+
+## 3. Repository layout (file by file)
+```
+sushi-racer/
+├─ package.json                 # workspaces, root scripts (§3.1)
+├─ package-lock.json
+├─ .nvmrc                       # "22"
+├─ .gitignore                   # node_modules, dist, *.db, *.db-journal, .env, test-results, playwright-report, coverage
+├─ .prettierrc.json             # {"singleQuote":true,"semi":true,"printWidth":100,"trailingComma":"all"}
+├─ eslint.config.js             # flat config (§3.2)
+├─ tsconfig.base.json           # shared compiler options (§3.2)
+├─ playwright.config.ts         # e2e config (§16.4)
+├─ e2e/
+│  └─ race.spec.ts              # two-player private race e2e
+├─ CLAUDE.md
+├─ README.md                    # how to run on-prem (written in T32)
+├─ Dockerfile, docker-compose.yml, .dockerignore   # T32
+├─ docs/  RESEARCH.md PRD.md DESIGN.md ARCHITECTURE.md TASKS.md passages.json
+├─ packages/shared/
+│  ├─ package.json              # name "@sushi/shared", main/types/exports → ./src/index.ts
+│  ├─ tsconfig.json
+│  └─ src/
+│     ├─ index.ts               # re-exports everything below
+│     ├─ constants.ts           # §5.1
+│     ├─ types.ts               # §5.2 domain + DTO types
+│     ├─ events.ts              # §10 Socket.IO event maps
+│     ├─ engine.ts              # §6 typing engine (pure)
+│     ├─ engine.test.ts
+│     ├─ stats.ts               # PRD §5 formulas
+│     ├─ stats.test.ts
+│     ├─ rng.ts                 # mulberry32 seeded RNG (for bots/tests)
+│     └─ validation.ts          # shared zod-free validators: isValidUsername, isValidRoomCode, ...
+├─ apps/server/
+│  ├─ package.json              # name "@sushi/server"
+│  ├─ tsconfig.json
+│  ├─ tsup.config.ts            # entry src/index.ts, format esm, target node22, noExternal ["@sushi/shared"]
+│  ├─ vitest.config.ts          # environment node, setupFiles test/setup.ts
+│  ├─ .env.example
+│  ├─ prisma/
+│  │  ├─ schema.prisma          # §7
+│  │  ├─ migrations/            # generated by `prisma migrate dev`
+│  │  └─ passages.json          # copy of docs/passages.json
+│  ├─ test/
+│  │  ├─ setup.ts               # sets env for tests, resets test DB (§16.2)
+│  │  └─ helpers.ts             # createTestServer(), makeIdentity(), connectClient()
+│  └─ src/
+│     ├─ index.ts               # bootstrap: config → prisma → passages cache → app → http → io → listen
+│     ├─ config.ts              # zod-parsed env (§4)
+│     ├─ logger.ts              # log.debug/info/warn/error → console, JSON lines, respects LOG_LEVEL
+│     ├─ db.ts                  # export const prisma = new PrismaClient(); enableWal()
+│     ├─ app.ts                 # createApp(): express app with middleware, routes, static, SPA fallback, error handler
+│     ├─ http/
+│     │  ├─ errors.ts           # HttpError class, errorHandler middleware, error JSON shape (§8.1)
+│     │  ├─ requireJson.ts      # 415 unless content-type application/json on POST/PATCH
+│     │  ├─ identityMiddleware.ts # req.identity via auth/identity.ts; creates guest + cookie if needed
+│     │  ├─ rateLimit.ts        # in-memory fixed-window limiter factory
+│     │  └─ routes/
+│     │     ├─ health.ts  me.ts  auth.ts  passages.ts  practice.ts  users.ts  leaderboard.ts  stats.ts
+│     ├─ auth/
+│     │  ├─ password.ts         # hashPassword, verifyPassword (scrypt) §14.2
+│     │  ├─ sessions.ts         # createSession, getSessionUser, deleteSession
+│     │  ├─ guests.ts           # createGuest, generateGuestName
+│     │  ├─ identity.ts         # resolveIdentity(cookies) → Identity | null ; toIdentity(user|guest)
+│     │  └─ claimGuest.ts       # move guest results to user
+│     ├─ passages/
+│     │  └─ passageService.ts   # loadAll() at boot; random(excludeIds); getById
+│     ├─ race/
+│     │  ├─ Race.ts             # one race/room, state machine §11
+│     │  ├─ Race.test.ts
+│     │  ├─ RaceManager.ts      # registry, matchmaking, rooms, socket→racer index §12
+│     │  ├─ RaceManager.test.ts
+│     │  ├─ Bot.ts              # bot progress simulation §12.4
+│     │  ├─ Bot.test.ts
+│     │  ├─ roomCode.ts         # generateRoomCode()
+│     │  ├─ persist.ts          # saveRaceResults(race) → Prisma
+│     │  └─ types.ts            # RacerState, RaceEmitter (server-internal)
+│     ├─ realtime/
+│     │  ├─ io.ts               # createIo(httpServer): options, auth middleware, registerHandlers
+│     │  ├─ handlers.ts         # socket event handlers → RaceManager
+│     │  ├─ handlers.test.ts    # integration with socket.io-client
+│     │  └─ schemas.ts          # zod schemas for every client→server payload
+│     ├─ stats/
+│     │  ├─ profile.ts          # getProfile(username)
+│     │  └─ leaderboard.ts      # getLeaderboard(board, period, viewerUserId)
+│     └─ scripts/
+│        ├─ seed.ts             # upsert passages from prisma/passages.json
+│        ├─ resetPassword.ts    # admin CLI
+│        └─ backup.ts           # VACUUM INTO backups/sushi-<timestamp>.db (T32)
+└─ apps/web/
+   ├─ package.json              # name "@sushi/web"
+   ├─ tsconfig.json
+   ├─ vite.config.ts            # react + tailwind plugins, dev proxy, vitest config (jsdom)
+   ├─ index.html                # <html lang="en">, favicon link, #root, inline-free
+   ├─ public/favicon.svg
+   └─ src/
+      ├─ main.tsx               # fonts imports, css, <RouterProvider>
+      ├─ router.tsx             # route table §15.1
+      ├─ styles/tokens.css      # DESIGN §2 tokens (light + .dark)
+      ├─ styles/index.css       # @import "tailwindcss"; @theme mapping; base styles; reduced-motion rules
+      ├─ test/setup.ts          # jest-dom
+      ├─ lib/
+      │  ├─ api.ts              # apiGet/apiPost/apiPatch with typed errors (ApiError)
+      │  ├─ socket.ts           # getSocket(): typed Socket<ServerToClientEvents, ClientToServerEvents>
+      │  ├─ clock.ts            # syncClock(socket), serverNow(), toLocalTime(serverMs)
+      │  ├─ raceStorage.ts      # save/load/clear engine snapshot in sessionStorage (§13.2)
+      │  ├─ format.ts           # formatDuration(ms) "m:ss", ordinal(n), formatWpm, formatAcc
+      │  └─ device.ts           # isSpectatorDevice logic (DESIGN §8)
+      ├─ context/
+      │  ├─ IdentityContext.tsx # loads GET /api/me; exposes identity, refresh, setSushi, logout
+      │  └─ PrefsContext.tsx    # theme + reduceMotion; persists to localStorage
+      ├─ hooks/
+      │  ├─ useTypingEngine.ts  # wraps shared engine; tracks finish time
+      │  ├─ useRaceSession.ts   # socket-driven race state (§15.3)
+      │  ├─ usePracticeSession.ts
+      │  ├─ useCountdown.ts     # returns msLeft until a local timestamp, rAF-driven
+      │  └─ useMediaQuery.ts
+      ├─ components/
+      │  ├─ ui/  Button.tsx Card.tsx TextField.tsx Badge.tsx Toast.tsx (ToastProvider) StatTile.tsx Dialog.tsx Tabs.tsx Spinner.tsx
+      │  ├─ layout/ AppShell.tsx Header.tsx Footer.tsx ConnectionBanner.tsx SpectatorBanner.tsx SkipLink.tsx
+      │  ├─ sushi/ Sushi.tsx LogoIcon.tsx SushiPicker.tsx
+      │  ├─ race/ Track.tsx Lane.tsx ChefCounter.tsx CountdownOverlay.tsx PassageText.tsx TypingInput.tsx
+      │  │        TypingPanel.tsx ResultsSummary.tsx ResultsTable.tsx InvitePanel.tsx HostControls.tsx confetti.ts RaceStatusDetails.tsx
+      │  └─ profile/ WpmChart.tsx ProfileHeader.tsx RecentRaces.tsx
+      └─ routes/
+         HomePage.tsx PracticePage.tsx RacePage.tsx RoomPage.tsx LoginPage.tsx SignupPage.tsx
+         ProfilePage.tsx LeaderboardPage.tsx NotFoundPage.tsx
+```
+
+### 3.1 Root `package.json`
+```json
+{
+  "name": "sushi-racer",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w @sushi/server\" \"npm run dev -w @sushi/web\"",
+    "build": "npm run build -w @sushi/web && npm run build -w @sushi/server",
+    "start": "npm run start -w @sushi/server",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "e2e": "playwright test",
+    "db:migrate": "npm run db:migrate -w @sushi/server",
+    "db:deploy": "npm run db:deploy -w @sushi/server",
+    "db:seed": "npm run db:seed -w @sushi/server",
+    "setup": "npm install && npm run db:deploy"
+  }
+}
+```
+Workspace scripts:
+- `@sushi/shared`: `test` = `vitest run`, `typecheck` = `tsc --noEmit`.
+- `@sushi/server`: `dev` = `tsx watch --env-file=.env src/index.ts`; `build` = `prisma generate && tsup`; `start` = `node --env-file-if-exists=.env dist/index.js`; `test` = `vitest run`; `typecheck` = `tsc --noEmit`; `db:migrate` = `prisma migrate dev`; `db:deploy` = `prisma migrate deploy && tsx src/scripts/seed.ts`; `db:seed` = `tsx src/scripts/seed.ts`; `admin:reset-password` = `tsx --env-file-if-exists=.env src/scripts/resetPassword.ts`; `db:backup` = `tsx --env-file-if-exists=.env src/scripts/backup.ts`; `postinstall` = `prisma generate`.
+- `@sushi/web`: `dev` = `vite`; `build` = `tsc --noEmit && vite build`; `preview` = `vite preview`; `test` = `vitest run`; `typecheck` = `tsc --noEmit`.
+
+Note: `--env-file-if-exists` needs Node ≥ 22.9 (hence `engines >=22.12`). `npm run dev` requires `apps/server/.env` to exist (copy from `.env.example`; T09 does this).
+
+### 3.2 TypeScript and lint config
+`tsconfig.base.json`:
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["ES2023"], "module": "ESNext", "moduleResolution": "Bundler",
+    "strict": true, "noUncheckedIndexedAccess": true, "noImplicitOverride": true,
+    "esModuleInterop": true, "skipLibCheck": true, "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true, "isolatedModules": true, "verbatimModuleSyntax": true
+  }
+}
+```
+Each package `tsconfig.json` extends it; web adds `"lib": ["ES2023","DOM","DOM.Iterable"], "jsx": "react-jsx", "types": ["vite/client"]`; server adds `"types": ["node"]`. Imports are extensionless (bundler resolution; tsx/tsup/vite handle it).
+
+`eslint.config.js`: `tseslint.config(js.configs.recommended, ...tseslint.configs.recommended, { files: ["apps/web/**/*.{ts,tsx}"], plugins: { "react-hooks": reactHooks }, rules: reactHooks.configs.recommended.rules, languageOptions: { globals: globals.browser } }, { files: ["apps/server/**/*.ts", "packages/**/*.ts", "e2e/**/*.ts", "*.config.*"], languageOptions: { globals: globals.node } }, { ignores: ["**/dist/**", "**/node_modules/**", "playwright-report/**", "test-results/**", "apps/server/prisma/migrations/**"] })`. Rules: `@typescript-eslint/no-unused-vars: ["error", { argsIgnorePattern: "^_" }]`, `@typescript-eslint/consistent-type-imports: "error"`.
+
+### 3.3 Tailwind v4 wiring
+`apps/web/src/styles/index.css`:
+```css
+@import "tailwindcss";
+@import "./tokens.css";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --color-bg: var(--sr-bg);            --color-surface: var(--sr-surface);   --color-surface-2: var(--sr-surface-2);
+  --color-border: var(--sr-border);    --color-text: var(--sr-text);         --color-muted: var(--sr-text-muted);
+  --color-primary: var(--sr-primary);  --color-primary-hover: var(--sr-primary-hover); --color-on-primary: var(--sr-on-primary);
+  --color-link: var(--sr-link);        --color-correct: var(--sr-correct);   --color-error: var(--sr-error);
+  --color-error-bg: var(--sr-error-bg); --color-success: var(--sr-success);  --color-warning-bg: var(--sr-warning-bg);
+  --color-belt: var(--sr-belt); --color-belt-slat: var(--sr-belt-slat); --color-belt-edge: var(--sr-belt-edge);
+  --color-wood: var(--sr-wood); --color-wood-dark: var(--sr-wood-dark); --color-noren: var(--sr-noren); --color-focus: var(--sr-focus);
+  --font-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-xl: 24px;
+  --shadow-card: var(--sr-shadow-card); --shadow-raised: var(--sr-shadow-raised);
+}
+```
+`tokens.css` defines `--sr-*` on `:root` with the DESIGN.md §2.1 light values and on `.dark` with dark values (names map 1:1: `--color-x` in DESIGN = `--sr-x` here). Utility usage: `bg-bg`, `bg-surface`, `text-text`, `text-muted`, `border-border`, `bg-primary text-on-primary`, `font-display`, `rounded-lg`, `shadow-card`.
+
+## 4. Configuration and environment variables
+`apps/server/src/config.ts` parses `process.env` with zod and exports a frozen `config` object. `apps/server/.env.example`:
+```
+NODE_ENV=development
+HOST=0.0.0.0
+PORT=3000
+DATABASE_URL="file:./sushi.db"
+COOKIE_SECURE=false
+TRUST_PROXY=false
+LOG_LEVEL=info
+# Test/dev overrides (optional, leave unset in production)
+# SR_COUNTDOWN_MS=5000
+# SR_LOBBY_FILL_MS=8000
+# SR_FIXED_PASSAGE_ID=
+```
+| Var | Type / default | Meaning |
+|---|---|---|
+| `NODE_ENV` | `development\|production\|test`, default `development` | production enables static serving of `apps/web/dist` |
+| `HOST` | string, `0.0.0.0` | bind address (LAN reachable) |
+| `PORT` | int, `3000` | HTTP + WS port |
+| `DATABASE_URL` | string, `file:./sushi.db` | SQLite path, relative to `prisma/` dir → `apps/server/prisma/sushi.db` |
+| `COOKIE_SECURE` | bool, `false` | set `true` only when served over HTTPS |
+| `TRUST_PROXY` | bool, `false` | `app.set("trust proxy", 1)` when behind a reverse proxy |
+| `LOG_LEVEL` | `debug\|info\|warn\|error`, `info` | |
+| `WEB_DIST_DIR` | path, default `fileURLToPath(new URL("../../web/dist", import.meta.url))` | static files dir |
+| `SR_COUNTDOWN_MS` | int, default `COUNTDOWN_MS` | override for e2e (e2e uses 1500) |
+| `SR_LOBBY_FILL_MS` | int, default `LOBBY_FILL_MS` | |
+| `SR_FIXED_PASSAGE_ID` | string, unset | if set, every race and practice uses this passage (e2e uses `test-short`, which is allowed even though inactive) |
+`config` also exposes `timings = { countdownMs, lobbyFillMs }` resolved from the overrides; all server code uses `config.timings`, never the raw constants, for those two values.
+
+## 5. Shared package (`@sushi/shared`)
+
+### 5.1 `constants.ts` (exact)
+```ts
+export const SUSHI_KINDS = ['salmon-nigiri','tuna-maki','tamago','ebi-nigiri','kappa-maki','ikura-gunkan','unagi-nigiri','inari'] as const;
+export const SUSHI_NAMES: Record<(typeof SUSHI_KINDS)[number], string> = {
+  'salmon-nigiri': 'Salmon Nigiri', 'tuna-maki': 'Tuna Maki', tamago: 'Tamago', 'ebi-nigiri': 'Ebi Nigiri',
+  'kappa-maki': 'Kappa Maki', 'ikura-gunkan': 'Ikura Gunkan', 'unagi-nigiri': 'Unagi Nigiri', inari: 'Inari',
+};
+export const DEFAULT_SUSHI = 'salmon-nigiri';
+export const BOT_NAMES = ['Kappa Chan','Maki Bot','Nori-san','Tamago Taro','Wasabi Whiz','Ebi Express','Ikura Ichi','Unagi Uno','Inari Ina','Ginger Gus'] as const;
+export const GUEST_WORDS = ['Wasabi','Nori','Ginger','Sesame','Shoyu','Tamago','Maki','Ikura','Unagi','Tobiko','Matcha','Mochi'] as const;
+export const PLATE_RIMS = ['#FF7A59','#4C9BE8','#7FB539','#F6C744','#A77BDB','#2EC4B6','#E85D9A','#8D6E63','#5C6BC0','#9E9E9E'] as const;
+
+export const PUBLIC_MAX_RACERS = 5;
+export const PUBLIC_MIN_RACERS = 3;
+export const PRIVATE_MAX_RACERS = 10;
+export const PRIVATE_MIN_TO_START = 2;
+export const LOBBY_FILL_MS = 8000;
+export const COUNTDOWN_MS = 5000;
+export const PRACTICE_COUNTDOWN_MS = 3000;
+export const LATE_JOIN_CUTOFF_MS = 2000;
+export const TICK_MS = 100;
+export const PROGRESS_SEND_MS = 100;
+export const RECONNECT_GRACE_MS = 30000;
+export const LOBBY_DISCONNECT_GRACE_MS = 5000;
+export const RESULTS_LINGER_MS = 60000;
+export const PRIVATE_IDLE_CLOSE_MS = 30 * 60 * 1000;
+export const MAX_ERROR_CHARS = 10;
+export const TIME_LIMIT_PER_CHAR_MS = 500;
+export const TIME_LIMIT_MIN_MS = 60000;
+export const TIME_LIMIT_MAX_MS = 240000;
+export const RECENT_PASSAGES_TO_AVOID = 5;
+
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const ROOM_CODE_LENGTH = 6;
+export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
+export const RESERVED_USERNAMES = ['admin','administrator','root','bot','chef','guest','system','moderator','sushi','sushiracer'];
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72;
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const GUEST_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+export const SESSION_COOKIE = 'sr_session';
+export const GUEST_COOKIE = 'sr_guest';
+
+export const LEADERBOARD_SIZE = 50;
+export const AVG_BOARD_MIN_RACES = 10;
+export const PROFILE_CHART_POINTS = 50;
+export const PROFILE_RECENT_ROWS = 20;
+```
+
+### 5.2 `types.ts` (exact)
+```ts
+import type { SUSHI_KINDS } from './constants';
+export type SushiKind = (typeof SUSHI_KINDS)[number];
+export type RaceMode = 'PUBLIC' | 'PRIVATE' | 'PRACTICE';
+export type RaceStatus = 'WAITING' | 'COUNTDOWN' | 'RACING' | 'FINISHED';
+export type RacerStatus = 'WAITING' | 'RACING' | 'FINISHED' | 'DNF';
+
+export interface Identity {
+  kind: 'user' | 'guest';
+  id: string;                 // User.id or Guest.id
+  displayName: string;        // username for users, generated name for guests
+  sushi: SushiKind;
+}
+export interface PassageDTO { id: string; text: string; title: string; author: string; year: number }
+
+export interface RacerDTO {
+  racerId: string;            // "u:<userId>" | "g:<guestId>" | "b:<n>"
+  displayName: string;
+  sushi: SushiKind;
+  slot: number;               // 0-based lane index = lowest free slot at join; slots are re-compacted (0..n-1 by join order) only while WAITING and on rematch
+  isBot: boolean;
+  isHost: boolean;
+  connected: boolean;
+  status: RacerStatus;
+  progressChars: number;
+  wpm: number;                // live WPM while racing, final when finished
+  accuracy: number | null;    // null for bots and while racing
+  durationMs: number | null;  // official duration when finished
+  place: number | null;
+}
+
+export interface RaceSnapshot {
+  raceId: string;             // round id (new on each private rematch); used as Race.id in DB
+  channelId: string;          // stable per Race object (public race or private room)
+  mode: 'PUBLIC' | 'PRIVATE';
+  roomCode: string | null;
+  status: RaceStatus;
+  passage: PassageDTO;
+  racers: RacerDTO[];         // sorted by slot
+  maxRacers: number;
+  spectatorCount: number;
+  you: string | null;         // your racerId; null when spectating
+  youCommitted: number;       // server-known committed chars for you (resume after reconnect)
+  fillEndsAt: number | null;  // server epoch ms (public WAITING only)
+  goAt: number | null;        // server epoch ms when typing starts (COUNTDOWN/RACING/FINISHED)
+  endsAt: number | null;      // goAt + time limit
+  serverNow: number;          // server epoch ms when snapshot was created
+}
+
+export interface RaceTickDTO {
+  raceId: string;
+  serverNow: number;
+  racers: Array<Pick<RacerDTO, 'racerId' | 'progressChars' | 'wpm' | 'status' | 'connected' | 'place'>>;
+}
+
+export interface FinishResultDTO {
+  place: number | null;       // always null for practice
+  wpm: number;
+  accuracy: number;
+  durationMs: number;
+}
+
+export interface ProfileDTO {
+  username: string; sushi: SushiKind; joinedAt: string;  // ISO
+  races: number; wins: number; practiceRaces: number;
+  avgWpmAll: number | null; avgWpmLast10: number | null; bestWpm: number | null; avgAccuracy: number | null;
+  chart: Array<{ wpm: number; mode: RaceMode; createdAt: string }>;        // oldest → newest, ≤ 50
+  recent: Array<{ raceId: string; createdAt: string; mode: RaceMode; place: number | null; racerCount: number;
+                  wpm: number; accuracy: number | null; finished: boolean; passageTitle: string }>; // newest first, ≤ 20
+}
+
+export interface LeaderboardRow { rank: number; username: string; sushi: SushiKind; wpm: number; accuracy: number | null; races: number }
+export type ErrorCode =
+  | 'VALIDATION' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'USERNAME_TAKEN' | 'BAD_CREDENTIALS'
+  | 'RATE_LIMITED' | 'UNSUPPORTED_MEDIA' | 'INTERNAL'
+  | 'ROOM_NOT_FOUND' | 'ROOM_FULL' | 'RACE_NOT_FOUND' | 'NOT_HOST' | 'BAD_STATE' | 'NOT_IN_RACE'
+  | 'REPLACED' | 'NO_RACES' | 'NO_IDENTITY';
+export interface ApiErrorBody { error: { code: ErrorCode; message: string; fields?: Record<string, string> } }
+```
+
+## 6. Typing engine
+`packages/shared/src/engine.ts` – pure, no DOM, used by the web input and tests. Implements PRD §6 exactly.
+
+```ts
+export interface EngineState {
+  text: string;
+  committed: number;          // locked chars (segment boundary)
+  input: string;              // current input box value
+  finished: boolean;
+  totalKeystrokes: number;
+  correctKeystrokes: number;
+  lastEvent: 'none' | 'correct' | 'error' | 'error-start' | 'blocked' | 'commit' | 'finish' | 'delete';
+}
+export type EngineAction = { type: 'insert'; char: string } | { type: 'backspace' } | { type: 'clearWord' };
+
+export function segmentEnd(text: string, committed: number): number;      // index after the current segment (after its trailing space, or text.length)
+export function currentSegment(text: string, committed: number): string;  // text.slice(committed, segmentEnd)
+export function segmentBoundaries(text: string): number[];                 // [0, ...index after each space..., text.length]
+export function correctPrefixLength(input: string, segment: string): number;
+export function hasError(s: EngineState): boolean;                        // !currentSegment.startsWith(input)
+export function progressChars(s: EngineState): number;                    // committed + correctPrefixLength
+export function createEngine(text: string, committed?: number): EngineState;
+export function reduce(s: EngineState, a: EngineAction): EngineState;
+/** Restore a saved snapshot (reconnect/reload, §13.2). */
+export function restoreEngine(text: string, snap: { committed: number; totalKeystrokes: number; correctKeystrokes: number }): EngineState;
+```
+`reduce` rules (in order):
+1. If `s.finished` → return `s` unchanged (no counting).
+2. `insert`: `char.length !== 1` → unchanged. `totalKeystrokes += 1`. Let `seg = currentSegment`, `cp = correctPrefixLength(input, seg)`, `errorFree = cp === input.length`.
+   - If `!errorFree && input.length >= cp + MAX_ERROR_CHARS` → `lastEvent = 'blocked'`, input unchanged.
+   - Correct iff `errorFree && char === seg[input.length]` → `correctKeystrokes += 1`.
+   - `input += char`. If `input === seg`: `committed += seg.length; input = ''`; if `committed === text.length` → `finished = true`, `lastEvent = 'finish'`, else `'commit'`. Otherwise `lastEvent` = correct ? `'correct'` : (errorFree ? `'error-start'` : `'error'`).
+3. `backspace`: if `input === ''` → unchanged (lastEvent `'none'`); else remove last char, `lastEvent = 'delete'`.
+4. `clearWord`: `input = ''`, `lastEvent = 'delete'` (unchanged if already empty).
+`restoreEngine` = `createEngine(text, snap.committed)` with the two counters copied in; `input` starts empty.
+
+Note: because the error-free check uses the current segment, typing past the segment end (into the next word) while in error is just more error characters — matches PRD §6.3.
+
+`stats.ts` exports: `wpm(chars, ms)`, `accuracy(correct, total)`, `progressPct(chars, len)`, `timeLimitMs(len) = clamp(len * TIME_LIMIT_PER_CHAR_MS, TIME_LIMIT_MIN_MS, TIME_LIMIT_MAX_MS)`, `points(len, wpm)`, `round2(n)`, `sortRacersForResults(racers: RacerDTO[])` implementing PRD §5.4 (finished by place asc → DNF by progress desc then slot asc; racers still RACING are placed after finishers, by progress desc).
+
+## 7. Data model (Prisma schema)
+`apps/server/prisma/schema.prisma` (complete):
+```prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String       @id @default(cuid())
+  username      String       @unique
+  usernameLower String       @unique
+  passwordHash  String
+  sushi         String       @default("salmon-nigiri")
+  createdAt     DateTime     @default(now())
+  sessions      Session[]
+  results       RaceResult[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Guest {
+  id              String       @id            // crypto.randomUUID(), set by server
+  displayName     String
+  sushi           String       @default("salmon-nigiri")
+  createdAt       DateTime     @default(now())
+  claimedByUserId String?
+  results         RaceResult[]
+}
+
+model Passage {
+  id        String       @id                 // slug from passages.json
+  title     String
+  author    String
+  year      Int
+  text      String
+  charCount Int
+  active    Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  races     Race[]
+}
+
+model Race {
+  id         String       @id                // round id generated in memory (crypto.randomUUID())
+  mode       String                          // PUBLIC | PRIVATE | PRACTICE
+  roomCode   String?
+  passageId  String
+  passage    Passage      @relation(fields: [passageId], references: [id])
+  racerCount Int
+  startedAt  DateTime                        // goAt
+  endedAt    DateTime
+  results    RaceResult[]
+
+  @@index([startedAt])
+}
+
+model RaceResult {
+  id            String   @id @default(cuid())
+  raceId        String
+  race          Race     @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestId       String?
+  guest         Guest?   @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  isBot         Boolean  @default(false)
+  displayName   String
+  sushi         String
+  mode          String                       // denormalised from Race
+  slot          Int
+  place         Int?
+  finished      Boolean
+  wpm           Float
+  accuracy      Float?
+  durationMs    Int?
+  progressChars Int
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([guestId])
+  @@index([mode, createdAt])
+}
+```
+Notes:
+- SQLite has no enums in our Prisma usage: string columns hold the union values from `types.ts`; always write via those types.
+- `db.ts` runs `await prisma.$queryRawUnsafe('PRAGMA journal_mode = WAL;')` once at boot.
+- Seed (`scripts/seed.ts`): reads `prisma/passages.json`; validates each text (ASCII `/^[\x20-\x7E]+$/`, no double spaces, no leading/trailing space, length 20–450); upserts by `id` with `charCount = text.length`, `active = entry.active ?? true`. Logs `Seeded N passages`. Idempotent.
+- Results of DNF racers are stored with `finished=false`, `place=null`, `wpm=wpm(progressChars, elapsedAtEnd)`, `durationMs=null`.
+
+## 8. REST API
+Base path `/api`. JSON only. Every request passes through `identityMiddleware` (sets `req.identity`, creating a guest + `sr_guest` cookie if no valid identity cookie). POST/PATCH require `Content-Type: application/json` (else 415 `UNSUPPORTED_MEDIA`). Bodies validated with zod; failures → 400 `VALIDATION` with `fields`.
+
+### 8.1 Error shape
+```json
+{ "error": { "code": "VALIDATION", "message": "Username must be 3–20 letters, numbers or _", "fields": { "username": "Username must be 3–20 letters, numbers or _" } } }
+```
+Status mapping: VALIDATION 400, UNAUTHENTICATED 401, BAD_CREDENTIALS 401, FORBIDDEN 403, NOT_FOUND 404, USERNAME_TAKEN 409, UNSUPPORTED_MEDIA 415, RATE_LIMITED 429, INTERNAL 500 (message always "Something went wrong in the kitchen." – details only in logs).
+
+### 8.2 Endpoints
+| # | Method & path | Request | Response 2xx |
+|---|---|---|---|
+| A1 | `GET /api/health` | – | `200 {"ok":true,"version":"1.0.0","uptimeSec":123}` |
+| A2 | `GET /api/me` | – | `200 {"identity":Identity}` |
+| A3 | `PATCH /api/me` | `{"sushi":"tuna-maki"}` | `200 {"identity":Identity}` (updates User or Guest) |
+| A4 | `POST /api/auth/signup` | `{"username":"sakura_kid","password":"hunter22!","sushi":"tamago"}` | `201 {"identity":Identity,"claimedResults":3}`; sets `sr_session`, clears `sr_guest` |
+| A5 | `POST /api/auth/login` | `{"username":"Sakura_Kid","password":"hunter22!"}` | `200 {"identity":Identity}`; sets `sr_session` |
+| A6 | `POST /api/auth/logout` | `{}` | `204`; deletes session row, clears `sr_session` (next `/api/me` creates a fresh guest) |
+| A7 | `GET /api/passages/random?exclude=id1,id2` or `?id=<passageId>` (retry same text) | – | `200 {"passage":PassageDTO}` |
+| A8 | `POST /api/practice/results` | `{"passageId":"austen-pride-1","durationMs":41250,"totalKeystrokes":388,"correctKeystrokes":375}` | `201 {"result":FinishResultDTO}` (place always null) |
+| A9 | `GET /api/users/:username` | – | `200 {"profile":ProfileDTO}` / 404 NOT_FOUND |
+| A10 | `GET /api/leaderboard?board=best\|avg&period=all\|week` | – | `200 {"rows":LeaderboardRow[],"you":LeaderboardRow\|null}` |
+| A11 | `GET /api/stats/live` | – | `200 {"racesRunning":3,"racersOnline":11}` |
+
+Details:
+- **A4 signup**: validate `USERNAME_RE`, not in `RESERVED_USERNAMES` (case-insensitive) and not starting with `guest` → else 400; `usernameLower` unique → else 409 `USERNAME_TAKEN` ("Username taken"); password length `PASSWORD_MIN..PASSWORD_MAX` → else 400; `sushi` ∈ `SUSHI_KINDS` (optional, default guest's sushi). In one transaction: create user, `claimGuest(guestId, userId)` (update all `RaceResult.guestId = g` → `userId = u, guestId = null, displayName = username`; set `Guest.claimedByUserId`), create session. Rate limit: 5 signups / 10 min / IP.
+- **A5 login**: lookup by `usernameLower`; verify password; failure → 401 `BAD_CREDENTIALS` "Wrong username or password" (same message for unknown user). Rate limit: 10 attempts / 5 min per `ip+usernameLower` → 429 "Too many attempts. Try again in a few minutes."
+- **A7**: random from active passages excluding the given ids (max 10 ids) and, if possible, falling back to any active one; `SR_FIXED_PASSAGE_ID` overrides. With `?id=`: returns that passage if it is active or equals `SR_FIXED_PASSAGE_ID`, else 404 `NOT_FOUND`.
+- **A8**: zod: `passageId` must exist (else 404), `durationMs` integer 1000–3600000, `0 ≤ correctKeystrokes ≤ totalKeystrokes ≤ 100000`. `wpm = wpm(passage.charCount, durationMs)`, `accuracy = accuracy(correct, total)`. Stores a `Race` row (mode PRACTICE, racerCount 1, startedAt = now − durationMs, endedAt = now) and one `RaceResult` (slot 0, place null, finished true).
+- **A9**: case-insensitive lookup by `usernameLower`. Stats computed from `RaceResult` rows of that user, excluding `isBot`: `races` = count of mode ∈ {PUBLIC, PRIVATE} with finished=true; `practiceRaces` = count of PRACTICE; `wins` = finished, place=1 and race.racerCount ≥ 2; `avgWpmAll`/`avgAccuracy` over finished PUBLIC/PRIVATE/PRACTICE results; `avgWpmLast10` over the newest 10 finished results (any mode); `bestWpm` = max over finished PUBLIC/PRIVATE results; chart = newest 50 finished results reversed to oldest→newest; recent = newest 20 results (finished or DNF). Numbers rounded to 2 decimals; null when no rows.
+- **A10**: rows only for users (not guests), mode ∈ {PUBLIC, PRIVATE}, finished=true, `createdAt ≥ now − 7 days` when `period=week`. `best`: per user max wpm (accuracy of that same result; races = count in window). `avg`: per user mean wpm and mean accuracy of the newest 10 results in the window, only users with ≥ 10 results. Sort by wpm desc, then username asc; rank = 1-based index (ties get distinct ranks). Return top 50 and `you` = viewer's row if logged in and present in full list (else null). Implementation: `findMany` with the filters, `select { userId, wpm, accuracy, createdAt }`, aggregate in JS; cache the computed full list per `(board, period)` for 30 s.
+- **A11**: from RaceManager: `racesRunning` = races in COUNTDOWN or RACING; `racersOnline` = number of distinct identities with a connected socket.
+
+### 8.3 Static and SPA
+In production: `express.static(WEB_DIST_DIR, { maxAge: "1y", index: false })` for hashed assets, and `GET *` (not starting with `/api` or `/socket.io`) → `index.html` with `Cache-Control: no-cache`. Unknown `/api/*` → 404 JSON. `helmet` config: `helmet({ hsts: false, contentSecurityPolicy: { directives: { "upgrade-insecure-requests": null, "img-src": ["'self'", "data:"], "connect-src": ["'self'", "ws:", "wss:"] } } })` (HSTS and upgrade-insecure-requests must be off because LAN installs use plain HTTP).
+
+## 9. Input handling and result computation
+There is **no anti-cheat** (owner decision, 2026-11-28). The server trusts the client's progress and keystroke counts, and only validates payload shapes so bad data can't crash it. Race durations come from the server clock, which needs no trust.
+
+### 9.1 Client input handling (web `TypingInput`)
+- Input attributes: `autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputMode="text"`.
+- Native `beforeinput` listener (added with `addEventListener`, not React's synthetic `onBeforeInput`): **always** `preventDefault()` (the input's value is controlled by the engine). Then:
+  - `insertText`, `insertFromPaste`, `insertFromDrop`, `insertReplacementText`: take the inserted text (`e.data`, or `e.dataTransfer?.getData('text/plain')` when `data` is null), remove `\r` and `\n`, and dispatch one engine `insert` per character, in order.
+  - `deleteContentBackward` → backspace; `deleteWordBackward` / `deleteSoftLineBackward` → clearWord; any other input type → ignored.
+- `keydown`: `Backspace` with `ctrlKey || altKey` → clearWord + `preventDefault`; plain Backspace → backspace + `preventDefault` (so `beforeinput` does not fire twice).
+- `select`/`selectionchange`: force `setSelectionRange(value.length, value.length)`.
+- The engine keeps `totalKeystrokes` / `correctKeystrokes`; nothing else is recorded.
+
+### 9.2 Server progress handling — every `race:progress`
+Ignore the update (silently) when any of these holds:
+1. Race not `RACING`, racer not `RACING`, or `payload.raceId !== race.id`.
+2. Malformed numbers: `committed > progressChars` or `progressChars >= L` (finishing must use `race:finish`).
+Otherwise set `racer.committed`, `racer.progressChars`, and `racer.wpm = wpm(progressChars, now - goAt)` (0 if < 1000 ms).
+
+### 9.3 Official duration
+- **Race:** `durationMs = receiveTime - goAt` (server clock, measured when `race:finish` arrives). This includes network latency, which is a few ms on a LAN.
+- **Practice:** `durationMs` as reported by the client (ms from the local GO to the finishing keystroke, measured with `performance.now()`).
+
+### 9.4 Finish handling (race)
+On `race:finish { raceId, totalKeystrokes, correctKeystrokes }`:
+1. Ignore with error `BAD_STATE` if the race is not `RACING`, the racer is not `RACING`, or `raceId` doesn't match.
+2. `durationMs` per §9.3, `wpm = wpm(L, durationMs)`, `accuracy = accuracy(correctKeystrokes, totalKeystrokes)` (schema: integers, `0 ≤ correct ≤ total ≤ 100000`).
+3. Set racer `status = FINISHED`, `progressChars = L`, `place` per PRD §5.4, then broadcast `race:state` and check the race-end condition.
+4. Ack `FinishResultDTO`. `race:finish` is accepted at most once per racer per round (later ones → `BAD_STATE`).
+
+### 9.5 Payload validation
+- Every REST body and socket payload is validated with zod (`realtime/schemas.ts`). Invalid → 400 `VALIDATION` / ack `{ok:false, error:{code:'VALIDATION'}}`. This is for robustness, not cheat prevention.
+- One identity holds at most one active racer slot across all races (PRD E11/E12).
+- Login/signup rate limits (§8.2) stay; they protect accounts, not race results.
+
+## 10. Socket.IO protocol
+Typed in `packages/shared/src/events.ts`:
+```ts
+export type Ack<T> = (res: { ok: true; data: T } | { ok: false; error: { code: ErrorCode; message: string } }) => void;
+
+export interface ClientToServerEvents {
+  'time:sync': (p: { clientNow: number }, ack: Ack<{ serverNow: number }>) => void;
+  'queue:join': (p: Record<string, never>, ack: Ack<RaceSnapshot>) => void;
+  'race:spectate': (p: Record<string, never>, ack: Ack<RaceSnapshot>) => void;
+  'room:create': (p: Record<string, never>, ack: Ack<{ code: string }>) => void;
+  'room:join': (p: { code: string; spectator?: boolean }, ack: Ack<RaceSnapshot>) => void;
+  'room:addBot': (p: Record<string, never>, ack: Ack<null>) => void;
+  'room:removeBot': (p: { racerId: string }, ack: Ack<null>) => void;
+  'room:start': (p: Record<string, never>, ack: Ack<null>) => void;
+  'room:rematch': (p: Record<string, never>, ack: Ack<null>) => void;
+  'race:leave': (p: Record<string, never>, ack: Ack<null>) => void;
+  'race:progress': (p: ProgressPayload) => void;
+  'race:finish': (p: FinishPayload, ack: Ack<FinishResultDTO>) => void;
+  'race:resync': (p: { raceId: string; channelId: string }, ack: Ack<RaceSnapshot>) => void;
+}
+export interface ProgressPayload { raceId: string; committed: number; progressChars: number }
+export interface FinishPayload { raceId: string; totalKeystrokes: number; correctKeystrokes: number }
+
+export interface ServerToClientEvents {
+  'race:state': (s: RaceSnapshot) => void;
+  'race:tick': (t: RaceTickDTO) => void;
+  'race:error': (e: { code: ErrorCode; message: string }) => void;
+}
+```
+
+| Event | Dir | Payload | When / server behaviour |
+|---|---|---|---|
+| `time:sync` | C→S | `{clientNow}` → `{serverNow}` | client sends 3× right after each connect (§13.3) |
+| `queue:join` | C→S | `{}` → `RaceSnapshot` | `/race` page mount (non-spectator). Matchmaking §12.1. Socket joins channel room. |
+| `race:spectate` | C→S | `{}` → `RaceSnapshot` | `/race` on spectator devices; picks newest public race in COUNTDOWN/RACING, else error `NO_RACES` |
+| `room:create` | C→S | `{}` → `{code}` | Home "Race friends". Creates private Race in WAITING with `creatorKey = identityKey`. Creator is not a racer until `room:join`. |
+| `room:join` | C→S | `{code, spectator?}` → `RaceSnapshot` | `/r/:code` mount. Errors `ROOM_NOT_FOUND`, `ROOM_FULL` (when racer requested, status allows racing and 10 racers). Joins as racer if status WAITING (or COUNTDOWN with > cutoff left) and not full and not spectator; otherwise as spectator with `queued=true` (promoted on rematch if room has space). |
+| `room:addBot` | C→S | `{}` → `null` | host only (`NOT_HOST`), status WAITING (`BAD_STATE`), < 10 racers (`ROOM_FULL`) |
+| `room:removeBot` | C→S | `{racerId}` → `null` | host only; racerId must be a bot in this room |
+| `room:start` | C→S | `{}` → `null` | host only, WAITING, ≥ 2 racers → COUNTDOWN |
+| `room:rematch` | C→S | `{}` → `null` | host only, FINISHED → WAITING with new round id and new passage |
+| `race:leave` | C→S | `{}` → `null` | Leave button / page unmount. WAITING/COUNTDOWN: remove racer. RACING: DNF immediately. Spectator: remove. Socket leaves channel. |
+| `race:progress` | C→S | `ProgressPayload` | client, at most every 100 ms while RACING and only when `committed` or `progressChars` changed. Handling §9.2. No ack. |
+| `race:finish` | C→S | `FinishPayload` → `FinishResultDTO` | once, when the client engine reports `finished`. Server handles it per §9.4 (server-measured duration, assigns place), broadcasts `race:state`, then checks race end. |
+| `race:resync` | C→S | `{raceId, channelId}` → `RaceSnapshot` | after a reconnect or page reload when `sessionStorage["sr.currentRace"]` exists (§13). Errors `RACE_NOT_FOUND`/`NOT_IN_RACE`. |
+| `race:state` | S→C | `RaceSnapshot` (per-recipient `you`) | to every member socket on: join, leave, host change, bot add/remove, status change, any racer finished/DNF, connected flag change, rematch |
+| `race:tick` | S→C | `RaceTickDTO` | every `TICK_MS` (100 ms) to the channel while RACING |
+| `race:error` | S→C | `{code,message}` | `REPLACED` (another tab took your slot), `ROOM_CLOSED` (idle room deleted) |
+
+Socket.IO server options (`realtime/io.ts`): `new Server(httpServer, { path: '/socket.io', serveClient: false, connectionStateRecovery: { maxDisconnectionDuration: RECONNECT_GRACE_MS, skipMiddlewares: true }, pingInterval: 10000, pingTimeout: 8000, maxHttpBufferSize: 64 * 1024 })`. No CORS config (same origin).
+Auth middleware: `io.use((socket, next) => { const cookies = parse(socket.request.headers.cookie ?? ''); resolveIdentity(cookies).then(id => id ? (socket.data.identity = id, next()) : next(new Error('NO_IDENTITY'))) })`. Client always calls `GET /api/me` before connecting so the guest cookie exists.
+Every handler is wrapped: zod-validate payload → call RaceManager → `ack({ok:true,data})`; thrown `GameError(code, message)` → `ack({ok:false,error})`; unknown errors → log + `INTERNAL`.
+
+## 11. Race state machine
+```
+             public: created by matchmaking            private: created by room:create
+                         │                                        │
+                         ▼                                        ▼
+                    ┌─────────┐  fillEndsAt reached OR racers==max   ┌─────────┐
+                    │ WAITING │ ───────────────────────────────────► │COUNTDOWN│ (public: bots fill to 3)
+                    └─────────┘  private: host room:start (≥2)       └─────────┘
+                       ▲  │ last human leaves → DELETE (public)          │ now ≥ goAt
+                       │  ▼                                              ▼
+                       │ (deleted)                                  ┌─────────┐
+     private host      │                                            │ RACING  │──tick every 100 ms
+     room:rematch      │                                            └─────────┘
+                       │                                                 │ all humans FINISHED/DNF   
+                       │                                                 │ OR now ≥ endsAt
+                       │                                                 ▼
+                       │                                            ┌─────────┐
+                       └─────────────────────────────────────────── │FINISHED │── public: delete after 60 s
+                                                                    └─────────┘   private: idle-close after 30 min w/o humans
+```
+Transitions (implemented as methods on `Race`, each ending with `broadcastState()`):
+| From | To | Trigger | Actions |
+|---|---|---|---|
+| — | WAITING | create | `roundId = randomUUID()`, pick passage, public: `fillEndsAt = now + lobbyFillMs`, schedule `startCountdown` |
+| WAITING | COUNTDOWN | public fill timer / racers == 5 / private `room:start` | public: add bots to reach 3; `goAt = now + countdownMs`; `endsAt = goAt + timeLimitMs(L)`; clear fill timer; schedule `go` |
+| COUNTDOWN | RACING | timer at goAt | racers `status = RACING`; create bots' schedules; start tick interval; schedule `end` at endsAt |
+| COUNTDOWN | WAITING | public: humans drop to 0 | (race deleted instead) |
+| RACING | FINISHED | all humans done / endsAt / no humans left | stop tick; still-RACING racers → DNF with `wpm(progressChars, now-goAt)`; persist results (§11.1); schedule cleanup |
+| FINISHED | WAITING | private `room:rematch` | new `roundId`, new passage (avoid last 5 of this room), remove disconnected humans, promote queued spectators while slots < 10, reset all racers to WAITING with zero progress, compact slots |
+
+Racer sub-states: `WAITING → RACING → FINISHED | DNF`. DNF via leave, grace expiry, or race end.
+
+### 11.1 Persistence
+`persist.saveRaceResults(race)` runs once per round at FINISHED, in one `prisma.$transaction`: create `Race` (id = roundId, mode, roomCode, passageId, racerCount = racers at GO, startedAt = goAt, endedAt = now) + one `RaceResult` per racer (bots included with `isBot=true`, `userId`/`guestId` from identity). Errors are logged; the in-memory race continues normally (results just aren't stored).
+
+## 12. Matchmaking, private rooms and bots
+
+### 12.1 Public matchmaking (`RaceManager.joinPublic(identity, socket)`)
+1. `identityKey` = `u:<id>` or `g:<id>`. If the identity is a racer in any race: if that race is public and in WAITING/COUNTDOWN → reattach this socket (send `race:error REPLACED` to the old socket, make it leave the channel), return snapshot. Otherwise leave that race first (§10 `race:leave` semantics).
+2. Candidates = public races where `status === WAITING`, or `status === COUNTDOWN && goAt - now > LATE_JOIN_CUTOFF_MS`, and (`racers < 5` or (status COUNTDOWN and it contains a bot)).
+3. Pick the candidate with the most humans; tie → oldest `createdAt`. If none, create a new public race.
+4. If full with a bot present (COUNTDOWN), remove the bot with the highest slot first, then add the human.
+5. Add human racer (slot = lowest free slot). If WAITING and racers === 5 → `startCountdown()` now.
+
+### 12.2 Private rooms
+- `generateRoomCode()`: 6 chars from `ROOM_CODE_ALPHABET` using `crypto.randomInt`; retry until unused among live rooms.
+- Host = racer whose identityKey === `creatorKey` if present & connected, else earliest-joined connected human. Recomputed on every join/leave/disconnect/reconnect.
+- No fill timer and no auto bots. `room:addBot` adds one bot.
+- Idle close: when no human socket is connected to the room, schedule deletion after `PRIVATE_IDLE_CLOSE_MS`; cancel if someone connects. On delete emit `race:error ROOM_CLOSED` to any sockets left.
+
+### 12.3 Bot creation
+- Name: first unused from `BOT_NAMES` in this race (in order), sushi: random from `SUSHI_KINDS`, racerId `b:<counter>`.
+- Target WPM: `base` = mean of the humans' ratings in the race at the moment the bot is created, where rating = user's `avgWpmLast10` (query; cached per user for 5 min) or `40` for guests/new users. Bot WPM = `clamp(round(base * rng.uniform(0.75, 1.15)), 20, 130)`.
+
+### 12.4 Bot simulation (`Bot.ts`)
+```ts
+class Bot { constructor(text: string, targetWpm: number, rng: Rng);
+  /** returns progressChars at msSinceGo */ progressAt(msSinceGo: number): number; finishMs: number; }
+```
+- Precompute at construction: per segment `i`, typing time = `segment.length / charsPerMs * rng.uniform(0.85, 1.15)` where `charsPerMs = targetWpm * 5 / 60000`; plus with probability 0.08 a "hesitation" pause `rng.uniform(300, 900)` ms added before the segment. Cumulative times → `segmentStartMs[]`, `finishMs`.
+- `progressAt(t)`: find the current segment by binary search; return `boundary + floor(fractionOfSegment * segment.length)` (characters within the segment appear linearly); `L` at/after `finishMs`.
+- Each tick the race sets bot `progressChars = bot.progressAt(now - goAt)`, `wpm = wpm(progressChars, now - goAt)`; when `progressChars === L` the bot finishes: place assigned like humans, `durationMs = finishMs`, `wpm = wpm(L, finishMs)`, `accuracy = null`, status FINISHED.
+- RNG: `mulberry32(seed)` from `rng.ts`; seed = `crypto.randomInt(2**31)` in production; tests pass fixed seeds.
+
+## 13. Disconnects, reconnects, clock sync
+
+### 13.1 Server
+- `disconnect` handler: find the racer whose `socketId === socket.id`. Set `connected=false`, `disconnectedAt=now`, broadcast state.
+  - WAITING/COUNTDOWN: if not reconnected within `LOBBY_DISCONNECT_GRACE_MS` (5 s) → remove racer (public: delete race if no humans).
+  - RACING: if not reconnected within `RECONNECT_GRACE_MS` (30 s, checked in each tick) → DNF.
+  - FINISHED: nothing.
+  - Spectators are simply removed.
+- `race:resync`: race by `channelId` (current round must equal `raceId` or the room moved on — then return the current snapshot anyway); identity must be a racer or `NOT_IN_RACE` (client then rejoins: `/race` → `queue:join`, `/r/:code` → `room:join`). Reattach `socketId`, `connected=true`, socket joins channel, broadcast state, ack snapshot (with `youCommitted = racer.committed`).
+- With connection state recovery, a recovered socket keeps its id and rooms; the server still processes `race:resync` from the client (idempotent).
+
+### 13.2 Client
+- `sessionStorage["sr.currentRace"] = JSON.stringify({ raceId, channelId, mode, roomCode })` set on every snapshot while a racer, removed on leave/finished-and-left.
+- `lib/raceStorage.ts`: `sessionStorage["sr.engine.<raceId>"] = JSON.stringify({ committed, totalKeystrokes, correctKeystrokes })`, written on every commit and on `pagehide`; cleared when the race is finished or left.
+- On socket `connect` (not the first) or on page load with `sr.currentRace` present: `race:resync`. On success:
+  - Same tab, no reload (engine still in memory for this `raceId`): keep it as is.
+  - After a reload: if a stored snapshot exists with `committed ≥ youCommitted`, `restoreEngine(text, stored)`; otherwise `createEngine(text, youCommitted)` (counters start at 0, so accuracy covers only the resumed part).
+  - `perfGo` recomputed as `performance.now() - (serverNow() - goAt)`.
+- While disconnected: input stays usable (typing continues locally; progress sends resume after reconnect). Show `ConnectionBanner`.
+
+### 13.3 Clock sync (`lib/clock.ts`)
+On each connect send `time:sync` 3 times sequentially; for each: `rtt = t1 - t0`, `offset = serverNow + rtt/2 - t1` (where t0/t1 are `Date.now()` before/after). Keep the offset from the sample with the smallest rtt. `serverNow() = Date.now() + offset`; `toLocal(serverMs) = serverMs - offset`. Countdown display uses `goAt - serverNow()`. The engine unlocks when `serverNow() >= goAt` (checked by a `setTimeout` to `toLocal(goAt)` plus a rAF loop for display); `perfGo = performance.now()` at unlock.
+
+## 14. Auth and identity
+
+### 14.1 Identity resolution (`auth/identity.ts`)
+1. If cookie `sr_session` present: `tokenHash = sha256hex(token)`; find session with `expiresAt > now` including user → `Identity{kind:'user', id:user.id, displayName:user.username, sushi:user.sushi}`; update `lastSeenAt` at most once per hour; if `expiresAt - now < 15 days`, extend to now + 30 days (sliding).
+2. Else if cookie `sr_guest` present and Guest exists and `claimedByUserId` is null → guest identity.
+3. Else (HTTP only) create Guest `{ id: randomUUID(), displayName: generateGuestName() }` and set cookie. Socket handshakes never create guests (return null → `NO_IDENTITY`).
+`generateGuestName()` = `"Guest " + GUEST_WORDS[randomInt] + " " + randomInt(100, 1000)` e.g. "Guest Wasabi 482".
+
+### 14.2 Passwords (`auth/password.ts`)
+Node `crypto.scrypt` (no native deps): `N=16384, r=8, p=1, keylen=64, salt=16 random bytes`. Stored format: `scrypt$16384$8$1$<saltBase64>$<hashBase64>`. Verify with `crypto.timingSafeEqual`. Max password bytes 72 enforced by validation.
+
+### 14.3 Sessions and cookies
+- Token: `randomBytes(32).toString('base64url')`; DB stores only `sha256hex(token)`.
+- Cookie options: `{ httpOnly: true, sameSite: 'lax', secure: config.COOKIE_SECURE, path: '/', maxAge: SESSION_TTL_MS }`; guest cookie same with `GUEST_TTL_MS`.
+- Logout deletes the session row and clears the cookie.
+- CSRF: SameSite=Lax + JSON-only POST/PATCH (415 otherwise) is sufficient for this threat model (LAN).
+- Admin reset: `npm run admin:reset-password -w @sushi/server -- <username> <newPassword>` → validates, updates hash, deletes all that user's sessions, prints "Password reset for <username>".
+
+## 15. Frontend architecture
+
+### 15.1 Routes (`router.tsx`)
+| Path | Component | Notes |
+|---|---|---|
+| `/` | HomePage | |
+| `/practice` | PracticePage | |
+| `/race` | RacePage | public matchmaking or spectate |
+| `/r/:code` | RoomPage | private room |
+| `/login`, `/signup` | LoginPage, SignupPage | redirect to `/` if already user |
+| `/u/:username` | ProfilePage | |
+| `/leaderboard` | LeaderboardPage | |
+| `*` | NotFoundPage | |
+All wrapped in `AppShell` (SkipLink, Header, `<main id="content">`, Footer, ToastProvider, ConnectionBanner on race routes). Providers order: `PrefsProvider > IdentityProvider > ToastProvider > RouterProvider`.
+
+### 15.2 State
+- No global store library. Contexts: Identity (from `/api/me`), Prefs (theme, reduceMotion). Server data on non-race pages via a tiny `useApi<T>(path)` hook (`{data, error, loading, reload}`).
+- Socket: `lib/socket.ts` creates one `io({ autoConnect: false, transports: ['websocket', 'polling'] })`; `IdentityProvider` connects it after `/api/me` succeeds and reconnects it (disconnect+connect) after login/logout/signup so the handshake carries the new cookie.
+
+### 15.3 `useRaceSession` (race & room pages)
+```ts
+type SessionPhase = 'connecting' | 'joined' | 'error' | 'closed';
+interface RaceSessionState { phase: SessionPhase; snapshot: RaceSnapshot | null; error: { code: ErrorCode; message: string } | null; myResult: FinishResultDTO | null }
+function useRaceSession(opts: { kind: 'public' } | { kind: 'spectate' } | { kind: 'room'; code: string; spectator: boolean }): {
+  state: RaceSessionState; engine: EngineState | null; dispatchKey(a: EngineAction): void;
+  leave(): Promise<void>; start(): Promise<void>; rematch(): Promise<void>; addBot(): Promise<void>; removeBot(id: string): Promise<void>;
+}
+```
+- Mount: emit join event; on ack store snapshot. Subscribe `race:state` (replace snapshot; if `raceId` changed → reset engine/stored snapshot/myResult), `race:tick` (merge per racer fields), `race:error`.
+- When status becomes RACING (local `serverNow() >= goAt`) and `you` is set: create engine (`createEngine(text, youCommitted)` or from the stored snapshot, §13.2), unlock input.
+- Progress sender: `setInterval(PROGRESS_SEND_MS)` emits `race:progress` if `committed` or `progressChars` changed.
+- On engine `finished`: emit `race:finish { raceId, totalKeystrokes, correctKeystrokes }` once; store `myResult`; trigger celebration.
+- Unmount: `race:leave` (unless navigating to the same room after rematch).
+- Own lane position uses the local engine progress (instant), others use ticks.
+
+### 15.4 Practice (`usePracticeSession`)
+Entirely client-side for gameplay: `GET /api/passages/random?exclude=<last 5 ids from localStorage sr.recentPassages>` → 3 s countdown (local) → engine → on finish `POST /api/practice/results { passageId, durationMs, totalKeystrokes, correctKeystrokes }` (`durationMs = performance.now()` at the finishing keystroke − `perfGo`) → show result & save status. `Esc` → new passage; "Retry this text" → reuse the passage already in memory (no request).
+
+## 16. Testing strategy
+
+### 16.1 Unit (Vitest)
+- `packages/shared`: engine (every rule in §6 with table tests, incl. error cap, last-word finish, backspace no-op at empty, restoreEngine), stats (formulas, sorting).
+- `apps/server`: `Race`, `RaceManager`, `Bot`, `password` using `vi.useFakeTimers()` (fake `Date` too) and a fake `RaceEmitter` that records emitted events.
+- `apps/web`: `PassageText` class assignment, `useTypingEngine` with `@testing-library/user-event`, `format.ts`.
+
+### 16.2 Server integration
+- `test/setup.ts`: `process.env.DATABASE_URL = 'file:./test.db'`, `NODE_ENV=test`; global setup runs `npx prisma db push --force-reset --skip-generate` once (vitest `globalSetup: test/globalSetup.ts` using `execSync`), then seeds passages.
+- REST with `supertest(createApp())` – note cookies via `agent`.
+- Sockets: start `http` server on port 0 with `createIo`, connect `socket.io-client` with `extraHeaders: { cookie }` obtained from `GET /api/me`.
+- Vitest config: `pool: 'forks'`, `poolOptions: { forks: { singleFork: true } }` (single SQLite file).
+
+### 16.3 Commands
+`npm test` (all unit/integration), `npm run lint`, `npm run typecheck`, `npm run build`, `npm run e2e`.
+
+### 16.4 E2E (Playwright, `e2e/race.spec.ts`)
+`playwright.config.ts`: `testDir: 'e2e'`, `use.baseURL: 'http://localhost:3100'`, one project `chromium`, `webServer: { command: 'npm run build && npm run db:deploy && npm start', port: 3100, reuseExistingServer: false, timeout: 180000, env: { PORT: '3100', NODE_ENV: 'production', DATABASE_URL: 'file:./e2e.db', SR_COUNTDOWN_MS: '1500', SR_FIXED_PASSAGE_ID: 'test-short' } }`.
+Test "two friends race in a private room": context A opens `/`, clicks "Race friends", reads the code; context B opens `/r/<code>`; A sees 2 racers and clicks "Start race"; both wait for the input to become editable; each types `Fresh salmon rides the belt to the counter.` char by char with `page.keyboard.type(ch)` and random 40–90 ms waits (A slightly faster); assert both see the results table with 2 rows, A in place 1, and WPM numbers > 0. Browsers must be installed once with `npx playwright install chromium` (needs internet once).
+
+## 17. Deployment (on-prem, offline)
+Runtime needs **no internet**. Installation needs packages once (or a pre-built copy).
+
+### 17.1 Bare Node (Windows, macOS, Linux)
+Prerequisite: Node.js 22 LTS.
+```
+npm ci                       # online, or use a prepared copy (17.3)
+copy apps/server/.env.example → apps/server/.env, set NODE_ENV=production
+npm run build
+npm run db:deploy            # creates/migrates apps/server/prisma/sushi.db and seeds passages
+npm start                    # serves http://<this-machine-ip>:3000
+```
+Players on the LAN open `http://<host-ip>:3000`. Allow inbound TCP 3000 in the host firewall (Windows: `New-NetFirewallRule -DisplayName "Sushi Racer" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow`).
+Auto-start: Windows Task Scheduler "At startup" running `npm start` in the repo folder; Linux systemd unit (example in README written in T32).
+
+### 17.2 Docker (offline-friendly)
+`Dockerfile` multi-stage on `node:22-bookworm-slim`: build stage copies the repo, runs `npm ci && npm run build`; runtime stage copies the whole built `/app` directory (including `node_modules`, which contains `tsx` and the Prisma CLI needed by `db:deploy`). Entrypoint script `docker-entrypoint.sh`: `#!/bin/sh` / `set -e` / `npm run db:deploy` / `exec npm start`. `EXPOSE 3000`. `docker-compose.yml`: service `sushi-racer`, `ports: ["3000:3000"]`, volume `sushi-data:/app/apps/server/prisma/data`, env `DATABASE_URL=file:./data/sushi.db`, `NODE_ENV=production`. Offline transfer: `docker save sushi-racer:latest -o sushi-racer.tar` → copy → `docker load -i sushi-racer.tar`. Prisma `binaryTargets = ["native", "debian-openssl-3.0.x"]` must be added to the generator in T32 so the image has the right engine.
+
+### 17.3 Fully offline machine without Docker
+On an online machine with the **same OS and CPU architecture**: `npm ci && npm run build`, then copy the whole folder (including `node_modules`) to the offline machine and run `npm run db:deploy && npm start`. (Prisma's query engine is platform-specific; that is why OS/arch must match.)
+
+### 17.4 Backups
+`npm run db:backup -w @sushi/server` → `VACUUM INTO 'apps/server/backups/sushi-YYYYMMDD-HHmmss.db'` (safe while running).
+
+### 17.5 Capacity
+Single Node process; targets ≤ 300 concurrent racers (≈ 60 races × 10 Hz ticks). Scaling beyond needs Redis adapter + shared race state (future).
+
+## 18. Decisions
+| # | Decision | Rationale |
+|---|---|---|
+| A1 | SQLite in all environments (not Postgres in prod) | Owner wants on-prem/offline with zero extra services; SQLite + WAL easily handles this load. Switching later = change `provider` + migrate. |
+| A2 | Single process serves web + API + sockets on one origin | No CORS, simple cookies, one command to run on a LAN box |
+| A3 | No Vercel/Render | Owner requires offline on-prem; §17 replaces the cloud deploy plan |
+| A4 | Username/password with scrypt from Node core, no email/OAuth | Offline; no native modules (bcrypt) to compile |
+| A5 | Shared package consumed as TS source (no build step) | Vite/tsx/tsup/vitest all compile TS; fewer moving parts |
+| A6 | In-memory race state, server-authoritative ticks at 10 Hz | Single instance (owner choice); smooth enough with CSS transitions |
+| A7 | No anti-cheat; server trusts client progress and keystroke counts, race duration is server-measured | Owner decision (2026-11-28); on a trusted LAN this removes a whole subsystem |
+| A8 | Places by server acceptance order | PRD P3 |
+| A9 | Prisma 6 pinned | Stable conventions for the implementing model |
+| A10 | Leaderboard aggregation in JS with 30 s cache | Avoids SQLite datetime/raw SQL pitfalls; fine at on-prem scale |
