@@ -1,5 +1,7 @@
 # Sushi Racer
 
+![A public race in progress: three sushi racers on conveyor belts above the passage being typed](docs/images/race.png)
+
 ## What it is
 
 A real-time typing race you host yourself. Racers are sushi pieces on conveyor belts; typing a
@@ -11,6 +13,30 @@ public-domain passage correctly moves yours toward the chef's counter.
   external services, fonts or telemetry
 
 There is deliberately no anti-cheat: it is meant for people who trust each other.
+
+## Screenshots
+
+The names and scores below are demo data.
+
+### Home
+
+![Home page with buttons to race now, race friends or practice, a room code box and your stats](docs/images/home.png)
+
+### Race results
+
+![Results page showing your place, WPM, accuracy and time next to the table of all racers](docs/images/results.png)
+
+### Typing report
+
+After each race, see which words and keys slowed you down and how your speed changed.
+
+![Typing report: passage coloured from red (slow) to green (fast), speed over time graph and keyboard with error rate per key](docs/images/typing-report.png)
+
+### Leaderboard and profile
+
+![Leaderboard ranking racers by best race, with accuracy and number of races](docs/images/leaderboard.png)
+
+![Profile page with average and best WPM, accuracy and a WPM history chart](docs/images/profile.png)
 
 ## Requirements
 
