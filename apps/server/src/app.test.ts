@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import type { Express } from 'express';
 import { createApp } from './app';
+import { makeDeps } from '../test/helpers';
 
 describe('app', () => {
-  const app = createApp();
+  let app: Express;
+  beforeAll(async () => {
+    app = createApp(await makeDeps());
+  });
 
   it('GET /api/health returns ok', async () => {
     const res = await request(app).get('/api/health');

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { usePrefs } from '../../context/PrefsContext';
-import { Button } from '../ui/Button';
 import { Logo } from '../sushi/LogoIcon';
+import { AccountMenu } from './AccountMenu';
 
 const NAV = [
   { to: '/race', label: 'Race' },
@@ -85,16 +85,7 @@ export function Header({ logo, account }: HeaderProps) {
         </nav>
         <div className="ml-auto flex items-center gap-2 md:ml-0">
           <ThemeToggle />
-          {account ?? (
-            <>
-              <Button variant="ghost" disabled>
-                Log in
-              </Button>
-              <Button variant="secondary" disabled>
-                Sign up
-              </Button>
-            </>
-          )}
+          {account ?? <AccountMenu />}
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-surface-2 md:hidden"

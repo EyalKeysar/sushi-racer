@@ -10,7 +10,7 @@ async function main() {
   const passages = new PassageService(prisma, config.SR_FIXED_PASSAGE_ID);
   await passages.loadAll();
 
-  const app = createApp();
+  const app = createApp({ config, prisma, passages });
   const server = http.createServer(app);
 
   server.listen(config.PORT, config.HOST, () => {

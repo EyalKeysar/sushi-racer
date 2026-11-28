@@ -106,7 +106,7 @@ Tests: seeding twice gives the same count (33 active + 1 inactive = 34); `random
 **Verify:** Standard checks; `npm run db:deploy` creates `apps/server/prisma/sushi.db` and logs `Seeded 34 passages`; build check.
 **Depends on:** T09
 
-## [ ] T11 – Guest identity end to end
+## [x] T11 – Guest identity end to end
 **Goal:** Every visitor gets a guest identity, and the web app knows who you are.
 **Files:** `apps/server/src/auth/{guests,identity}.ts`, `src/http/identityMiddleware.ts`, `src/http/routes/me.ts`, test `src/http/routes/me.test.ts`; web `src/lib/api.ts`, `src/context/IdentityContext.tsx`, Header update (guest chip + menu item "Choose sushi" opening a Dialog with `SushiPicker` → `PATCH /api/me`), `main.tsx` providers in the order of ARCH §15.1.
 **Requirements:** ARCH §14.1 steps 2–3 (the session lookup of step 1 arrives in T26; for now add a function `resolveSessionUser` that returns `null`), A2, A3, cookies per §14.3. `api.ts`: `apiGet<T>(path)`, `apiPost<T>(path, body)`, `apiPatch<T>(path, body)`, always `credentials: 'same-origin'` and JSON headers; non-2xx throws `ApiError {status, code, message, fields}` parsed from the error shape.
