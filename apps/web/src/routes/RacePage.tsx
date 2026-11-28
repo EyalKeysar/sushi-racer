@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { sortRacersForResults } from '@sushi/shared';
+import type { FinishResultDTO, RaceSnapshot } from '@sushi/shared';
+import { ResultsSummary } from '../components/race/ResultsSummary';
+import { ResultsTable } from '../components/race/ResultsTable';
+import { burstConfetti, hop } from '../components/race/confetti';
 import { useRaceSession } from '../hooks/useRaceSession';
 import { useCountdown } from '../hooks/useCountdown';
 import { useElapsed } from '../hooks/useElapsed';
@@ -69,6 +72,27 @@ function PublicRace({ onRaceAgain }: { onRaceAgain: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [canType, focused]);
 
+  // DESIGN §6.7 – hop + confetti for a top-3 finish
+  const trackRef = useRef<HTMLDivElement>(null);
+  const myPlace = state.myResult?.place ?? null;
+  const you = snap?.you;
+  useEffect(() => {
+    if (myPlace === null || !you) return;
+    const t = setTimeout(() => {
+      const wrap = trackRef.current;
+      const sushi = wrap?.querySelector<HTMLElement>(`[data-testid="sushi-${you}"]`);
+      if (!wrap || !sushi) return;
+      const inner = sushi.firstElementChild as HTMLElement | null;
+      if (inner) hop(inner);
+      if (myPlace <= 3) {
+        const a = sushi.getBoundingClientRect();
+        const b = wrap.getBoundingClientRect();
+        burstConfetti(wrap, a.left - b.left + a.width / 2, a.top - b.top + a.height / 2);
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [myPlace, you]);
+
   async function doLeave() {
     setConfirmLeave(false);
     await leave();
@@ -133,19 +157,23 @@ function PublicRace({ onRaceAgain }: { onRaceAgain: () => void }) {
         ) : null}
       </div>
 
-      <Track
-        racers={snap.racers}
-        you={snap.you}
-        status={status}
-        passageLength={snap.passage.text.length}
-        maxRacers={snap.maxRacers}
-        showEmptySlots={status === 'WAITING'}
-        ownProgressChars={me ? engine.progressChars : undefined}
-        overlay={status === 'COUNTDOWN' ? <CountdownOverlay msLeft={goLeft} /> : null}
-      />
+      <div ref={trackRef} className="relative">
+        <Track
+          racers={snap.racers}
+          you={snap.you}
+          status={status}
+          passageLength={snap.passage.text.length}
+          maxRacers={snap.maxRacers}
+          showEmptySlots={status === 'WAITING'}
+          ownProgressChars={me ? engine.progressChars : undefined}
+          overlay={status === 'COUNTDOWN' ? <CountdownOverlay msLeft={goLeft} /> : null}
+        />
+      </div>
       <RaceStatusDetails racers={snap.racers} passageLength={snap.passage.text.length} />
 
-      {status === 'FINISHED' && <MinimalResults snapshot={snap} onRaceAgain={onRaceAgain} />}
+      {(status === 'FINISHED' || state.myResult) && (
+        <RaceResults snapshot={snap} myResult={state.myResult} onRaceAgain={onRaceAgain} />
+      )}
 
       {status === 'WAITING' ? (
         <p className="text-sm text-muted">Tip: {tip}</p>
@@ -200,28 +228,51 @@ function PublicRace({ onRaceAgain }: { onRaceAgain: () => void }) {
   );
 }
 
-/** Placeholder results (full design in T21). */
-function MinimalResults({
+/** DESIGN §4.5 – summary card + results table (shown once you finished or the race ended). */
+function RaceResults({
   snapshot,
+  myResult,
   onRaceAgain,
 }: {
-  snapshot: NonNullable<ReturnType<typeof useRaceSession>['state']['snapshot']>;
+  snapshot: RaceSnapshot;
+  myResult: FinishResultDTO | null;
   onRaceAgain: () => void;
 }) {
+  const me = snapshot.racers.find((r) => r.racerId === snapshot.you);
+  const dnf = me?.status === 'DNF';
+  const place = myResult?.place ?? me?.place ?? null;
   return (
-    <Card className="flex flex-col gap-4">
-      <ol className="flex flex-col gap-1">
-        {sortRacersForResults(snapshot.racers).map((r) => (
-          <li key={r.racerId} className="flex gap-3 tabular-nums">
-            <span className="w-8">{r.place ?? '—'}</span>
-            <span className="flex-1">{r.displayName}</span>
-            <span>{r.status === 'DNF' ? 'DNF' : `${Math.round(r.wpm)} WPM`}</span>
-          </li>
-        ))}
-      </ol>
-      <div>
-        <Button onClick={onRaceAgain}>Race again</Button>
+    <div className="grid gap-6 lg:grid-cols-12">
+      <div className="lg:col-span-5">
+        <ResultsSummary
+          place={dnf ? null : place}
+          dnf={dnf}
+          wpm={myResult?.wpm ?? me?.wpm ?? 0}
+          accuracy={myResult?.accuracy ?? me?.accuracy ?? null}
+          durationMs={myResult?.durationMs ?? me?.durationMs ?? null}
+          passageLength={snapshot.passage.text.length}
+          actions={
+            <>
+              <Button onClick={onRaceAgain}>Race again</Button>
+              <Link to="/" className={buttonClasses('secondary')}>
+                Home
+              </Link>
+            </>
+          }
+        />
       </div>
-    </Card>
+      <div className="lg:col-span-7">
+        <ResultsTable
+          racers={snapshot.racers}
+          you={snapshot.you}
+          passageLength={snapshot.passage.text.length}
+        />
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {place && !dnf && myResult
+          ? `You finished ${ordinal(place)} with ${Math.round(myResult.wpm)} words per minute`
+          : ''}
+      </p>
+    </div>
   );
 }

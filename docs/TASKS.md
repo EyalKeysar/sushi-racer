@@ -186,7 +186,7 @@ Tests: on a `race:state` with status RACING and `you` set, the input becomes edi
 **Verify:** Standard checks; build check. Manual: two browser windows (one normal, one private) at `/race` join the same race and see each other's sushi move.
 **Depends on:** T13, T15, T19
 
-## [ ] T21 – Results screens and finish celebration
+## [x] T21 – Results screens and finish celebration
 **Goal:** The final results UI for races and practice.
 **Files:** `apps/web/src/components/race/{ResultsSummary,ResultsTable}.tsx`, `components/race/confetti.ts`, `RacePage.tsx`, `PracticePage.tsx`, test `ResultsTable.test.tsx`.
 **Requirements:** DESIGN §4.5 (layout, taglines from §1.3, DNF rows, "typing…" rows, focus on the primary button, Enter), §6.5 badge, §6.7 celebration (hops + confetti via the Web Animations API; none with reduced motion); PRD §5.4 order via `sortRacersForResults`; PRD §5.5 points. Polite live region: "You finished 2nd with 61 words per minute".
