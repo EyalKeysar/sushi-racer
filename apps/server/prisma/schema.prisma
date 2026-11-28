@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String       @id @default(cuid())
+  username      String       @unique
+  usernameLower String       @unique
+  passwordHash  String
+  sushi         String       @default("salmon-nigiri")
+  createdAt     DateTime     @default(now())
+  sessions      Session[]
+  results       RaceResult[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Guest {
+  id              String       @id
+  displayName     String
+  sushi           String       @default("salmon-nigiri")
+  createdAt       DateTime     @default(now())
+  claimedByUserId String?
+  results         RaceResult[]
+}
+
+model Passage {
+  id        String   @id
+  title     String
+  author    String
+  year      Int
+  text      String
+  charCount Int
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  races     Race[]
+}
+
+model Race {
+  id         String       @id
+  mode       String
+  roomCode   String?
+  passageId  String
+  passage    Passage      @relation(fields: [passageId], references: [id])
+  racerCount Int
+  startedAt  DateTime
+  endedAt    DateTime
+  results    RaceResult[]
+
+  @@index([startedAt])
+}
+
+model RaceResult {
+  id            String   @id @default(cuid())
+  raceId        String
+  race          Race     @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestId       String?
+  guest         Guest?   @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  isBot         Boolean  @default(false)
+  displayName   String
+  sushi         String
+  mode          String
+  slot          Int
+  place         Int?
+  finished      Boolean
+  wpm           Float
+  accuracy      Float?
+  durationMs    Int?
+  progressChars Int
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([guestId])
+  @@index([mode, createdAt])
+}

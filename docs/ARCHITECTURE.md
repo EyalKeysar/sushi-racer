@@ -833,7 +833,7 @@ Entirely client-side for gameplay: `GET /api/passages/random?exclude=<last 5 ids
 - `apps/web`: `PassageText` class assignment, `useTypingEngine` with `@testing-library/user-event`, `format.ts`.
 
 ### 16.2 Server integration
-- `test/setup.ts`: `process.env.DATABASE_URL = 'file:./test.db'`, `NODE_ENV=test`; global setup runs `npx prisma db push --force-reset --skip-generate` once (vitest `globalSetup: test/globalSetup.ts` using `execSync`), then seeds passages.
+- `vitest.config.ts` picks a brand-new SQLite file per run in the OS temp dir (`sushi-racer-test-<pid>-<time>.db`) and sets `DATABASE_URL` to it via `test.env`; `test/globalSetup.ts` runs the non-destructive `npx prisma migrate deploy` on it and deletes only that file on teardown. Never use `prisma db push --force-reset` or `migrate reset` (destructive; Prisma blocks AI agents from running them). Tests seed passages themselves (`seedPassages(prisma)`).
 - REST with `supertest(createApp())` – note cookies via `agent`.
 - Sockets: start `http` server on port 0 with `createIo`, connect `socket.io-client` with `extraHeaders: { cookie }` obtained from `GET /api/me`.
 - Vitest config: `pool: 'forks'`, `poolOptions: { forks: { singleFork: true } }` (single SQLite file).

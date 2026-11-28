@@ -98,7 +98,7 @@ Tests (supertest): `GET /api/health` â†’ 200 `{ok:true}`; `GET /api/nope` �
 **Verify:** Standard checks; `npm run build` (root: builds web and server); `npm run dev` â†’ `http://localhost:5173/api/health` returns JSON through the proxy; with `NODE_ENV=production` in `apps/server/.env`, `npm start` serves the built SPA at `http://localhost:3000/`, and the deep link `/leaderboard` returns the SPA (set `.env` back to `development` afterwards).
 **Depends on:** T05
 
-## [ ] T10 â€“ Database: Prisma schema, migration and passage seed
+## [x] T10 â€“ Database: Prisma schema, migration and passage seed
 **Goal:** SQLite DB with the full schema and seeded passages.
 **Files:** `apps/server/prisma/schema.prisma`, `prisma/migrations/*` (generated), `prisma/passages.json` (exact copy of `docs/passages.json`), `src/db.ts`, `src/scripts/seed.ts`, `src/passages/passageService.ts`, `src/passages/passageService.test.ts`, `test/globalSetup.ts`, `test/setup.ts`, updates to `vitest.config.ts` and the `package.json` scripts (`db:migrate`, `db:deploy`, `db:seed`, `postinstall`, `build`), `src/index.ts` (load passages at boot).
 **Requirements:** ARCH Â§7 schema verbatim, the seed rules and the WAL pragma; ARCH Â§16.2 test DB setup (`test.db`, `prisma db push --force-reset --skip-generate`, then seed). Create the first migration with `npx prisma migrate dev --name init` (run inside `apps/server`). `passageService`: `loadAll()` caches active passages plus the `SR_FIXED_PASSAGE_ID` passage even if inactive; `random(excludeIds: string[])`; `getById(id)`; `toDTO(p)`.

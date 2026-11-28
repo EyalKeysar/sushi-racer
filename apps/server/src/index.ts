@@ -2,8 +2,14 @@ import http from 'node:http';
 import { config } from './config';
 import { createApp } from './app';
 import { log } from './logger';
+import { enableWal, prisma } from './db';
+import { PassageService } from './passages/passageService';
 
 async function main() {
+  await enableWal();
+  const passages = new PassageService(prisma, config.SR_FIXED_PASSAGE_ID);
+  await passages.loadAll();
+
   const app = createApp();
   const server = http.createServer(app);
 
@@ -13,7 +19,9 @@ async function main() {
 
   const shutdown = (signal: string) => {
     log.info('Shutting down', { signal });
-    server.close(() => process.exit(0));
+    server.close(() => {
+      void prisma.$disconnect().finally(() => process.exit(0));
+    });
     setTimeout(() => process.exit(0), 3000).unref();
   };
   process.on('SIGINT', () => shutdown('SIGINT'));

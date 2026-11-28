@@ -1,2 +1,2 @@
-process.env.NODE_ENV = 'test';
-process.env.LOG_LEVEL = process.env.LOG_LEVEL ?? 'error';
+// DATABASE_URL, NODE_ENV and LOG_LEVEL are set per run in vitest.config.ts (test.env).
+export {};
