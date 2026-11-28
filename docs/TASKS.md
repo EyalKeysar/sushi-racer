@@ -154,7 +154,7 @@ Tests: connecting without a cookie fails with `NO_IDENTITY`; with a guest cookie
 **Verify:** Standard checks; build check. Manual: with `LOG_LEVEL=debug`, the server logs the socket connection in dev.
 **Depends on:** T11
 
-## [ ] T17 – Bot simulation
+## [x] T17 – Bot simulation
 **Goal:** Deterministic, realistic bot progress.
 **Files:** `apps/server/src/race/Bot.ts`, `Bot.test.ts`.
 **Requirements:** ARCH §12.3 (the WPM formula as a pure function `botTargetWpm(base, rng)`) and §12.4.
