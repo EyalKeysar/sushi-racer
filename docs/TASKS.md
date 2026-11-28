@@ -233,7 +233,7 @@ Tests: the host sees Start and Add bot, a non-host doesn't; Start is disabled wi
 **Verify:** Standard checks; build check. Manual: open a room in one window, join from another through the copied link, race, then rematch.
 **Depends on:** T22, T24
 
-## [ ] T26 – Accounts (server)
+## [x] T26 – Accounts (server)
 **Goal:** Signup, login, logout, sessions, guest claim and admin password reset.
 **Files:** `apps/server/src/auth/{password,sessions,claimGuest,identity}.ts`, `src/http/routes/auth.ts`, `src/http/rateLimit.ts`, `src/scripts/resetPassword.ts`, the `package.json` script `admin:reset-password`, tests `password.test.ts`, `auth.test.ts`.
 **Requirements:** ARCH §14 (all of it); A4–A6, incl. the validation messages from PRD US-05 AC2 and the rate limits; replace the `resolveSessionUser` stub from T11.

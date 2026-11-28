@@ -3,7 +3,7 @@ import type { Identity } from '@sushi/shared';
 import type { Deps } from '../deps';
 import { createGuest } from '../auth/guests';
 import { guestIdentity, resolveIdentity } from '../auth/identity';
-import { setGuestCookie } from './cookies';
+import { setGuestCookie, setSessionCookie } from './cookies';
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -16,7 +16,9 @@ export function identityMiddleware(deps: Deps): RequestHandler {
   return async (req, res, next) => {
     try {
       const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
-      const existing = await resolveIdentity(deps.prisma, cookies);
+      const existing = await resolveIdentity(deps.prisma, cookies, (token) =>
+        setSessionCookie(res, deps.config, token),
+      );
       if (existing) {
         req.identity = existing;
       } else {

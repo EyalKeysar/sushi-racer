@@ -6,6 +6,7 @@ import {
   SESSION_COOKIE,
   type Identity,
 } from '@sushi/shared';
+import { getSessionUser } from './sessions';
 
 export type CookieMap = Record<string, string | undefined>;
 
@@ -32,23 +33,22 @@ export function identityKey(id: Identity): string {
   return `${id.kind === 'user' ? 'u' : 'g'}:${id.id}`;
 }
 
-/** ARCH §14.1 step 1 – session lookup (implemented in T26). */
-export async function resolveSessionUser(
-  _prisma: PrismaClient,
-  _token: string,
-): Promise<Identity | null> {
-  return null;
-}
-
-/** ARCH §14.1 steps 1–2. Never creates anything; returns null when no valid identity cookie. */
+/**
+ * ARCH §14.1 steps 1–2. Never creates anything; returns null when no valid identity cookie.
+ * `onSessionExtended` lets HTTP callers re-issue the cookie when the expiry slid forward.
+ */
 export async function resolveIdentity(
   prisma: PrismaClient,
   cookies: CookieMap,
+  onSessionExtended?: (token: string) => void,
 ): Promise<Identity | null> {
   const token = cookies[SESSION_COOKIE];
   if (token) {
-    const user = await resolveSessionUser(prisma, token);
-    if (user) return user;
+    const session = await getSessionUser(prisma, token);
+    if (session) {
+      if (session.extended) onSessionExtended?.(token);
+      return userIdentity(session.user);
+    }
   }
   const guestId = cookies[GUEST_COOKIE];
   if (guestId) {
