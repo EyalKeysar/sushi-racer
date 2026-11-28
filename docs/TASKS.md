@@ -90,7 +90,7 @@ Tests: typing "Fresh " with user-event marks 6 chars correct; typing a wrong cha
 **Verify:** Standard checks; build check. Manual: the demo on `/dev/sushi` types smoothly, the caret moves, and errors block progress.
 **Depends on:** T03, T04, T07
 
-## [ ] T09 â€“ Server scaffold
+## [x] T09 â€“ Server scaffold
 **Goal:** Express server with a health endpoint, error handling and static SPA serving; `npm run dev` runs web + server together.
 **Files:** `apps/server/package.json`, `tsconfig.json`, `tsup.config.ts`, `vitest.config.ts`, `.env.example`, `.env` (copy of the example; gitignored), `src/index.ts`, `src/config.ts`, `src/logger.ts`, `src/app.ts`, `src/http/errors.ts`, `src/http/requireJson.ts`, `src/http/routes/health.ts`, `src/app.test.ts`.
 **Requirements:** ARCH Â§3 server tree (only these files now); ARCH Â§3.1 scripts (except the Prisma ones, which come in T10); ARCH Â§4 config (zod, all vars incl. overrides); ARCH Â§8.1 error shape + `HttpError(status, code, message, fields?)`; ARCH Â§8.3 static/SPA + helmet config; A1 health (`version` read from package.json). `index.ts` listens on `HOST:PORT`, logs `Sushi Racer listening on http://<HOST>:<PORT>`, and shuts down gracefully on SIGINT/SIGTERM (close the http server, exit 0).

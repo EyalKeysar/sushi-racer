@@ -1,0 +1,48 @@
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import { COUNTDOWN_MS, LOBBY_FILL_MS } from '@sushi/shared';
+
+const bool = z
+  .enum(['true', 'false', '1', '0', ''])
+  .optional()
+  .transform((v) => v === 'true' || v === '1');
+
+const optionalInt = z
+  .string()
+  .optional()
+  .transform((v) => (v === undefined || v === '' ? undefined : Number.parseInt(v, 10)))
+  .pipe(z.number().int().nonnegative().optional());
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  HOST: z.string().default('0.0.0.0'),
+  PORT: z.coerce.number().int().positive().default(3000),
+  DATABASE_URL: z.string().default('file:./sushi.db'),
+  COOKIE_SECURE: bool,
+  TRUST_PROXY: bool,
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  WEB_DIST_DIR: z.string().optional(),
+  SR_COUNTDOWN_MS: optionalInt,
+  SR_LOBBY_FILL_MS: optionalInt,
+  SR_FIXED_PASSAGE_ID: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+});
+
+export type Config = ReturnType<typeof loadConfig>;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
+  const parsed = schema.parse(env);
+  return Object.freeze({
+    ...parsed,
+    WEB_DIST_DIR: parsed.WEB_DIST_DIR ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
+    timings: Object.freeze({
+      countdownMs: parsed.SR_COUNTDOWN_MS ?? COUNTDOWN_MS,
+      lobbyFillMs: parsed.SR_LOBBY_FILL_MS ?? LOBBY_FILL_MS,
+    }),
+  });
+}
+
+/** Process-wide config, read once at import time. Tests may call loadConfig() directly. */
+export const config = loadConfig();
