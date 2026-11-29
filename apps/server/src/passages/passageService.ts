@@ -22,6 +22,11 @@ export class PassageService {
     if (this.active.length === 0) throw new Error('No active passages. Run npm run db:deploy.');
   }
 
+  /** the texts of the active passages, in id order */
+  activeTexts(): string[] {
+    return this.active.map((p) => p.text);
+  }
+
   get fixedPassageId(): string | undefined {
     return this.fixedId;
   }

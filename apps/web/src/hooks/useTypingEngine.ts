@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  appendText,
   correctPrefixLength,
   createEngine,
   currentSegment,
@@ -33,6 +34,8 @@ export interface TypingEngine {
   /** per-char timing + per-key attempts for the typing report (complete once finished) */
   recording: TypingRecording;
   reset: (text: string, initial?: EngineState) => void;
+  /** add text to the end without losing progress (endless modes) */
+  append: (more: string) => void;
 }
 
 export function useTypingEngine(text: string, opts: TypingEngineOptions): TypingEngine {
@@ -76,13 +79,25 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
     setFinishedAtMs(null);
   }, []);
 
-  // keep the engine in sync if the text prop changes
-  if (state.text !== text && stateRef.current.text !== text) {
-    const s = createEngine(text);
+  const append = useCallback((more: string) => {
+    const s = appendText(stateRef.current, more);
     stateRef.current = s;
-    recRef.current = newRecording();
     setState(s);
     setFinishedAtMs(null);
+  }, []);
+
+  // keep the engine in sync if the text argument changes (appended text is not a change)
+  const textArg = useRef(text);
+  if (textArg.current !== text) {
+    textArg.current = text;
+    // unless `reset` has already moved the engine to it
+    if (stateRef.current.text !== text) {
+      const s = createEngine(text);
+      stateRef.current = s;
+      recRef.current = newRecording();
+      setState(s);
+      setFinishedAtMs(null);
+    }
   }
 
   return useMemo(
@@ -94,7 +109,8 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
       finishedAtMs,
       recording: recRef.current,
       reset,
+      append,
     }),
-    [state, dispatch, finishedAtMs, reset],
+    [state, dispatch, finishedAtMs, reset, append],
   );
 }

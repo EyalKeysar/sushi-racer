@@ -111,6 +111,10 @@ export const SUDDEN_DEATH_BOT_FAIL_MAX = 0.95;
 export const FOG_MIST_AHEAD = 3;
 export const FOG_WHITEOUT_PREVIEW_MS = 5000;
 
+/** endless texts: the size of a chunk, and when a client asks for the next one */
+export const TEXT_CHUNK_MIN_CHARS = 600;
+export const TEXT_REFILL_BELOW = 200;
+
 export const LEADERBOARD_SIZE = 50;
 export const AVG_BOARD_MIN_RACES = 10;
 export const PROFILE_CHART_POINTS = 50;

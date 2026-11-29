@@ -31,7 +31,8 @@ describe('SoloStage', () => {
     expect(input).not.toHaveFocus();
 
     await vi.waitFor(() => expect(input).not.toHaveAttribute('readonly'), { timeout: 2000 });
-    expect(input).toHaveFocus();
+    // focus follows in an effect, a moment after the unlock
+    await vi.waitFor(() => expect(input).toHaveFocus());
     expect(screen.getByText('Between the cards: racing')).toBeInTheDocument();
 
     await userEvent.type(input, 'ab');

@@ -71,6 +71,11 @@ export function restoreEngine(
   };
 }
 
+/** Adds text to a running engine (endless modes). Pass chunks that end with a space. */
+export function appendText(s: EngineState, more: string): EngineState {
+  return { ...s, text: s.text + more, finished: false };
+}
+
 export function reduce(s: EngineState, a: EngineAction): EngineState {
   if (s.finished) return s;
 

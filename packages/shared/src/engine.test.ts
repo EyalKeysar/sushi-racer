@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   correctPrefixLength,
+  appendText,
   createEngine,
   currentSegment,
   hasError,
@@ -170,5 +171,17 @@ describe('createEngine / restoreEngine', () => {
     expect(s.totalKeystrokes).toBe(7);
     expect(s.correctKeystrokes).toBe(5);
     expect(s.finished).toBe(false);
+  });
+});
+
+describe('appendText', () => {
+  it('adds text without finishing or losing progress', () => {
+    let s = createEngine('ab ');
+    for (const char of 'ab ') s = reduce(s, { type: 'insert', char });
+    expect(s.finished).toBe(true);
+    const more = appendText(s, 'cd ');
+    expect(more).toMatchObject({ text: 'ab cd ', committed: 3, finished: false });
+    expect(more.totalKeystrokes).toBe(3);
+    expect(appendText(createEngine(''), 'x ').finished).toBe(false);
   });
 });
