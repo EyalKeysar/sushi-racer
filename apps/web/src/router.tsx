@@ -7,6 +7,7 @@ import { EndlessPage } from './routes/EndlessPage';
 import { AdminPage } from './routes/AdminPage';
 import { StudioPage } from './routes/StudioPage';
 import { SenseiPage } from './routes/SenseiPage';
+import { BossPage } from './routes/BossPage';
 import { PracticePage } from './routes/PracticePage';
 import { RacePage } from './routes/RacePage';
 import { RoomPage } from './routes/RoomPage';
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
       { path: '/admin', element: <AdminPage /> },
       { path: '/studio', element: <StudioPage /> },
       { path: '/sensei', element: <SenseiPage /> },
+      { path: '/boss', element: <BossPage /> },
       { path: '/practice', element: <PracticePage /> },
       { path: '/race', element: <RacePage /> },
       { path: '/r/:code', element: <RoomPage /> },

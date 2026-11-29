@@ -52,4 +52,11 @@ export const MODES: readonly ModeDef[] = [
     to: '/sensei',
     group: 'training',
   },
+  {
+    id: 'boss',
+    name: 'Weakness Boss',
+    description: 'Fight a boss built from your own weak keys.',
+    to: '/boss',
+    group: 'training',
+  },
 ];
