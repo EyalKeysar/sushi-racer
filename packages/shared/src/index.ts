@@ -20,4 +20,5 @@ export * from './code';
 export * from './keyStats';
 export * from './coach';
 export * from './fingers';
+export * from './boss';
 export * from './validation';
