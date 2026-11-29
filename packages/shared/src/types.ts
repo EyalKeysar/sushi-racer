@@ -1,3 +1,4 @@
+import type { Loadout } from './cosmetics';
 import type { SUSHI_KINDS } from './constants';
 
 export type SushiKind = (typeof SUSHI_KINDS)[number];
@@ -25,6 +26,8 @@ export interface Identity {
   /** username for users, generated name for guests */
   displayName: string;
   sushi: SushiKind;
+  /** unlocked looks being worn (accounts only) */
+  cosmetics?: Loadout;
 }
 
 export interface PassageDTO {
@@ -59,6 +62,8 @@ export interface RacerDTO {
   place: number | null;
   /** Sudden Death: out after a wrong key (the status is DNF) */
   eliminated: boolean;
+  /** unlocked looks being worn; bots have none */
+  cosmetics?: Loadout;
 }
 
 export interface RaceSnapshot {

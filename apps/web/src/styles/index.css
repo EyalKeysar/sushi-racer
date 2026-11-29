@@ -42,6 +42,19 @@
   --shadow-raised: var(--sr-shadow-raised);
 }
 
+/* a faint edge, so every sushi reads against every world */
+.sushi-outline {
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--sr-text) 40%, transparent));
+}
+@media (prefers-reduced-motion: reduce) {
+  .sushi-trail {
+    display: none;
+  }
+}
+.reduce-motion .sushi-trail {
+  display: none;
+}
+
 /* DESIGN §5 caret: solid while typing, blinks after 600 ms idle (element remounts per keystroke). */
 @keyframes caret-blink {
   0%,

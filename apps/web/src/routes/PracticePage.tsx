@@ -132,6 +132,7 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
           <SoloStage
             run={s.run}
             racer={{
+              cosmetics: identity?.cosmetics,
               displayName: identity?.displayName ?? 'You',
               sushi: identity?.sushi ?? DEFAULT_SUSHI,
               eliminated: rules.suddenDeath,

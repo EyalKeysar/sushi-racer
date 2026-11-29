@@ -52,7 +52,7 @@ export function ResultsTable({ racers, you, passageLength }: ResultsTableProps) 
                 <td className="px-4 py-2 font-semibold">{finished ? r.place : '—'}</td>
                 <td className="px-2 py-2">
                   <span className="flex items-center gap-2">
-                    <Sushi kind={r.sushi} rim={rim} size={24} decorative />
+                    <Sushi kind={r.sushi} rim={rim} cosmetics={r.cosmetics} size={24} decorative />
                     <span className={isYou ? 'font-semibold' : ''}>{r.displayName}</span>
                     {isYou && <Badge variant="you" />}
                     {r.isBot && <Badge variant="bot" />}

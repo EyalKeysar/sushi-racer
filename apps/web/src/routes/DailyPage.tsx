@@ -34,6 +34,7 @@ export function DailyPage({ countdownMs }: { countdownMs?: number }) {
           <SoloStage
             run={run}
             racer={{
+              cosmetics: identity?.cosmetics,
               displayName: identity?.displayName ?? 'You',
               sushi: identity?.sushi ?? DEFAULT_SUSHI,
             }}

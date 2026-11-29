@@ -20,6 +20,7 @@ export function toRacerDTO(race: Race, r: RacerState): RacerDTO {
     durationMs: r.durationMs,
     place: r.place,
     eliminated: r.eliminated,
+    ...(r.identity?.cosmetics && { cosmetics: r.identity.cosmetics }),
   };
 }
 

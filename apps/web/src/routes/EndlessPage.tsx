@@ -83,6 +83,7 @@ export function EndlessPage({ countdownMs }: { countdownMs?: number }) {
             gap={engine.progressChars - chaser.chaser}
             wpm={speed}
             sushi={identity?.sushi ?? DEFAULT_SUSHI}
+            cosmetics={identity?.cosmetics}
             moving={phase === 'running'}
             overlay={
               phase === 'countdown' ? (

@@ -23,4 +23,5 @@ export * from './fingers';
 export * from './boss';
 export * from './theme';
 export * from './achievements';
+export * from './cosmetics';
 export * from './validation';

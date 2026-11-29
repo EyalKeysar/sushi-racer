@@ -3,6 +3,7 @@ import {
   DEFAULT_SUSHI,
   GUEST_COOKIE,
   isSushiKind,
+  parseLoadout,
   SESSION_COOKIE,
   type Identity,
 } from '@sushi/shared';
@@ -10,8 +11,19 @@ import { getSessionUser } from './sessions';
 
 export type CookieMap = Record<string, string | undefined>;
 
-export function userIdentity(u: Pick<User, 'id' | 'username' | 'sushi'>): Identity {
+function loadoutOf(text: string) {
+  try {
+    const loadout = parseLoadout(JSON.parse(text));
+    return Object.keys(loadout).length > 0 ? loadout : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function userIdentity(u: Pick<User, 'id' | 'username' | 'sushi' | 'loadout'>): Identity {
+  const cosmetics = loadoutOf(u.loadout);
   return {
+    ...(cosmetics && { cosmetics }),
     kind: 'user',
     id: u.id,
     displayName: u.username,

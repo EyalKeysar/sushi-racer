@@ -104,7 +104,7 @@ export function AccountMenu() {
           onClick={() => setOpen((v) => !v)}
           className="flex h-10 items-center gap-2 rounded-full border border-border px-2 text-sm font-medium hover:bg-surface-2 sm:pr-3"
         >
-          <Sushi kind={identity.sushi} size={24} decorative />
+          <Sushi kind={identity.sushi} cosmetics={identity.cosmetics} size={24} decorative />
           {/* one line; shortened on tablets, where the navigation needs the room */}
           <span className="sr-only max-w-[12rem] sm:not-sr-only sm:truncate md:max-w-[3.5rem] lg:max-w-[12rem]">
             {identity.displayName}
@@ -172,6 +172,17 @@ export function AccountMenu() {
                 </button>
               </>
             )}
+            <Link role="menuitem" to="/wardrobe" className={ITEM} onClick={() => setOpen(false)}>
+              Wardrobe
+            </Link>
+            <Link
+              role="menuitem"
+              to="/achievements"
+              className={ITEM}
+              onClick={() => setOpen(false)}
+            >
+              Achievements
+            </Link>
             <Link
               role="menuitem"
               to="/themes/studio"

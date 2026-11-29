@@ -9,6 +9,8 @@ import { StudioPage } from './routes/StudioPage';
 import { SenseiPage } from './routes/SenseiPage';
 import { BossPage } from './routes/BossPage';
 import { ThemeStudioPage } from './routes/ThemeStudioPage';
+import { WardrobePage } from './routes/WardrobePage';
+import { AchievementsPage } from './routes/AchievementsPage';
 import { PracticePage } from './routes/PracticePage';
 import { RacePage } from './routes/RacePage';
 import { RoomPage } from './routes/RoomPage';
@@ -37,6 +39,8 @@ export const routes: RouteObject[] = [
       { path: '/sensei', element: <SenseiPage /> },
       { path: '/boss', element: <BossPage /> },
       { path: '/themes/studio', element: <ThemeStudioPage /> },
+      { path: '/wardrobe', element: <WardrobePage /> },
+      { path: '/achievements', element: <AchievementsPage /> },
       { path: '/practice', element: <PracticePage /> },
       { path: '/race', element: <RacePage /> },
       { path: '/r/:code', element: <RoomPage /> },

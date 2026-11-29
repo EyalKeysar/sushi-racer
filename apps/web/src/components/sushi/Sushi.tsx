@@ -1,60 +1,10 @@
-import { SUSHI_NAMES, type SushiKind } from '@sushi/shared';
+import { PLATE_COLORS, SUSHI_NAMES, type Loadout, type SushiKind } from '@sushi/shared';
 import type { ReactNode } from 'react';
+import { ACCESSORY_ART } from './accessories';
+import { Face, FACE, NORI, RICE, RiceBlock, stripe, type FaceSpec } from './parts';
+import { SKIN_ART } from './skins';
 
 /** DESIGN §7 – all pieces share viewBox 0 0 64 48: plate → piece → face. */
-
-const FACE = '#1F2A24';
-const RICE = '#FFFDF7';
-const NORI = '#1B2620';
-
-interface FaceSpec {
-  ex1: number;
-  ex2: number;
-  ey: number;
-  fc?: string;
-}
-
-function Face({ ex1, ex2, ey, fc = FACE }: FaceSpec) {
-  const mx = (ex1 + ex2) / 2;
-  const light = fc !== FACE;
-  return (
-    <g>
-      <circle cx={ex1} cy={ey} r={2} fill={fc} />
-      <circle cx={ex2} cy={ey} r={2} fill={fc} />
-      {!light && (
-        <>
-          <circle cx={ex1 - 0.6} cy={ey - 0.7} r={0.7} fill="#FFFFFF" />
-          <circle cx={ex2 - 0.6} cy={ey - 0.7} r={0.7} fill="#FFFFFF" />
-        </>
-      )}
-      <path
-        d={`M${mx - 3} ${ey + 3.5} Q${mx} ${ey + 6.5} ${mx + 3} ${ey + 3.5}`}
-        stroke={fc}
-        strokeWidth={1.6}
-        fill="none"
-        strokeLinecap="round"
-      />
-      <ellipse cx={ex1 - 4} cy={ey + 3.5} rx={2.2} ry={1.3} fill="#FF9AA2" opacity={0.7} />
-      <ellipse cx={ex2 + 4} cy={ey + 3.5} rx={2.2} ry={1.3} fill="#FF9AA2" opacity={0.7} />
-    </g>
-  );
-}
-
-const RiceBlock = () => (
-  <rect x={10} y={22} width={44} height={17} rx={8} fill={RICE} stroke="#E8DFCF" strokeWidth={1} />
-);
-
-const stripe = (d: string, stroke: string, width = 2, opacity = 0.8) => (
-  <path
-    key={d}
-    d={d}
-    stroke={stroke}
-    strokeWidth={width}
-    strokeLinecap="round"
-    fill="none"
-    opacity={opacity}
-  />
-);
 
 function Maki({ filling, dot }: { filling: string; dot?: boolean }) {
   return (
@@ -177,6 +127,8 @@ export interface SushiProps {
   kind: SushiKind;
   /** plate rim colour */
   rim?: string;
+  /** unlocked looks being worn */
+  cosmetics?: Loadout;
   /** width in px; height is 0.75 × width */
   size?: number;
   face?: boolean;
@@ -189,31 +141,34 @@ export interface SushiProps {
 export function Sushi({
   kind,
   rim = '#FF7A59',
+  cosmetics,
   size = 56,
   face = true,
   plate = true,
   decorative = false,
   className,
 }: SushiProps) {
-  const piece = PIECES[kind];
+  const piece = cosmetics?.skin ? SKIN_ART[cosmetics.skin] : PIECES[kind];
+  const plateRim = cosmetics?.plate ? PLATE_COLORS[cosmetics.plate] : rim;
   return (
     <svg
       viewBox="0 0 64 48"
       width={size}
       height={size * 0.75}
-      className={className}
+      className={`sushi-outline ${className ?? ''}`}
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : SUSHI_NAMES[kind]}
       aria-hidden={decorative ? true : undefined}
     >
       {plate && (
         <>
-          <ellipse cx={32} cy={41} rx={30} ry={6.5} fill={rim} />
+          <ellipse cx={32} cy={41} rx={30} ry={6.5} fill={plateRim} />
           <ellipse cx={32} cy={40} rx={24} ry={4.5} fill="var(--sr-plate-inner, #FFFFFF)" />
         </>
       )}
       {piece.body}
       {face && <Face {...piece.face} />}
+      {cosmetics?.accessory && ACCESSORY_ART[cosmetics.accessory]}
     </svg>
   );
 }

@@ -1,5 +1,12 @@
-import { PLATE_RIMS, progressPct, type RacerDTO, type RaceStatus } from '@sushi/shared';
+import {
+  BELT_COLORS,
+  PLATE_RIMS,
+  progressPct,
+  type RacerDTO,
+  type RaceStatus,
+} from '@sushi/shared';
 import { Sushi } from '../sushi/Sushi';
+import { TrailArt } from '../sushi/TrailArt';
 import { Badge, PlaceBadge } from '../ui/Badge';
 
 export const SUSHI_W = 56;
@@ -43,6 +50,7 @@ export function LaneBelt({
     ? 'transform 400ms var(--ease-spring)'
     : `transform ${isYou ? 80 : 200}ms linear`;
   const rim = PLATE_RIMS[racer.slot % PLATE_RIMS.length] ?? PLATE_RIMS[0];
+  const { belt, trail } = racer.cosmetics ?? {};
   const faded = !racer.connected
     ? 'opacity-45 grayscale'
     : racer.status === 'DNF'
@@ -53,6 +61,8 @@ export function LaneBelt({
     <div className={`relative h-14 ${isYou ? 'rounded-md bg-surface-2' : ''}`}>
       <div
         className={`belt absolute inset-x-0 top-[10px] h-9 rounded-[6px] border-y-[3px] border-belt-edge bg-belt ${beltAnimationClass(status)}`}
+        // an unlocked belt recolours your lane and keeps the slats
+        style={belt ? { backgroundColor: BELT_COLORS[belt] } : undefined}
       />
       <div
         data-testid={`sushi-${racer.racerId}`}
@@ -66,7 +76,16 @@ export function LaneBelt({
               className="absolute -top-2 left-1/2 h-0 w-0 -translate-x-1/2 border-x-4 border-t-[6px] border-x-transparent border-t-primary"
             />
           )}
-          <Sushi kind={racer.sushi} rim={rim} size={SUSHI_W} decorative />
+          {racing && trail && (
+            <TrailArt kind={trail} className="absolute top-1 right-[calc(100%-6px)]" />
+          )}
+          <Sushi
+            kind={racer.sushi}
+            rim={rim}
+            cosmetics={racer.cosmetics}
+            size={SUSHI_W}
+            decorative
+          />
           {finished && racer.place !== null && (
             <div className="place-pop absolute -top-3 -right-2">
               <PlaceBadge place={racer.place} />
@@ -100,7 +119,7 @@ export function LaneLabel({
   const hasBadge = isYou || racer.isBot || racer.isHost;
   return (
     <div className="flex h-14 min-w-0 items-center gap-2 pr-2">
-      <Sushi kind={racer.sushi} rim={rim} size={20} decorative />
+      <Sushi kind={racer.sushi} rim={rim} cosmetics={racer.cosmetics} size={20} decorative />
       <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-col md:items-start md:gap-0.5">
         <span className={`max-w-full truncate text-sm ${isYou ? 'font-semibold' : ''}`}>
           {racer.displayName}

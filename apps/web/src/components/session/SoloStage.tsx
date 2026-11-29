@@ -17,7 +17,7 @@ import { Card } from '../ui/Card';
 
 export interface SoloStageProps {
   run: SoloRun;
-  racer: Pick<RacerDTO, 'displayName' | 'sushi'> & {
+  racer: Pick<RacerDTO, 'displayName' | 'sushi' | 'cosmetics'> & {
     /** show a failed run as eaten rather than DNF */
     eliminated?: boolean;
   };
@@ -64,6 +64,7 @@ export function SoloStage(props: SoloStageProps) {
     racerId: 'me',
     displayName: racer.displayName,
     sushi: racer.sushi,
+    cosmetics: racer.cosmetics,
     status: RACER_STATUS[run.phase],
     progressChars: engine.progressChars,
     wpm: result?.wpm ?? 0,

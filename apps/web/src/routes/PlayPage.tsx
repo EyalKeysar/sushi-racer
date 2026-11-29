@@ -39,6 +39,16 @@ export function PlayPage({ modes = MODES }: { modes?: readonly ModeDef[] }) {
           </section>
         );
       })}
+      <p className="flex flex-wrap gap-4">
+        {[
+          { to: '/wardrobe', label: 'Wardrobe' },
+          { to: '/achievements', label: 'Achievements' },
+        ].map((l) => (
+          <Link key={l.to} to={l.to} className="font-medium text-link underline">
+            {l.label}
+          </Link>
+        ))}
+      </p>
     </div>
   );
 }

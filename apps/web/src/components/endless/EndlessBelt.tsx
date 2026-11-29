@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { ENDLESS_MAX_GAP, ENDLESS_START_WPM, type SushiKind } from '@sushi/shared';
+import { ENDLESS_MAX_GAP, ENDLESS_START_WPM, type Loadout, type SushiKind } from '@sushi/shared';
 import { useReducedMotion } from '../../hooks/useMediaQuery';
 import { Sushi } from '../sushi/Sushi';
 
@@ -23,13 +23,14 @@ export interface EndlessBeltProps {
   /** the chopsticks' speed now */
   wpm: number;
   sushi: SushiKind;
+  cosmetics?: Loadout;
   moving: boolean;
   /** countdown or pause notice */
   overlay?: ReactNode;
 }
 
 /** The chopsticks on the left, your sushi ahead of them. Reduced motion shows a meter instead. */
-export function EndlessBelt({ gap, wpm, sushi, moving, overlay }: EndlessBeltProps) {
+export function EndlessBelt({ gap, wpm, sushi, cosmetics, moving, overlay }: EndlessBeltProps) {
   const reduced = useReducedMotion();
   const meterId = useId();
   const lead = Math.min(ENDLESS_MAX_GAP, Math.max(0, gap));
@@ -70,7 +71,7 @@ export function EndlessBelt({ gap, wpm, sushi, moving, overlay }: EndlessBeltPro
               })`,
             }}
           >
-            <Sushi kind={sushi} size={SUSHI_W} decorative />
+            <Sushi kind={sushi} cosmetics={cosmetics} size={SUSHI_W} decorative />
           </div>
         </div>
       )}

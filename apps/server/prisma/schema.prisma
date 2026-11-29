@@ -15,6 +15,8 @@ model User {
   usernameLower String       @unique
   passwordHash  String
   sushi         String       @default("salmon-nigiri")
+  /** JSON of the worn Loadout */
+  loadout       String       @default("{}")
   /** 'player' | 'admin' */
   role          String       @default("player")
   createdAt     DateTime     @default(now())

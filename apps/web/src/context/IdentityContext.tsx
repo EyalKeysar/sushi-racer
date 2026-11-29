@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Identity, SushiKind } from '@sushi/shared';
+import type { Identity, Loadout, SushiKind } from '@sushi/shared';
 import { apiGet, apiPatch, apiPost } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { syncClock } from '../lib/clock';
@@ -30,6 +30,8 @@ interface IdentityState {
   socketStatus: SocketStatus;
   refresh: () => Promise<void>;
   setSushi: (sushi: SushiKind) => Promise<void>;
+  /** wears unlocked looks; the socket reconnects so races see them */
+  setLoadout: (loadout: Loadout) => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
   signup: (input: SignupInput) => Promise<void>;
   logout: () => Promise<void>;
@@ -125,6 +127,15 @@ export function IdentityProvider({
     setIdentity(id);
   }, []);
 
+  const setLoadout = useCallback(
+    async (loadout: Loadout) => {
+      const res = await apiPost<{ identity: Identity }>('/api/me/loadout', { loadout });
+      setIdentity(res.identity);
+      reconnectSocket();
+    },
+    [reconnectSocket],
+  );
+
   const adopt = useCallback(
     async (id: Identity) => {
       setIsAdmin(false);
@@ -168,6 +179,7 @@ export function IdentityProvider({
       socketStatus,
       refresh,
       setSushi,
+      setLoadout,
       login,
       signup,
       logout,
@@ -181,6 +193,7 @@ export function IdentityProvider({
       socketStatus,
       refresh,
       setSushi,
+      setLoadout,
       login,
       signup,
       logout,
