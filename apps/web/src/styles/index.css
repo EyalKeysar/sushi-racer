@@ -81,58 +81,63 @@
 
 /* DESIGN §6.1 / §6.3 conveyor belt slats */
 .belt {
-  background-image: repeating-linear-gradient(
-    90deg,
-    var(--sr-belt-slat) 0 3px,
-    transparent 3px 24px
+  background-image: var(
+    --belt-image,
+    repeating-linear-gradient(90deg, var(--sr-belt-slat) 0 3px, transparent 3px 24px)
   );
+  background-size: var(--belt-size, auto);
 }
-/* world belts: each pattern repeats every 24px across, so the movement loops without a seam */
-[data-belt='bamboo'] .belt {
-  background-image: repeating-linear-gradient(
+/*
+ * World belts: each pattern repeats every 24px across, so the movement loops without a seam.
+ * They are variables, so the nearest `data-belt` wins (the studio's preview inside a world).
+ */
+[data-belt='slats'] {
+  --belt-image: initial;
+  --belt-size: initial;
+}
+[data-belt='bamboo'] {
+  --belt-image: repeating-linear-gradient(
     90deg,
     var(--sr-belt-slat) 0 10px,
     var(--sr-belt-edge) 10px 12px,
     transparent 12px 24px
   );
+  --belt-size: initial;
 }
-[data-belt='neon'] .belt {
-  background-image: repeating-linear-gradient(
+[data-belt='neon'] {
+  --belt-image: repeating-linear-gradient(
     90deg,
     var(--sr-belt-edge) 0 1px,
     transparent 1px 11px,
     var(--sr-belt-slat) 11px 14px,
     transparent 14px 24px
   );
+  --belt-size: initial;
 }
-[data-belt='pixel'] .belt {
-  background-image: conic-gradient(
+[data-belt='pixel'] {
+  --belt-image: conic-gradient(
     var(--sr-belt-slat) 25%,
     transparent 0 50%,
     var(--sr-belt-slat) 0 75%,
     transparent 0
   );
-  background-size: 24px 24px;
+  --belt-size: 24px 24px;
 }
-[data-belt='bubbles'] .belt {
-  background-image: radial-gradient(circle, var(--sr-belt-slat) 0 4px, transparent 5px);
-  background-size: 24px 15px;
+[data-belt='bubbles'] {
+  --belt-image: radial-gradient(circle, var(--sr-belt-slat) 0 4px, transparent 5px);
+  --belt-size: 24px 15px;
 }
-[data-belt='metal'] .belt {
-  background-image:
+[data-belt='metal'] {
+  --belt-image:
     radial-gradient(circle, var(--sr-belt-slat) 0 2px, transparent 3px),
     repeating-linear-gradient(90deg, var(--sr-belt-slat) 0 1px, transparent 1px 24px);
-  background-size:
-    24px 15px,
-    24px 100%;
+  --belt-size: 24px 15px, 24px 100%;
 }
-[data-belt='scanline'] .belt {
-  background-image:
+[data-belt='scanline'] {
+  --belt-image:
     repeating-linear-gradient(0deg, var(--sr-belt-slat) 0 1px, transparent 1px 5px),
     repeating-linear-gradient(90deg, var(--sr-belt-slat) 0 2px, transparent 2px 24px);
-  background-size:
-    24px 100%,
-    24px 100%;
+  --belt-size: 24px 100%, 24px 100%;
 }
 @keyframes belt-move {
   from {

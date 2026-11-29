@@ -53,6 +53,22 @@ export interface ThemeSpec {
 }
 
 export const THEME_NAME_MAX = 30;
+export const THEMES_PER_USER = 20;
+
+/** a theme kept on the server */
+export interface ThemeDTO {
+  id: string;
+  spec: ThemeSpec;
+  shared: boolean;
+  /** username */
+  owner: string;
+}
+
+export interface ThemesDTO {
+  mine: ThemeDTO[];
+  /** shared by anyone, yourself included */
+  shared: ThemeDTO[];
+}
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;

@@ -1,27 +1,19 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { contrastProblems, parseThemeSpec, THEME_TOKENS, type ThemeSpec } from '@sushi/shared';
+import { contrastProblems, parseThemeSpec } from '@sushi/shared';
 import { Header } from '../components/layout/Header';
 import { renderRoutes } from '../test/utils';
 import { applyTheme } from './applyTheme';
+import { CLASSIC_THEMES } from './classic';
 import { WORLDS } from './worlds';
 
-const css = readFileSync(resolve(__dirname, '../styles/tokens.css'), 'utf8');
-
-/** the colours of `:root` or `.dark` in tokens.css */
-function classic(selector: string): ThemeSpec['colors'] {
-  const block = css.split(`${selector} {`)[1]!.split('}')[0]!;
-  return Object.fromEntries(
-    THEME_TOKENS.map((t) => [t, new RegExp(`--sr-${t}: (#[0-9a-f]{6});`).exec(block)![1]!]),
-  ) as ThemeSpec['colors'];
-}
-
 describe('built-in themes', () => {
-  it.each([':root', '.dark'])('classic %s is readable', (selector) => {
-    expect(contrastProblems(classic(selector))).toEqual([]);
+  it.each(CLASSIC_THEMES.map((t) => [t.name, t] as const))('%s is readable', (_, theme) => {
+    // read from the stylesheet: every colour found, none left at the fallback
+    expect(Object.values(theme.colors).filter((c) => c === '#000000')).toEqual([]);
+    expect(parseThemeSpec(theme)).toEqual(theme);
+    expect(contrastProblems(theme.colors)).toEqual([]);
   });
 
   it.each(WORLDS.map((w) => [w.name, w] as const))('%s is valid and readable', (_, world) => {

@@ -15,6 +15,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    css: false,
+    // stylesheets are skipped, except the one the theme code reads as text
+    css: { include: [/tokens\.css/] },
   },
 });

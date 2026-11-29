@@ -172,6 +172,14 @@ export function AccountMenu() {
                 </button>
               </>
             )}
+            <Link
+              role="menuitem"
+              to="/themes/studio"
+              className={ITEM}
+              onClick={() => setOpen(false)}
+            >
+              Theme studio
+            </Link>
             <button
               role="menuitemcheckbox"
               aria-checked={reduceMotion}

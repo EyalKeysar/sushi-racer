@@ -24,6 +24,7 @@ import { requireAdmin } from './auth/requireAdmin';
 import { requireStudio } from './auth/requireStudio';
 import { studioRouter } from './http/routes/studio';
 import { statsRouter } from './http/routes/stats';
+import { themesRouter } from './http/routes/themes';
 import type { RaceManager } from './race/RaceManager';
 import type { SrServer } from './realtime/io';
 
@@ -71,6 +72,7 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   api.use(textRouter(deps));
   api.use(settingsRouter(deps));
   api.use(keystatsRouter(deps));
+  api.use(themesRouter(deps));
   api.use('/admin', requireAdmin(deps), adminRouter(deps, live));
   api.use('/studio', requireStudio(deps), studioRouter(deps));
   api.use(statsRouter(live?.manager ?? null));

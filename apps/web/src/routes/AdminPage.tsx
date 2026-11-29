@@ -5,6 +5,7 @@ import { PassagesTab } from '../components/admin/PassagesTab';
 import { PlayersTab } from '../components/admin/PlayersTab';
 import { ServerTab } from '../components/admin/ServerTab';
 import { SettingsTab } from '../components/admin/SettingsTab';
+import { ThemesTab } from '../components/admin/ThemesTab';
 import { Spinner } from '../components/ui/Spinner';
 import { Tabs } from '../components/ui/Tabs';
 import { useIdentity } from '../context/IdentityContext';
@@ -15,6 +16,7 @@ const TABS = [
   { value: 'broadcast', label: 'Broadcast', Panel: NoticeTab },
   { value: 'players', label: 'Players', Panel: PlayersTab },
   { value: 'passages', label: 'Passages', Panel: PassagesTab },
+  { value: 'themes', label: 'Themes', Panel: ThemesTab },
   { value: 'settings', label: 'Settings', Panel: SettingsTab },
   { value: 'server', label: 'Server', Panel: ServerTab },
 ] as const;

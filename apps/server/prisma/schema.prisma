@@ -22,6 +22,7 @@ model User {
   results       RaceResult[]
   gameResults   GameResult[]
   keyStats      KeyStat[]
+  themes        Theme[]
 }
 
 model Session {
@@ -142,6 +143,21 @@ model KeyStat {
   updatedAt DateTime @updatedAt
 
   @@id([userId, item])
+}
+
+/** a look made by a player */
+model Theme {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  /** JSON of ThemeSpec */
+  spec      String
+  shared    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([ownerId])
+  @@index([shared, createdAt])
 }
 
 model Setting {
