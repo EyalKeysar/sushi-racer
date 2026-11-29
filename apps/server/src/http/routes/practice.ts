@@ -34,31 +34,31 @@ export function practiceRouter(deps: Deps) {
     const id = req.identity;
     const now = new Date();
 
-    await deps.prisma.race.create({
-      data: {
-        id: randomUUID(),
-        mode: 'PRACTICE',
-        passageId: passage.id,
-        racerCount: 1,
-        startedAt: new Date(now.getTime() - body.durationMs),
-        endedAt: now,
-        results: {
-          create: {
-            userId: id.kind === 'user' ? id.id : null,
-            guestId: id.kind === 'guest' ? id.id : null,
-            displayName: id.displayName,
-            sushi: id.sushi,
-            mode: 'PRACTICE',
-            slot: 0,
-            place: null,
-            finished: true,
-            wpm: result.wpm,
-            accuracy: result.accuracy,
-            durationMs: result.durationMs,
-            progressChars: passage.charCount,
-          },
+    await deps.results.recordRace({
+      id: randomUUID(),
+      mode: 'PRACTICE',
+      roomCode: null,
+      passageId: passage.id,
+      racerCount: 1,
+      startedAt: new Date(now.getTime() - body.durationMs),
+      endedAt: now,
+      results: [
+        {
+          userId: id.kind === 'user' ? id.id : null,
+          guestId: id.kind === 'guest' ? id.id : null,
+          isBot: false,
+          displayName: id.displayName,
+          sushi: id.sushi,
+          mode: 'PRACTICE',
+          slot: 0,
+          place: null,
+          finished: true,
+          wpm: result.wpm,
+          accuracy: result.accuracy,
+          durationMs: result.durationMs,
+          progressChars: passage.charCount,
         },
-      },
+      ],
     });
 
     res.status(201).json({ result });

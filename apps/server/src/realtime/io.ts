@@ -50,7 +50,7 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     ratingOf: (identity) => ratings.get(identity),
     passages: deps.passages,
     timings: deps.config.timings,
-    onRaceFinished: (race) => saveRaceResults(deps.prisma, race),
+    onRaceFinished: (race) => saveRaceResults(deps.results, race),
   });
 
   io.use((socket, next) => {
