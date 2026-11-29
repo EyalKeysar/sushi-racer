@@ -90,12 +90,12 @@ export function SenseiPage({ countdownMs }: { countdownMs?: number }) {
         ) : (
           <>
             <WeaknessReport weak={stage.weak} />
-            <FingerHistory items={dojo.history} />
             {!spectator && (
               <Button className="self-start" onClick={() => dojo.startDrill(stage.weak)}>
                 Start a one-minute drill
               </Button>
             )}
+            <FingerHistory items={dojo.history} />
           </>
         ))}
       {stage.name === 'placement' && (
