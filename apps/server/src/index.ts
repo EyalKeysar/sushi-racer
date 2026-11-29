@@ -1,11 +1,9 @@
-import http from 'node:http';
 import { config } from './config';
-import { createApp } from './app';
 import { log } from './logger';
 import { enableWal, prisma } from './db';
 import { PassageService } from './passages/passageService';
-import { createRealtime } from './realtime/io';
 import { createResultRecorder } from './results/recorder';
+import { createServer } from './server';
 
 async function main() {
   await enableWal();
@@ -13,10 +11,7 @@ async function main() {
   await passages.loadAll();
 
   const deps = { config, prisma, passages, results: createResultRecorder(prisma) };
-  const app = createApp(deps);
-  const server = http.createServer(app);
-  const { io, manager } = createRealtime(server, deps);
-  app.liveStats.source = manager;
+  const { server, io } = createServer(deps);
 
   server.listen(config.PORT, config.HOST, () => {
     log.info(`Sushi Racer listening on http://${config.HOST}:${config.PORT}`);

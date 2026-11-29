@@ -1,4 +1,3 @@
-import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import type { Express } from 'express';
@@ -9,8 +8,8 @@ import type {
   Identity,
   ServerToClientEvents,
 } from '@sushi/shared';
-import { createApp } from '../src/app';
-import { createRealtime, type SrServer } from '../src/realtime/io';
+import { createServer } from '../src/server';
+import type { SrServer } from '../src/realtime/io';
 import type { RaceManager } from '../src/race/RaceManager';
 import { loadConfig } from '../src/config';
 import { prisma } from '../src/db';
@@ -47,10 +46,7 @@ export interface TestServer {
 /** Real HTTP + Socket.IO server on a random port. */
 export async function createTestServer(env: Record<string, string> = {}): Promise<TestServer> {
   const deps = await makeDeps(env);
-  const app = createApp(deps);
-  const server = http.createServer(app);
-  const { io, manager } = createRealtime(server, deps);
-  app.liveStats.source = manager;
+  const { server, app, io, manager } = createServer(deps);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   return {

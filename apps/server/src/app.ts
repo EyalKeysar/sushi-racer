@@ -14,20 +14,17 @@ import { usersRouter } from './http/routes/users';
 import { leaderboardRouter } from './http/routes/leaderboard';
 import { passagesRouter } from './http/routes/passages';
 import { practiceRouter } from './http/routes/practice';
-import { statsRouter, type LiveStatsSource } from './http/routes/stats';
+import { statsRouter } from './http/routes/stats';
+import type { RaceManager } from './race/RaceManager';
+import type { SrServer } from './realtime/io';
 
-/** Bound after the realtime layer starts (the app is created before the HTTP server). */
-export interface LiveStatsRef extends LiveStatsSource {
-  source: LiveStatsSource | null;
+/** The realtime services the API can read; absent when the app runs on its own (tests). */
+export interface LiveServices {
+  io: SrServer;
+  manager: RaceManager;
 }
 
-export function createApp(deps: Deps): Express & { liveStats: LiveStatsRef } {
-  const liveStats: LiveStatsRef = {
-    source: null,
-    stats() {
-      return this.source ? this.source.stats() : { racesRunning: 0, racersOnline: 0 };
-    },
-  };
+export function createApp(deps: Deps, live?: LiveServices): Express {
   const { config } = deps;
   const app = express();
   app.disable('x-powered-by');
@@ -58,7 +55,7 @@ export function createApp(deps: Deps): Express & { liveStats: LiveStatsRef } {
   api.use(leaderboardRouter(deps));
   api.use(passagesRouter(deps));
   api.use(practiceRouter(deps));
-  api.use(statsRouter(liveStats));
+  api.use(statsRouter(live?.manager ?? null));
   api.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'Not found')));
   app.use('/api', api);
 
@@ -77,5 +74,5 @@ export function createApp(deps: Deps): Express & { liveStats: LiveStatsRef } {
   }
 
   app.use(errorHandler);
-  return Object.assign(app, { liveStats });
+  return app;
 }
