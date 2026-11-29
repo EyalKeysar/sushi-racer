@@ -13,7 +13,7 @@ const ITEM = 'block w-full rounded-sm px-3 py-2 text-left text-sm hover:bg-surfa
 
 /** DESIGN §3 Header right side: guest chip (+ log in) or user chip, each with a menu. */
 export function AccountMenu() {
-  const { identity, setSushi, logout } = useIdentity();
+  const { identity, isAdmin, setSushi, logout } = useIdentity();
   const navigate = useNavigate();
   const toast = useToast();
   const { reduceMotion, setReduceMotion } = usePrefs();
@@ -149,6 +149,11 @@ export function AccountMenu() {
                 >
                   Profile
                 </Link>
+                {isAdmin && (
+                  <Link role="menuitem" to="/admin" className={ITEM} onClick={() => setOpen(false)}>
+                    Admin
+                  </Link>
+                )}
                 <button role="menuitem" type="button" className={ITEM} onClick={logOut}>
                   Log out
                 </button>

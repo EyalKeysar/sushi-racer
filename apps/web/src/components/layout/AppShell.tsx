@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router';
 import { useFocusHeadingOnRouteChange } from '../../hooks/useFocusHeadingOnRouteChange';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { NoticeBanner } from './NoticeBanner';
 import { SkipLink } from './SkipLink';
 
 export function AppShell() {
@@ -10,6 +11,7 @@ export function AppShell() {
     <div className="flex min-h-screen flex-col">
       <SkipLink />
       <Header />
+      <NoticeBanner />
       <main
         id="content"
         tabIndex={-1}

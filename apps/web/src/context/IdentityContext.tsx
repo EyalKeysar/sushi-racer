@@ -90,7 +90,11 @@ export function IdentityProvider({
       setSocketStatus('connected');
       void syncClock(socket);
     };
-    const onDisconnect = () => setSocketStatus('disconnected');
+    const onDisconnect = (reason: string) => {
+      setSocketStatus('disconnected');
+      // the server dropped us (an admin signed this account out): ask who we are, then return
+      if (reason === 'io server disconnect') void refresh().then(() => socket.connect());
+    };
     const onError = () => setSocketStatus('disconnected');
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
@@ -102,7 +106,7 @@ export function IdentityProvider({
       socket.off('disconnect', onDisconnect);
       socket.off('connect_error', onError);
     };
-  }, [autoConnect, hasIdentity]);
+  }, [autoConnect, hasIdentity, refresh]);
 
   const reconnectSocket = useCallback(() => {
     if (!autoConnect) return;

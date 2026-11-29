@@ -99,6 +99,13 @@ describe('RoomPage', () => {
     expect(screen.queryByRole('button', { name: /Remove bot/ })).not.toBeInTheDocument();
   });
 
+  it('watches without taking a seat with ?watch=1', async () => {
+    open({ ok: true, data: snapshot({ you: null, racers: [bot] }) }, '/r/ABC234?watch=1');
+    await screen.findByText('Your table is ready.');
+    expect(sent('room:join').map((e) => e.payload)).toEqual([{ code: 'ABC234', spectator: true }]);
+    expect(screen.queryByText(/physical keyboard/)).toBeNull();
+  });
+
   it('lets the host change the table rules', async () => {
     open({ ok: true, data: snapshot() });
     const box = await screen.findByRole('checkbox', { name: 'Sudden Death' });

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { normalizeRoomCode, type ErrorCode } from '@sushi/shared';
 import { useRaceSession } from '../hooks/useRaceSession';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
@@ -21,11 +21,29 @@ const ERROR_TEXT: Partial<Record<ErrorCode, string>> = {
 export function RoomPage() {
   const { code = '' } = useParams();
   const normalized = normalizeRoomCode(code);
-  const spectator = useSpectatorDevice();
-  return <PrivateRoom key={`${normalized}-${spectator}`} code={normalized} spectator={spectator} />;
+  const device = useSpectatorDevice();
+  // `?watch=1` watches without taking a seat (the control room's "Watch")
+  const [params] = useSearchParams();
+  const spectator = device || params.get('watch') === '1';
+  return (
+    <PrivateRoom
+      key={`${normalized}-${spectator}`}
+      code={normalized}
+      spectator={spectator}
+      banner={device ? <SpectatorBanner /> : null}
+    />
+  );
 }
 
-function PrivateRoom({ code, spectator }: { code: string; spectator: boolean }) {
+function PrivateRoom({
+  code,
+  spectator,
+  banner,
+}: {
+  code: string;
+  spectator: boolean;
+  banner: ReactNode;
+}) {
   const session = useRaceSession({ kind: 'room', code, spectator });
   const { state } = session;
   const snap = state.snapshot;
@@ -73,7 +91,7 @@ function PrivateRoom({ code, spectator }: { code: string; spectator: boolean }) 
       session={session}
       snapshot={snap}
       title={title}
-      banner={spectator ? <SpectatorBanner /> : null}
+      banner={banner}
       aboveTrack={
         <>
           <InvitePanel code={snap.roomCode ?? code} />
