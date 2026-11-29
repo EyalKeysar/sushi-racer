@@ -18,4 +18,5 @@ export * from './passageRules';
 export * from './textImport';
 export * from './code';
 export * from './keyStats';
+export * from './coach';
 export * from './validation';
