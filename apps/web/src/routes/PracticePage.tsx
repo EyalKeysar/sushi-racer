@@ -1,18 +1,15 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router';
-import { DEFAULT_SUSHI, type PassageDTO, type RacerDTO } from '@sushi/shared';
+import { DEFAULT_SUSHI, type PassageDTO } from '@sushi/shared';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
 import { useApi } from '../hooks/useApi';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { PassageText } from '../components/race/PassageText';
 import { useIdentity } from '../context/IdentityContext';
 import { usePracticeSession } from '../hooks/usePracticeSession';
-import { useCountdown } from '../hooks/useCountdown';
 import { useElapsed } from '../hooks/useElapsed';
 import { formatDuration } from '../lib/format';
-import { Track } from '../components/race/Track';
-import { CountdownOverlay } from '../components/race/CountdownOverlay';
-import { TypingPanel } from '../components/race/TypingPanel';
+import { SoloStage } from '../components/session/SoloStage';
 import { ResultsSummary } from '../components/race/ResultsSummary';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -53,15 +50,8 @@ function ReadOnlyPractice() {
 function Practice({ countdownMs }: { countdownMs?: number }) {
   const s = usePracticeSession(countdownMs);
   const { identity } = useIdentity();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const msLeft = useCountdown(s.phase === 'countdown' ? s.goAt : null);
   const elapsed = useElapsed(s.perfGo, s.phase === 'racing');
   const finishedMs = s.result?.durationMs ?? null;
-
-  // focus the input at GO
-  useEffect(() => {
-    if (s.phase === 'racing') inputRef.current?.focus();
-  }, [s.phase]);
 
   // Esc → new passage
   const newText = s.newText;
@@ -76,27 +66,35 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [newText]);
 
-  const racer: RacerDTO = useMemo(
-    () => ({
-      racerId: 'me',
-      displayName: identity?.displayName ?? 'You',
-      sushi: identity?.sushi ?? DEFAULT_SUSHI,
-      slot: 0,
-      isBot: false,
-      isHost: false,
-      connected: true,
-      status: s.phase === 'finished' ? 'FINISHED' : s.phase === 'racing' ? 'RACING' : 'WAITING',
-      progressChars: s.engine.progressChars,
-      wpm: s.result?.wpm ?? 0,
-      accuracy: null,
-      durationMs: null,
-      place: null,
-    }),
-    [identity, s.phase, s.engine.progressChars, s.result],
-  );
-
-  const raceStatus =
-    s.phase === 'racing' ? 'RACING' : s.phase === 'finished' ? 'FINISHED' : 'COUNTDOWN';
+  const results =
+    s.passage && s.phase === 'finished' && s.result ? (
+      <ResultsSummary
+        practice
+        place={null}
+        wpm={s.result.wpm}
+        accuracy={s.result.accuracy}
+        durationMs={s.result.durationMs}
+        passageLength={s.passage.text.length}
+        footer={
+          s.saveStatus.state === 'saved' ? (
+            <p className="text-sm text-correct">Saved to your profile ✓</p>
+          ) : s.saveStatus.state === 'error' ? (
+            <p className="text-sm text-error">Couldn't save: {s.saveStatus.message}</p>
+          ) : null
+        }
+        actions={
+          <>
+            <Button onClick={s.newText}>Practice again</Button>
+            <Button variant="secondary" onClick={s.retry}>
+              Retry this text
+            </Button>
+            <Link to="/race" className={buttonClasses('ghost')}>
+              Race others
+            </Link>
+          </>
+        }
+      />
+    ) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -127,56 +125,16 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
 
       {s.passage && s.phase !== 'loading' && s.phase !== 'error' && (
         <>
-          <Track
-            racers={[racer]}
-            you="me"
-            status={raceStatus}
-            passageLength={s.passage.text.length}
-            maxRacers={1}
-            showEmptySlots={false}
-            ownProgressChars={s.engine.progressChars}
-            overlay={s.phase === 'countdown' ? <CountdownOverlay msLeft={msLeft} /> : null}
+          <SoloStage
+            run={s.run}
+            racer={{
+              displayName: identity?.displayName ?? 'You',
+              sushi: identity?.sushi ?? DEFAULT_SUSHI,
+            }}
+            placeholder={s.phase === 'countdown' ? 'Get ready…' : undefined}
+            finishedSlot={<p className="font-medium text-correct">Finished! Nicely rolled.</p>}
+            between={results}
           />
-
-          {s.phase === 'finished' && s.result && (
-            <ResultsSummary
-              practice
-              place={null}
-              wpm={s.result.wpm}
-              accuracy={s.result.accuracy}
-              durationMs={s.result.durationMs}
-              passageLength={s.passage.text.length}
-              footer={
-                s.saveStatus.state === 'saved' ? (
-                  <p className="text-sm text-correct">Saved to your profile ✓</p>
-                ) : s.saveStatus.state === 'error' ? (
-                  <p className="text-sm text-error">Couldn't save: {s.saveStatus.message}</p>
-                ) : null
-              }
-              actions={
-                <>
-                  <Button onClick={s.newText}>Practice again</Button>
-                  <Button variant="secondary" onClick={s.retry}>
-                    Retry this text
-                  </Button>
-                  <Link to="/race" className={buttonClasses('ghost')}>
-                    Race others
-                  </Link>
-                </>
-              }
-            />
-          )}
-
-          <Card>
-            <TypingPanel
-              ref={inputRef}
-              engine={s.engine}
-              locked={s.phase !== 'racing'}
-              elapsedMs={s.phase === 'finished' ? (finishedMs ?? 0) : elapsed}
-              placeholder={s.phase === 'countdown' ? 'Get ready…' : undefined}
-              finishedSlot={<p className="font-medium text-correct">Finished! Nicely rolled.</p>}
-            />
-          </Card>
           <p className="text-sm text-muted">
             {s.passage.title} — {s.passage.author} ({s.passage.year})
           </p>

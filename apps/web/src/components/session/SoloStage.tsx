@@ -1,0 +1,85 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { makeRacer, type RacerDTO, type RacerStatus, type RaceStatus } from '@sushi/shared';
+import { useCountdown } from '../../hooks/useCountdown';
+import { useElapsed } from '../../hooks/useElapsed';
+import type { SoloPhase, SoloRun } from '../../hooks/useSoloRun';
+import { CountdownOverlay } from '../race/CountdownOverlay';
+import { Track } from '../race/Track';
+import { TypingPanel } from '../race/TypingPanel';
+import { Card } from '../ui/Card';
+
+export interface SoloStageProps {
+  run: SoloRun;
+  racer: Pick<RacerDTO, 'displayName' | 'sushi'>;
+  placeholder?: string;
+  /** replaces the input once the text is typed */
+  finishedSlot?: ReactNode;
+  /** shown between the belt and the typing card (results, messages) */
+  between?: ReactNode;
+}
+
+const RACER_STATUS: Record<SoloPhase, RacerStatus> = {
+  idle: 'WAITING',
+  countdown: 'WAITING',
+  racing: 'RACING',
+  finished: 'FINISHED',
+  failed: 'DNF',
+};
+
+const TRACK_STATUS: Record<SoloPhase, RaceStatus> = {
+  idle: 'COUNTDOWN',
+  countdown: 'COUNTDOWN',
+  racing: 'RACING',
+  finished: 'FINISHED',
+  failed: 'FINISHED',
+};
+
+/** A solo run on one belt: the track with its countdown, then the typing card. */
+export function SoloStage({ run, racer, placeholder, finishedSlot, between }: SoloStageProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const msLeft = useCountdown(run.phase === 'countdown' ? run.goAt : null);
+  const elapsed = useElapsed(run.perfGo, run.phase === 'racing');
+  const { engine, result } = run;
+
+  // focus the input at GO
+  useEffect(() => {
+    if (run.phase === 'racing') inputRef.current?.focus();
+  }, [run.phase]);
+
+  const me = makeRacer({
+    racerId: 'me',
+    displayName: racer.displayName,
+    sushi: racer.sushi,
+    status: RACER_STATUS[run.phase],
+    progressChars: engine.progressChars,
+    wpm: result?.wpm ?? 0,
+  });
+
+  return (
+    <>
+      <Track
+        racers={[me]}
+        you="me"
+        status={TRACK_STATUS[run.phase]}
+        passageLength={engine.state.text.length}
+        maxRacers={1}
+        showEmptySlots={false}
+        ownProgressChars={engine.progressChars}
+        overlay={run.phase === 'countdown' ? <CountdownOverlay msLeft={msLeft} /> : null}
+      />
+
+      {between}
+
+      <Card>
+        <TypingPanel
+          ref={inputRef}
+          engine={engine}
+          locked={run.phase !== 'racing'}
+          elapsedMs={run.phase === 'finished' ? (result?.durationMs ?? 0) : elapsed}
+          placeholder={placeholder}
+          finishedSlot={finishedSlot}
+        />
+      </Card>
+    </>
+  );
+}

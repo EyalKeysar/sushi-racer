@@ -1,21 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  accuracy,
-  PRACTICE_COUNTDOWN_MS,
-  RECENT_PASSAGES_TO_AVOID,
-  wpm,
-  type PassageDTO,
-} from '@sushi/shared';
+import { PRACTICE_COUNTDOWN_MS, RECENT_PASSAGES_TO_AVOID, type PassageDTO } from '@sushi/shared';
 import { apiGet, apiPost } from '../lib/api';
-import { useTypingEngine, type TypingEngine } from './useTypingEngine';
+import { useSoloRun, type SoloResult, type SoloRun } from './useSoloRun';
+import type { TypingEngine } from './useTypingEngine';
 
 export type PracticePhase = 'loading' | 'countdown' | 'racing' | 'finished' | 'error';
 
-export interface PracticeResult {
-  wpm: number;
-  accuracy: number;
-  durationMs: number;
-}
+export type PracticeResult = SoloResult;
 
 export type SaveStatus =
   { state: 'idle' | 'saving' | 'saved' } | { state: 'error'; message: string };
@@ -30,6 +21,8 @@ export interface PracticeSession {
   engine: TypingEngine;
   result: PracticeResult | null;
   saveStatus: SaveStatus;
+  /** the typing run itself, for `SoloStage` */
+  run: SoloRun;
   newText: () => void;
   retry: () => void;
 }
@@ -50,44 +43,43 @@ function rememberPassage(id: string) {
   localStorage.setItem(RECENT_KEY, JSON.stringify(next));
 }
 
-/** ARCH §15.4 – client-side practice race. */
+/** ARCH §15.4 – client-side practice race: passages and saving around a solo run. */
 export function usePracticeSession(countdownMs = PRACTICE_COUNTDOWN_MS): PracticeSession {
-  const [phase, setPhase] = useState<PracticePhase>('loading');
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [passage, setPassage] = useState<PassageDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [goAt, setGoAt] = useState<number | null>(null);
-  const [perfGo, setPerfGo] = useState<number | null>(null);
-  const [result, setResult] = useState<PracticeResult | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ state: 'idle' });
-  const engine = useTypingEngine(passage?.text ?? '', {
-    locked: phase !== 'racing',
-    perfGo,
-  });
-  const goTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadSeq = useRef(0);
 
-  const startCountdown = useCallback(
-    (p: PassageDTO) => {
-      if (goTimer.current) clearTimeout(goTimer.current);
-      engine.reset(p.text);
-      setResult(null);
-      setPerfGo(null);
-      const at = Date.now() + countdownMs;
-      setGoAt(at);
-      setPhase('countdown');
-      goTimer.current = setTimeout(() => {
-        setPerfGo(performance.now());
-        setPhase('racing');
-      }, countdownMs);
+  const run = useSoloRun({
+    countdownMs,
+    onFinish: (result, state) => {
+      if (!passage) return;
+      setSaveStatus({ state: 'saving' });
+      apiPost('/api/practice/results', {
+        passageId: passage.id,
+        durationMs: Math.max(1000, result.durationMs),
+        totalKeystrokes: state.totalKeystrokes,
+        correctKeystrokes: state.correctKeystrokes,
+      })
+        .then(() => setSaveStatus({ state: 'saved' }))
+        .catch((e: unknown) =>
+          setSaveStatus({
+            state: 'error',
+            message: e instanceof Error ? e.message : 'unknown error',
+          }),
+        );
     },
-    // engine.reset is stable
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [countdownMs],
-  );
+  });
+  const { start, stop } = run;
+  const runPhase = useRef(run.phase);
+  runPhase.current = run.phase;
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
-    setPhase('loading');
+    // a finished run keeps its time on screen while the next passage loads
+    if (runPhase.current !== 'finished') stop();
+    setLoadState('loading');
     setError(null);
     try {
       const exclude = recentIds().join(',');
@@ -97,62 +89,41 @@ export function usePracticeSession(countdownMs = PRACTICE_COUNTDOWN_MS): Practic
       if (seq !== loadSeq.current) return;
       rememberPassage(p.id);
       setPassage(p);
-      startCountdown(p);
+      setLoadState('ready');
+      start(p.text);
     } catch (e) {
       if (seq !== loadSeq.current) return;
       setError(e instanceof Error ? e.message : 'Could not load a passage');
-      setPhase('error');
+      setLoadState('error');
     }
-  }, [startCountdown]);
+  }, [start, stop]);
 
   useEffect(() => {
     void load();
-    return () => {
-      if (goTimer.current) clearTimeout(goTimer.current);
-    };
   }, [load]);
 
-  // finish detection
-  useEffect(() => {
-    if (phase !== 'racing' || !engine.state.finished || engine.finishedAtMs === null) return;
-    const durationMs = Math.max(1, engine.finishedAtMs);
-    setResult({
-      wpm: wpm(engine.state.text.length, durationMs),
-      accuracy: accuracy(engine.state.correctKeystrokes, engine.state.totalKeystrokes),
-      durationMs,
-    });
-    setPhase('finished');
-    if (passage) {
-      setSaveStatus({ state: 'saving' });
-      apiPost('/api/practice/results', {
-        passageId: passage.id,
-        durationMs: Math.max(1000, durationMs),
-        totalKeystrokes: engine.state.totalKeystrokes,
-        correctKeystrokes: engine.state.correctKeystrokes,
-      })
-        .then(() => setSaveStatus({ state: 'saved' }))
-        .catch((e: unknown) =>
-          setSaveStatus({
-            state: 'error',
-            message: e instanceof Error ? e.message : 'unknown error',
-          }),
-        );
-    }
-  }, [phase, engine.state, engine.finishedAtMs, passage]);
-
   const retry = useCallback(() => {
-    if (passage) startCountdown(passage);
-  }, [passage, startCountdown]);
+    if (passage) start(passage.text);
+  }, [passage, start]);
+
+  // practice never stops or fails a run, so the other run phases only occur while loading
+  const phase: PracticePhase =
+    loadState !== 'ready'
+      ? loadState
+      : run.phase === 'racing' || run.phase === 'finished'
+        ? run.phase
+        : 'countdown';
 
   return {
     phase,
     passage,
     error,
-    goAt,
-    perfGo,
-    engine,
-    result,
+    goAt: run.goAt,
+    perfGo: run.perfGo,
+    engine: run.engine,
+    result: run.result,
     saveStatus,
+    run,
     newText: () => void load(),
     retry,
   };
