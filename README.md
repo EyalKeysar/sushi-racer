@@ -77,6 +77,10 @@ the server on port 3000. (On macOS or Linux use `cp` instead of `Copy-Item`.)
 | `npm run e2e:edge`                   | browser tests in the installed Edge          |
 | `npm run db:migrate`                 | create a migration after changing the schema |
 
+GitHub runs the checks and the build on Linux and Windows, and the browser tests on Linux, for every
+push to `main` and every pull request (`.github/workflows/ci.yml`). The app itself never needs the
+internet.
+
 ## Run on a LAN (production)
 
 1. `npm ci`

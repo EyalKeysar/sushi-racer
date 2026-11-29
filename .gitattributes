@@ -1,2 +1,5 @@
+# every checkout uses LF, so the format check also passes on Windows
+* text=auto eol=lf
+
 # shell scripts run inside Linux containers
 *.sh text eol=lf
