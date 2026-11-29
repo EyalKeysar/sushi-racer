@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './scenery.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* typed text shows exactly the characters to type: no ligatures such as != drawn as one glyph */

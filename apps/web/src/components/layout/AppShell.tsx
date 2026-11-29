@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router';
 import { useFocusHeadingOnRouteChange } from '../../hooks/useFocusHeadingOnRouteChange';
+import { Scenery } from '../scenery/Scenery';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { NoticeBanner } from './NoticeBanner';
@@ -10,6 +11,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
+      <Scenery />
       <Header />
       <NoticeBanner />
       <main

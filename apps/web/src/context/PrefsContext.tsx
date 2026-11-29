@@ -19,6 +19,8 @@ interface Prefs {
   toggleTheme: () => void;
   /** 'classic' or the id of one of `worlds` */
   world: string;
+  /** the chosen world's theme; null for classic */
+  worldSpec: ThemeSpec | null;
   setWorld: (id: string) => void;
   worlds: readonly ThemeSpec[];
   reduceMotion: boolean;
@@ -81,6 +83,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
         theme,
         toggleTheme,
         world,
+        worldSpec: spec,
         setWorld,
         worlds: WORLDS,
         reduceMotion,
@@ -90,6 +93,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       {children}
     </PrefsContext.Provider>
   );
+}
+
+/** The world showing, if any; also usable without the provider. */
+export function useWorldSpec(): ThemeSpec | null {
+  return useContext(PrefsContext)?.worldSpec ?? null;
 }
 
 /** Theme without requiring the provider (falls back to the <html> class). */

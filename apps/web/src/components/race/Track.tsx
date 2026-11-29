@@ -1,7 +1,10 @@
-import type { RacerDTO, RaceStatus } from '@sushi/shared';
+import { progressPct, type RacerDTO, type RaceStatus } from '@sushi/shared';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { ChefCounter } from './ChefCounter';
 import { LaneBelt, LaneLabel, LaneStat } from './Lane';
+
+/** from here on the scenery reacts */
+const NEAR_FINISH_PCT = 80;
 
 export interface TrackProps {
   racers: RacerDTO[];
@@ -37,9 +40,18 @@ export function Track({
   const sorted = [...racers].sort((a, b) => a.slot - b.slot);
   const empty = showEmptySlots ? Math.max(0, maxRacers - sorted.length) : 0;
   const rows = Math.max(1, sorted.length + empty);
+  const progressOf = (r: RacerDTO) =>
+    r.racerId === you && ownProgressChars !== undefined ? ownProgressChars : r.progressChars;
+  const nearFinish =
+    status === 'RACING' &&
+    sorted.some((r) => progressPct(progressOf(r), passageLength) >= NEAR_FINISH_PCT);
 
   return (
-    <div className="relative rounded-lg border border-border bg-surface p-3 shadow-card">
+    <div
+      className={`relative rounded-lg border border-border bg-surface p-3 shadow-card ${
+        nearFinish ? 'race-near-finish' : ''
+      }`}
+    >
       <div
         className="grid grid-cols-[6rem_1fr_3rem] gap-y-2 md:grid-cols-[10rem_1fr_4.5rem_3rem]"
         style={{ gridTemplateRows: `repeat(${rows}, 3.5rem)` }}
@@ -52,8 +64,6 @@ export function Track({
         {sorted.map((r, i) => {
           const row = i + 1;
           const isYou = r.racerId === you;
-          const progress =
-            isYou && ownProgressChars !== undefined ? ownProgressChars : r.progressChars;
           return [
             <div key={`${r.racerId}-l`} style={{ gridColumn: 1, gridRow: row }}>
               <LaneLabel
@@ -69,7 +79,7 @@ export function Track({
                 status={status}
                 passageLength={passageLength}
                 beltWidth={beltWidth}
-                progressChars={progress}
+                progressChars={progressOf(r)}
               />
             </div>,
             <div
