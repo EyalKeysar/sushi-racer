@@ -37,6 +37,13 @@ export function registerRoomHandlers(socket: SrSocket, manager: RaceManager) {
     }),
   );
   socket.on(
+    'room:setRules',
+    wrap(schemas['room:setRules'], (p) => {
+      manager.rooms.setRules(identity, socket.id, p);
+      return null;
+    }),
+  );
+  socket.on(
     'room:rematch',
     wrap(schemas['room:rematch'], () => {
       manager.rooms.rematch(identity, socket.id);

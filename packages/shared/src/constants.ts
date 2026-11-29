@@ -100,6 +100,8 @@ export const GUEST_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 export const SESSION_COOKIE = 'sr_session';
 export const GUEST_COOKIE = 'sr_guest';
 
+export const FOG_LEVELS = ['MIST', 'FOG', 'WHITEOUT'] as const;
+
 export const LEADERBOARD_SIZE = 50;
 export const AVG_BOARD_MIN_RACES = 10;
 export const PROFILE_CHART_POINTS = 50;

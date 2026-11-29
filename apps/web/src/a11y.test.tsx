@@ -21,6 +21,7 @@ const snapshot: RaceSnapshot = {
   status: 'COUNTDOWN',
   passage: { id: 'p', text: 'ab cd', title: 'T', author: 'A', year: 1900 },
   racers: [makeRacer({ racerId: 'g:me', slot: 0, status: 'WAITING' })],
+  rules: { suddenDeath: false, fog: null },
   maxRacers: 5,
   spectatorCount: 0,
   you: 'g:me',

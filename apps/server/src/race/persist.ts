@@ -1,3 +1,4 @@
+import { encodeRules, isRanked } from '@sushi/shared';
 import { log } from '../logger';
 import type { ResultRecorder } from '../results/recorder';
 import type { Race } from './Race';
@@ -5,6 +6,8 @@ import type { Race } from './Race';
 /** ARCH §11.1 – store one Race row + one RaceResult per racer. Never throws. */
 export async function saveRaceResults(results: ResultRecorder, race: Race): Promise<void> {
   if (race.goAt === null) return;
+  const rules = encodeRules(race.rules);
+  const ranked = isRanked(race.rules, 'prose');
   try {
     await results.recordRace({
       id: race.raceId,
@@ -21,6 +24,8 @@ export async function saveRaceResults(results: ResultRecorder, race: Race): Prom
         displayName: r.displayName,
         sushi: r.sushi,
         mode: race.mode,
+        rules,
+        ranked,
         slot: r.slot,
         place: r.status === 'FINISHED' ? r.place : null,
         finished: r.status === 'FINISHED',

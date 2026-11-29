@@ -15,5 +15,9 @@ export async function claimGuest(
     where: { guestId },
     data: { userId: user.id, guestId: null, displayName: user.username },
   });
+  await db.gameResult.updateMany({
+    where: { guestId },
+    data: { userId: user.id, guestId: null },
+  });
   return moved.count;
 }

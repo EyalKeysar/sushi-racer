@@ -110,6 +110,25 @@ describe('socket handshake', () => {
     b.close();
   });
 
+  it('validates room:setRules and applies it for the host', async () => {
+    const { cookie } = await srv.newGuest();
+    const host = await connectClient(srv.url, cookie);
+    const created = await emitAck<{ code: string }>(host, 'room:create', {});
+    if (!created.ok) throw new Error('no room');
+    await emitAck(host, 'room:join', { code: created.data.code });
+    for (const bad of [{}, { suddenDeath: 'yes', fog: null }, { suddenDeath: true, fog: 'DUSK' }]) {
+      const res = await emitAck<null>(host, 'room:setRules', bad);
+      expect(res).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+    }
+    const ok = await emitAck<null>(host, 'room:setRules', { suddenDeath: true, fog: 'MIST' });
+    expect(ok).toEqual({ ok: true, data: null });
+    expect(srv.manager.rooms.byCode.get(created.data.code)!.rules).toEqual({
+      suddenDeath: true,
+      fog: 'MIST',
+    });
+    host.close();
+  });
+
   it('acks VALIDATION for a bad payload', async () => {
     const { cookie } = await srv.newGuest();
     const s = await connectClient(srv.url, cookie);

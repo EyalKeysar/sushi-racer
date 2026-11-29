@@ -10,6 +10,10 @@ export interface ResultRow {
   displayName: string;
   sushi: string;
   mode: RaceMode;
+  /** `encodeRules` of the rules it was typed under */
+  rules: string;
+  /** whether it counts toward WPM statistics */
+  ranked: boolean;
   slot: number;
   place: number | null;
   finished: boolean;

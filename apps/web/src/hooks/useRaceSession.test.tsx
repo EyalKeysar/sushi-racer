@@ -23,6 +23,7 @@ function snapshot(p: Partial<RaceSnapshot> = {}): RaceSnapshot {
       makeRacer({ racerId: 'g:me', slot: 0, status: 'WAITING' }),
       makeRacer({ racerId: 'b:1', slot: 1, isBot: true, status: 'WAITING' }),
     ],
+    rules: { suddenDeath: false, fog: null },
     maxRacers: 5,
     spectatorCount: 0,
     you: 'g:me',

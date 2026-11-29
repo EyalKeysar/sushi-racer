@@ -27,6 +27,9 @@ export async function getProfile(
 
   const finished = results.filter((r) => r.finished);
   const competitive = finished.filter((r) => r.mode === 'PUBLIC' || r.mode === 'PRIVATE');
+  // speeds use ranked results only; the counts and the recent list show everything
+  const ranked = finished.filter((r) => r.ranked);
+  const rankedBest = competitive.filter((r) => r.ranked).map((r) => r.wpm);
 
   return {
     username: user.username,
@@ -35,11 +38,11 @@ export async function getProfile(
     races: competitive.length,
     wins: finished.filter((r) => r.place === 1 && r.race.racerCount >= 2).length,
     practiceRaces: results.filter((r) => r.mode === 'PRACTICE').length,
-    avgWpmAll: average(finished.map((r) => r.wpm)),
-    avgWpmLast10: average(finished.slice(0, 10).map((r) => r.wpm)),
-    bestWpm: competitive.length ? round2(Math.max(...competitive.map((r) => r.wpm))) : null,
-    avgAccuracy: average(finished.flatMap((r) => (r.accuracy === null ? [] : [r.accuracy]))),
-    chart: finished
+    avgWpmAll: average(ranked.map((r) => r.wpm)),
+    avgWpmLast10: average(ranked.slice(0, 10).map((r) => r.wpm)),
+    bestWpm: rankedBest.length ? round2(Math.max(...rankedBest)) : null,
+    avgAccuracy: average(ranked.flatMap((r) => (r.accuracy === null ? [] : [r.accuracy]))),
+    chart: ranked
       .slice(0, PROFILE_CHART_POINTS)
       .reverse()
       .map((r) => ({

@@ -30,6 +30,7 @@ export function snapshot(race: Race, forRacerId: string | null): RaceSnapshot {
     mode: race.mode,
     roomCode: race.roomCode,
     status: race.status,
+    rules: race.rules,
     passage: race.passage,
     racers: [...race.racers].sort((a, b) => a.slot - b.slot).map((r) => toRacerDTO(race, r)),
     maxRacers: race.maxRacers,

@@ -75,6 +75,18 @@ describe('accounts', () => {
     expect(stale.body.identity.id).not.toBe(guest.id);
   });
 
+  it('moves the guest’s game results to the new account', async () => {
+    const agent = request.agent(app);
+    const guest = (await agent.get('/api/me')).body.identity;
+    await agent
+      .post('/api/games/results')
+      .send({ game: 'ENDLESS', score: 12, durationMs: 12_000, meta: { chars: 30 } });
+    const res = await signup(agent, { username: uniqueName(), password: PASSWORD });
+    const rows = await prisma.gameResult.findMany({ where: { userId: res.body.identity.id } });
+    expect(rows.map((r) => [r.score, r.guestId])).toEqual([[12, null]]);
+    expect(await prisma.gameResult.count({ where: { guestId: guest.id } })).toBe(0);
+  });
+
   it('rejects invalid, reserved and taken usernames, and short passwords', async () => {
     const username = uniqueName();
     await signup(request.agent(app), { username, password: PASSWORD });

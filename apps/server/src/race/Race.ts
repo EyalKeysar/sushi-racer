@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   accuracy as accuracyPct,
+  DEFAULT_RULES,
   PRIVATE_MAX_RACERS,
   PUBLIC_MAX_RACERS,
   PUBLIC_MIN_RACERS,
@@ -15,11 +16,13 @@ import {
   type PassageDTO,
   type ProgressPayload,
   type RacerDTO,
+  type RaceRules,
   type RaceSnapshot,
   type RaceStatus,
   type Rng,
 } from '@sushi/shared';
 import { GameError } from './errors';
+import { hooksFor } from './hooksFor';
 import * as members from './raceMembers';
 import * as output from './raceOutput';
 import { compactSlots, humanRacerId, resetRacer } from './raceRacers';
@@ -56,6 +59,8 @@ export class Race {
   readonly now: () => number;
   readonly rng: Rng;
   hooks: RaceRule[];
+  /** the table rules; change them with `setRules` */
+  rules: RaceRules = { ...DEFAULT_RULES };
   roundId = randomUUID();
   roomCode: string | null;
   passage: PassageDTO;
@@ -136,6 +141,16 @@ export class Race {
     if (creator?.connected) return creator.racerId;
     const first = [...this.connectedHumans].sort((a, b) => a.joinSeq - b.joinSeq)[0];
     return first?.racerId ?? null;
+  }
+
+  /** private lobby only: change the table rules (a rematch keeps them) */
+  setRules(rules: RaceRules) {
+    if (this.mode !== 'PRIVATE' || this.status !== 'WAITING') {
+      throw new GameError('BAD_STATE', 'The race already started');
+    }
+    this.rules = { ...rules };
+    this.hooks = hooksFor(this.rules);
+    this.broadcastState();
   }
 
   // ---------- spectators (private rooms + public spectating) ----------

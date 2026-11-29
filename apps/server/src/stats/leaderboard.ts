@@ -58,6 +58,7 @@ async function compute(
       userId: { not: null },
       isBot: false,
       finished: true,
+      ranked: true,
       mode: { in: ['PUBLIC', 'PRIVATE'] },
       ...(period === 'week' ? { createdAt: { gte: new Date(now - WEEK_MS) } } : {}),
     },

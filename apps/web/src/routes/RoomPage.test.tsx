@@ -27,6 +27,7 @@ function snapshot(p: Partial<RaceSnapshot> = {}): RaceSnapshot {
     status: 'WAITING',
     passage: { id: 'p', text: 'ab cd', title: 'T', author: 'A', year: 1900 },
     racers: [me({ isHost: true })],
+    rules: { suddenDeath: false, fog: null },
     maxRacers: 10,
     spectatorCount: 0,
     you: 'g:me',

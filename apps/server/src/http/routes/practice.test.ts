@@ -28,6 +28,28 @@ describe('POST /api/practice/results', () => {
     expect(rows[0]?.mode).toBe('PRACTICE');
   });
 
+  it('stores the rules, and does not rank a foggy run', async () => {
+    const me = await request(app).get('/api/me');
+    const cookie = cookieHeader(me.headers['set-cookie']);
+    const body = {
+      passageId: 'thoreau-walden-1',
+      durationMs: 60000,
+      totalKeystrokes: 212,
+      correctKeystrokes: 212,
+    };
+    for (const rules of [undefined, 'SD', 'FOG:FOG']) {
+      const res = await request(app)
+        .post('/api/practice/results')
+        .set('Cookie', cookie)
+        .send({ ...body, rules });
+      expect(res.status).toBe(201);
+    }
+    const rows = await prisma.raceResult.findMany({ where: { guestId: me.body.identity.id } });
+    expect(rows.map((r) => `${r.rules}:${r.ranked}`).sort()).toEqual(
+      [':true', 'FOG:FOG:false', 'SD:true'].sort(),
+    );
+  });
+
   it('rejects bad input', async () => {
     const base = {
       passageId: 'thoreau-walden-1',

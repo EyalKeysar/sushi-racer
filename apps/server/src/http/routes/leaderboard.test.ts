@@ -41,6 +41,7 @@ describe('GET /api/leaderboard', () => {
     await createResult({ userId: b.id, wpm: 70 });
     await createResult({ userId: b.id, wpm: 170, isBot: true });
     await createResult({ guestId: guest.id, wpm: 200 });
+    await createResult({ userId: b.id, wpm: 190, ranked: false });
 
     const { rows, you } = await get('?board=best&period=all');
     expect(rows).toEqual([

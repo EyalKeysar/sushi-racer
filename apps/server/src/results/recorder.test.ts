@@ -14,6 +14,8 @@ function row(slot: number, over: Partial<ResultRow> = {}): ResultRow {
     displayName: `racer ${slot}`,
     sushi: 'tamago',
     mode: 'PUBLIC',
+    rules: '',
+    ranked: true,
     slot,
     place: slot + 1,
     finished: true,

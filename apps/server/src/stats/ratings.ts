@@ -24,7 +24,7 @@ export function createRatings(prisma: PrismaClient, now: () => number = Date.now
     const hit = cache.get(identity.id);
     if (hit && now() - hit.at < CACHE_MS) return;
     const rows = await prisma.raceResult.findMany({
-      where: { userId: identity.id, finished: true },
+      where: { userId: identity.id, finished: true, ranked: true },
       orderBy: { createdAt: 'desc' },
       take: 10,
       select: { wpm: true },

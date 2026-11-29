@@ -5,6 +5,7 @@ import {
   PRIVATE_IDLE_CLOSE_MS,
   PRIVATE_MIN_TO_START,
   type Identity,
+  type RaceRules,
   type RaceSnapshot,
 } from '@sushi/shared';
 import { toDTO, type PassageService } from '../passages/passageService';
@@ -77,6 +78,10 @@ export class Rooms {
     if (!race.racer(racerId)?.isBot) throw new GameError('NOT_IN_RACE', 'No such bot');
     race.removeRacer(racerId);
     race.broadcastState();
+  }
+
+  setRules(identity: Identity, socketId: string, rules: RaceRules) {
+    this.hostedLobby(identity, socketId).setRules(rules);
   }
 
   start(identity: Identity, socketId: string) {

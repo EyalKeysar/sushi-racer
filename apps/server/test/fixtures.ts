@@ -20,6 +20,7 @@ export interface ResultInput {
   finished?: boolean;
   racerCount?: number;
   isBot?: boolean;
+  ranked?: boolean;
   createdAt?: Date;
 }
 
@@ -41,6 +42,7 @@ export async function createResult(r: ResultInput) {
           userId: r.userId,
           guestId: r.guestId,
           isBot: r.isBot ?? false,
+          ranked: r.ranked ?? true,
           displayName: 'x',
           sushi: 'tamago',
           mode,

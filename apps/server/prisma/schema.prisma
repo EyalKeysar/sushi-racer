@@ -18,6 +18,7 @@ model User {
   createdAt     DateTime     @default(now())
   sessions      Session[]
   results       RaceResult[]
+  gameResults   GameResult[]
 }
 
 model Session {
@@ -86,9 +87,27 @@ model RaceResult {
   accuracy      Float?
   durationMs    Int?
   progressChars Int
+  rules         String   @default("")
+  ranked        Boolean  @default(true)
   createdAt     DateTime @default(now())
 
   @@index([userId, createdAt])
   @@index([guestId])
   @@index([mode, createdAt])
+}
+
+model GameResult {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestId    String?
+  game       String
+  score      Int
+  durationMs Int
+  meta       String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([game, score])
+  @@index([userId, game, createdAt])
+  @@index([guestId])
 }

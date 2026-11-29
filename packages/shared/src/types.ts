@@ -5,6 +5,16 @@ export type RaceMode = 'PUBLIC' | 'PRIVATE' | 'PRACTICE';
 export type RaceStatus = 'WAITING' | 'COUNTDOWN' | 'RACING' | 'FINISHED';
 export type RacerStatus = 'WAITING' | 'RACING' | 'FINISHED' | 'DNF';
 
+export type FogLevel = 'MIST' | 'FOG' | 'WHITEOUT';
+/** how a race or a practice run is played */
+export interface RaceRules {
+  suddenDeath: boolean;
+  fog: FogLevel | null;
+}
+export type TextKind = 'prose' | 'code';
+/** the games that store a `GameResult` */
+export type GameKind = 'ENDLESS' | 'SUDDEN_DEATH' | 'SENSEI' | 'BOSS' | 'DEFENSE' | 'RAID' | 'RUN';
+
 export interface Identity {
   kind: 'user' | 'guest';
   /** User.id or Guest.id */
@@ -51,6 +61,7 @@ export interface RaceSnapshot {
   mode: 'PUBLIC' | 'PRIVATE';
   roomCode: string | null;
   status: RaceStatus;
+  rules: RaceRules;
   passage: PassageDTO;
   /** sorted by slot */
   racers: RacerDTO[];
@@ -121,6 +132,16 @@ export interface LeaderboardRow {
   wpm: number;
   accuracy: number | null;
   races: number;
+}
+
+export interface GameBoardRow {
+  rank: number;
+  username: string;
+  sushi: SushiKind;
+  score: number;
+  durationMs: number;
+  /** ISO date */
+  createdAt: string;
 }
 
 export type ErrorCode =

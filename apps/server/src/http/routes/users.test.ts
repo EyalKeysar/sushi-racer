@@ -86,6 +86,30 @@ describe('GET /api/users/:username', () => {
     expect(p.recent).toHaveLength(20);
   });
 
+  it('counts an unranked result but leaves it out of the speeds', async () => {
+    const user = await createUser('fog');
+    await createResult({ userId: user.id, wpm: 40, accuracy: 90, place: 2, createdAt: at(1) });
+    await createResult({
+      userId: user.id,
+      wpm: 200,
+      accuracy: 100,
+      place: 1,
+      ranked: false,
+      createdAt: at(2),
+    });
+    const p = (await request(app).get(`/api/users/${user.username}`)).body.profile;
+    expect(p).toMatchObject({
+      races: 2,
+      wins: 1,
+      avgWpmAll: 40,
+      avgWpmLast10: 40,
+      bestWpm: 40,
+      avgAccuracy: 90,
+    });
+    expect(p.chart.map((c: { wpm: number }) => c.wpm)).toEqual([40]);
+    expect(p.recent.map((r: { wpm: number }) => r.wpm)).toEqual([200, 40]);
+  });
+
   it('returns null stats for a new user', async () => {
     const user = await createUser('fresh');
     const p = (await request(app).get(`/api/users/${user.username}`)).body.profile;

@@ -14,6 +14,7 @@ import { usersRouter } from './http/routes/users';
 import { leaderboardRouter } from './http/routes/leaderboard';
 import { passagesRouter } from './http/routes/passages';
 import { practiceRouter } from './http/routes/practice';
+import { gamesRouter } from './http/routes/games';
 import { statsRouter } from './http/routes/stats';
 import type { RaceManager } from './race/RaceManager';
 import type { SrServer } from './realtime/io';
@@ -55,6 +56,7 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   api.use(leaderboardRouter(deps));
   api.use(passagesRouter(deps));
   api.use(practiceRouter(deps));
+  api.use(gamesRouter(deps));
   api.use(statsRouter(live?.manager ?? null));
   api.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'Not found')));
   app.use('/api', api);

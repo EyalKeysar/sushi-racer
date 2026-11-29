@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import { accuracy, round2, wpm, type FinishResultDTO } from '@sushi/shared';
+import { accuracy, decodeRules, isRanked, round2, wpm, type FinishResultDTO } from '@sushi/shared';
 import type { Deps } from '../../deps';
 import { notFound } from '../errors';
 
@@ -11,6 +11,7 @@ const bodySchema = z
     durationMs: z.number().int().min(1000).max(3_600_000),
     totalKeystrokes: z.number().int().min(0).max(100_000),
     correctKeystrokes: z.number().int().min(0).max(100_000),
+    rules: z.string().max(100).default(''),
   })
   .refine((b) => b.correctKeystrokes <= b.totalKeystrokes, {
     message: 'correctKeystrokes cannot exceed totalKeystrokes',
@@ -50,6 +51,8 @@ export function practiceRouter(deps: Deps) {
           displayName: id.displayName,
           sushi: id.sushi,
           mode: 'PRACTICE',
+          rules: body.rules,
+          ranked: isRanked(decodeRules(body.rules), 'prose'),
           slot: 0,
           place: null,
           finished: true,

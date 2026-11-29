@@ -1,4 +1,4 @@
-import type { ErrorCode, FinishResultDTO, RaceSnapshot, RaceTickDTO } from './types';
+import type { ErrorCode, FinishResultDTO, RaceRules, RaceSnapshot, RaceTickDTO } from './types';
 
 export type AckResponse<T> =
   { ok: true; data: T } | { ok: false; error: { code: ErrorCode; message: string } };
@@ -27,6 +27,7 @@ export interface ClientToServerEvents {
   'room:addBot': (p: Empty, ack: Ack<null>) => void;
   'room:removeBot': (p: { racerId: string }, ack: Ack<null>) => void;
   'room:start': (p: Empty, ack: Ack<null>) => void;
+  'room:setRules': (p: RaceRules, ack: Ack<null>) => void;
   'room:rematch': (p: Empty, ack: Ack<null>) => void;
   'race:leave': (p: Empty, ack: Ack<null>) => void;
   'race:progress': (p: ProgressPayload) => void;
