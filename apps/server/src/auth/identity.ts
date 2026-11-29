@@ -29,7 +29,7 @@ export function guestIdentity(g: Pick<Guest, 'id' | 'displayName' | 'sushi'>): I
 }
 
 /** `u:<id>` / `g:<id>` – also used as racerId for humans. */
-export function identityKey(id: Identity): string {
+export function identityKey(id: Pick<Identity, 'kind' | 'id'>): string {
   return `${id.kind === 'user' ? 'u' : 'g'}:${id.id}`;
 }
 

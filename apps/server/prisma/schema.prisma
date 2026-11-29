@@ -52,6 +52,7 @@ model Passage {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   races     Race[]
+  dailies   DailySpecial[]
 }
 
 model Race {
@@ -110,4 +111,28 @@ model GameResult {
   @@index([game, score])
   @@index([userId, game, createdAt])
   @@index([guestId])
+}
+
+/** the passage everyone gets on one day (server local time, YYYY-MM-DD) */
+model DailySpecial {
+  date      String   @id
+  passageId String
+  passage   Passage  @relation(fields: [passageId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model DailyAttempt {
+  id          String    @id @default(cuid())
+  date        String
+  /** "u:<id>" or "g:<id>" (auth/identity.identityKey) */
+  identityKey String
+  userId      String?
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  wpm         Float?
+  accuracy    Float?
+  durationMs  Int?
+
+  @@unique([date, identityKey])
+  @@index([date, wpm])
 }

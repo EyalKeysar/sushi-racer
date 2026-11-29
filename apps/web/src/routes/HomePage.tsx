@@ -6,6 +6,7 @@ import { HeroBelt } from '../components/race/HeroBelt';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
 import { YourStats } from '../components/profile/YourStats';
+import { DailyCard } from '../components/daily/DailyCard';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
@@ -111,7 +112,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="grid gap-6 md:grid-cols-3">
+      <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <h2 className="font-display text-xl font-semibold">Live now</h2>
           {offline ? (
@@ -127,6 +128,7 @@ export function HomePage() {
             </ul>
           )}
         </Card>
+        <DailyCard />
         <YourStats />
         <Card>
           <h2 className="font-display text-xl font-semibold">How it works</h2>

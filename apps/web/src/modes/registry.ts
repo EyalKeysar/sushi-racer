@@ -24,4 +24,11 @@ export const MODES: readonly ModeDef[] = [
     to: '/practice',
     group: 'solo',
   },
+  {
+    id: 'daily',
+    name: 'Daily Special',
+    description: 'One shared passage a day. One try.',
+    to: '/daily',
+    group: 'solo',
+  },
 ];

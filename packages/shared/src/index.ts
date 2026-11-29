@@ -9,4 +9,5 @@ export * from './rng';
 export * from './racer';
 export * from './rules';
 export * from './games';
+export * from './daily';
 export * from './validation';

@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
+import { identityKey } from './identity';
 
 /** PRD US-04 AC4 / E19 – move a guest's results to a new account. Returns how many moved. */
 export async function claimGuest(
@@ -19,5 +20,24 @@ export async function claimGuest(
     where: { guestId },
     data: { userId: user.id, guestId: null },
   });
+  await claimDailyAttempts(db, guestId, user.id);
   return moved.count;
+}
+
+/** One attempt per day: a day the account already played keeps the guest's row as it is. */
+async function claimDailyAttempts(
+  db: PrismaClient | Prisma.TransactionClient,
+  guestId: string,
+  userId: string,
+) {
+  const guestKey = identityKey({ kind: 'guest', id: guestId });
+  const userKey = identityKey({ kind: 'user', id: userId });
+  const taken = await db.dailyAttempt.findMany({
+    where: { identityKey: userKey },
+    select: { date: true },
+  });
+  await db.dailyAttempt.updateMany({
+    where: { identityKey: guestKey, date: { notIn: taken.map((a) => a.date) } },
+    data: { identityKey: userKey, userId },
+  });
 }

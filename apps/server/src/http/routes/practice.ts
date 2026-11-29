@@ -4,19 +4,15 @@ import { z } from 'zod';
 import { accuracy, decodeRules, isRanked, round2, wpm, type FinishResultDTO } from '@sushi/shared';
 import type { Deps } from '../../deps';
 import { notFound } from '../errors';
+import { KEYSTROKES, keystrokesAddUp, typedRunShape } from '../typedRun';
 
 const bodySchema = z
   .object({
+    ...typedRunShape,
     passageId: z.string().min(1).max(100),
-    durationMs: z.number().int().min(1000).max(3_600_000),
-    totalKeystrokes: z.number().int().min(0).max(100_000),
-    correctKeystrokes: z.number().int().min(0).max(100_000),
     rules: z.string().max(100).default(''),
   })
-  .refine((b) => b.correctKeystrokes <= b.totalKeystrokes, {
-    message: 'correctKeystrokes cannot exceed totalKeystrokes',
-    path: ['correctKeystrokes'],
-  });
+  .refine(keystrokesAddUp, KEYSTROKES);
 
 /** ARCH A8 – POST /api/practice/results (trusted, no anti-cheat). */
 export function practiceRouter(deps: Deps) {

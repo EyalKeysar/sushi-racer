@@ -168,7 +168,8 @@ export type ErrorCode =
   | 'NOT_IN_RACE'
   | 'REPLACED'
   | 'NO_RACES'
-  | 'NO_IDENTITY';
+  | 'NO_IDENTITY'
+  | 'ALREADY_PLAYED';
 
 export interface ApiErrorBody {
   error: { code: ErrorCode; message: string; fields?: Record<string, string> };
