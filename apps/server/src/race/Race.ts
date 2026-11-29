@@ -1,14 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
   accuracy as accuracyPct,
-  BOT_NAMES,
   PRIVATE_MAX_RACERS,
   PUBLIC_MAX_RACERS,
   PUBLIC_MIN_RACERS,
   RECENT_PASSAGES_TO_AVOID,
-  RECONNECT_GRACE_MS,
   round2,
-  SUSHI_KINDS,
   TICK_MS,
   timeLimitMs,
   wpm,
@@ -22,9 +19,14 @@ import {
   type RaceStatus,
   type Rng,
 } from '@sushi/shared';
-import { Bot, botTargetWpm } from './Bot';
 import { GameError } from './errors';
+import * as members from './raceMembers';
+import * as output from './raceOutput';
+import { compactSlots, humanRacerId, resetRacer } from './raceRacers';
+import type { RaceRule } from './rules';
 import type { RaceEmitter, RacerState, RaceTimings } from './types';
+
+export { humanRacerId };
 
 export interface RaceOptions {
   mode: 'PUBLIC' | 'PRIVATE';
@@ -40,10 +42,8 @@ export interface RaceOptions {
   onFinished?: (race: Race) => void;
   /** public: called when the last human leaves before RACING */
   onEmpty?: (race: Race) => void;
-}
-
-export function humanRacerId(id: Identity): string {
-  return `${id.kind === 'user' ? 'u' : 'g'}:${id.id}`;
+  /** the mode's rules */
+  hooks?: RaceRule[];
 }
 
 /** One race (public) or room (private): ARCH §11 state machine. Knows nothing about Socket.IO. */
@@ -51,6 +51,11 @@ export class Race {
   readonly channelId = randomUUID();
   readonly mode: 'PUBLIC' | 'PRIVATE';
   readonly createdAt: number;
+  readonly opts: RaceOptions;
+  readonly emitter: RaceEmitter;
+  readonly now: () => number;
+  readonly rng: Rng;
+  hooks: RaceRule[];
   roundId = randomUUID();
   roomCode: string | null;
   passage: PassageDTO;
@@ -71,17 +76,19 @@ export class Race {
   queued = new Map<string, Identity>();
   /** private: idle-close timer while no human is connected */
   idleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** counters for join order and bot ids */
+  joinSeq = 0;
+  botCounter = 0;
 
-  private readonly opts: RaceOptions;
-  private readonly now: () => number;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private nextPlace = 1;
-  private joinSeq = 0;
-  private botCounter = 0;
 
   constructor(opts: RaceOptions) {
     this.opts = opts;
+    this.emitter = opts.emitter;
+    this.rng = opts.rng;
+    this.hooks = opts.hooks ?? [];
     this.mode = opts.mode;
     this.passage = opts.passage;
     this.recentPassageIds = [opts.passage.id];
@@ -165,140 +172,40 @@ export class Race {
     this.racerCountAtGo = 0;
     this.nextPlace = 1;
     this.racers = this.racers.filter((r) => r.isBot || r.connected);
-    const promoted: Array<{ socketId: string; identity: Identity }> = [];
-    for (const [socketId, identity] of [...this.queued]) {
-      if (this.racers.length >= this.maxRacers) break;
-      // a second tab of someone who already has a seat stays a spectator
-      if (this.racer(humanRacerId(identity))) continue;
-      this.queued.delete(socketId);
-      this.spectators.delete(socketId);
-      this.racers.push(
-        this.newRacer({
-          racerId: humanRacerId(identity),
-          identity,
-          isBot: false,
-          displayName: identity.displayName,
-          sushi: identity.sushi,
-          socketId,
-        }),
-      );
-      promoted.push({ socketId, identity });
-    }
+    const promoted = members.promoteQueued(this);
     for (const r of this.racers) {
-      r.status = 'WAITING';
-      r.committed = 0;
-      r.progressChars = 0;
-      r.wpm = 0;
-      r.accuracy = null;
-      r.durationMs = null;
-      r.place = null;
-      if (r.bot) r.bot = new Bot(passage.text, r.bot.targetWpm, this.opts.rng);
+      resetRacer(this, r);
+      for (const hook of this.hooks) hook.onRoundReset?.(this, r);
     }
-    this.compactSlots();
+    compactSlots(this.racers);
     this.broadcastState();
     return { promoted };
   }
 
-  // ---------- membership ----------
+  // ---------- membership (raceMembers.ts) ----------
 
   addHuman(identity: Identity, socketId: string): RacerState {
-    const racerId = humanRacerId(identity);
-    const existing = this.racer(racerId);
-    if (existing) {
-      existing.socketId = socketId;
-      existing.connected = true;
-      existing.disconnectedAt = null;
-      this.broadcastState();
-      return existing;
-    }
-    if (this.racers.length >= this.maxRacers) throw new GameError('ROOM_FULL', 'This race is full');
-    const r = this.newRacer({
-      racerId,
-      identity,
-      isBot: false,
-      displayName: identity.displayName,
-      sushi: identity.sushi,
-      socketId,
-    });
-    this.racers.push(r);
-    if (
-      this.mode === 'PUBLIC' &&
-      this.status === 'WAITING' &&
-      this.racers.length >= this.maxRacers
-    ) {
-      this.startCountdown();
-    } else {
-      this.broadcastState();
-    }
-    return r;
+    return members.addHuman(this, identity, socketId);
   }
 
-  addBot(baseWpm = this.humanBaseWpm()): RacerState {
-    if (this.racers.length >= this.maxRacers) throw new GameError('ROOM_FULL', 'This race is full');
-    const used = new Set(this.racers.map((r) => r.displayName));
-    const name = BOT_NAMES.find((n) => !used.has(n)) ?? `Bot ${this.botCounter + 1}`;
-    const target = botTargetWpm(baseWpm, this.opts.rng);
-    const r = this.newRacer({
-      racerId: `b:${++this.botCounter}`,
-      identity: null,
-      isBot: true,
-      displayName: name,
-      sushi: this.opts.rng.pick(SUSHI_KINDS),
-      socketId: null,
-    });
-    r.bot = new Bot(this.passage.text, target, this.opts.rng);
-    this.racers.push(r);
-    return r;
+  addBot(baseWpm?: number): RacerState {
+    return members.addBot(this, baseWpm);
   }
 
-  /** Remove a racer entirely (only before RACING, or bots). */
   removeRacer(racerId: string) {
-    this.racers = this.racers.filter((r) => r.racerId !== racerId);
-    if (this.status === 'WAITING') this.compactSlots();
+    members.removeRacer(this, racerId);
   }
 
-  /** Public late join: replace the highest-slot bot with a human. */
   replaceBotWith(identity: Identity, socketId: string): RacerState {
-    const bot = [...this.racers].reverse().find((r) => r.isBot);
-    if (!bot) throw new GameError('ROOM_FULL', 'This race is full');
-    this.racers = this.racers.filter((r) => r !== bot);
-    return this.addHuman(identity, socketId);
+    return members.replaceBotWith(this, identity, socketId);
   }
 
-  /** race:leave semantics (PRD E8/E10). */
   leave(racerId: string): void {
-    const r = this.racer(racerId);
-    if (!r) return;
-    if (this.status === 'WAITING' || this.status === 'COUNTDOWN') {
-      this.removeRacer(racerId);
-      this.broadcastState();
-      if (this.humans.length === 0 && this.mode === 'PUBLIC') {
-        this.dispose();
-        this.opts.onEmpty?.(this);
-      }
-      return;
-    }
-    if (this.status === 'RACING') {
-      if (r.status === 'RACING') this.markDnf(r);
-      r.socketId = null;
-      r.connected = false;
-      this.broadcastState();
-      this.checkEnd();
-      return;
-    }
-    // FINISHED: just detach (the host may change)
-    r.socketId = null;
-    r.connected = false;
-    this.broadcastState();
+    members.leave(this, racerId);
   }
 
-  /** Socket dropped mid-race: keep the slot (grace handling in T23). */
   markDisconnected(racerId: string) {
-    const r = this.racer(racerId);
-    if (!r) return;
-    r.connected = false;
-    r.disconnectedAt = this.now();
-    this.broadcastState();
+    members.markDisconnected(this, racerId);
   }
 
   // ---------- state machine ----------
@@ -325,6 +232,7 @@ export class Race {
     for (const r of this.racers) r.status = 'RACING';
     this.tickTimer = setInterval(() => this.tick(), TICK_MS);
     this.later((this.endsAt ?? 0) - this.now(), () => this.finish());
+    for (const hook of this.hooks) hook.onGo?.(this);
     this.broadcastState();
   }
 
@@ -336,6 +244,10 @@ export class Race {
       if (!r.bot || r.status !== 'RACING') continue;
       r.progressChars = r.bot.progressAt(elapsed);
       r.wpm = elapsed < 1000 ? 0 : round2(wpm(r.progressChars, elapsed));
+      if (this.hooks.some((hook) => hook.onBotProgress?.(this, r))) {
+        changed = true;
+        continue;
+      }
       if (r.progressChars >= this.L) {
         r.status = 'FINISHED';
         r.durationMs = r.bot.finishMs;
@@ -344,32 +256,14 @@ export class Race {
         changed = true;
       }
     }
-    if (this.expireDisconnected()) changed = true;
+    if (members.expireDisconnected(this)) changed = true;
     if (changed) this.broadcastState();
-    this.broadcastTick();
+    output.broadcastTick(this);
     this.checkEnd();
   }
 
-  /** ARCH §13.1 – racers gone longer than RECONNECT_GRACE_MS during RACING become DNF. */
-  private expireDisconnected(): boolean {
-    let changed = false;
-    const now = this.now();
-    for (const r of this.racers) {
-      if (
-        !r.isBot &&
-        r.status === 'RACING' &&
-        !r.connected &&
-        r.disconnectedAt !== null &&
-        now - r.disconnectedAt >= RECONNECT_GRACE_MS
-      ) {
-        this.markDnf(r);
-        changed = true;
-      }
-    }
-    return changed;
-  }
-
-  private checkEnd() {
+  /** finish the race once no human is still racing */
+  checkEnd() {
     if (this.status !== 'RACING') return;
     if (this.humans.every((r) => r.status !== 'RACING')) this.finish();
   }
@@ -377,13 +271,14 @@ export class Race {
   finish() {
     if (this.status !== 'RACING') return;
     this.clearTimers();
-    for (const r of this.racers) if (r.status === 'RACING') this.markDnf(r);
+    for (const r of this.racers) if (r.status === 'RACING') this.dnf(r);
     this.status = 'FINISHED';
     this.broadcastState();
     this.opts.onFinished?.(this);
   }
 
-  private markDnf(r: RacerState) {
+  /** end this racer's race without a finish; their speed is what they managed so far */
+  dnf(r: RacerState) {
     const elapsed = this.goAt === null ? 0 : this.now() - this.goAt;
     r.status = 'DNF';
     r.wpm = round2(wpm(r.progressChars, elapsed));
@@ -420,74 +315,18 @@ export class Race {
     return { place: r.place, wpm: r.wpm, accuracy: r.accuracy, durationMs };
   }
 
-  // ---------- output ----------
+  // ---------- output (raceOutput.ts) ----------
 
   toRacerDTO(r: RacerState): RacerDTO {
-    return {
-      racerId: r.racerId,
-      displayName: r.displayName,
-      sushi: r.sushi,
-      slot: r.slot,
-      isBot: r.isBot,
-      isHost: r.racerId === this.hostRacerId(),
-      connected: r.connected,
-      status: r.status,
-      progressChars: r.progressChars,
-      wpm: r.wpm,
-      accuracy: r.accuracy,
-      durationMs: r.durationMs,
-      place: r.place,
-    };
+    return output.toRacerDTO(this, r);
   }
 
   snapshot(forRacerId: string | null): RaceSnapshot {
-    const you = forRacerId ? this.racer(forRacerId) : undefined;
-    return {
-      raceId: this.raceId,
-      channelId: this.channelId,
-      mode: this.mode,
-      roomCode: this.roomCode,
-      status: this.status,
-      passage: this.passage,
-      racers: [...this.racers].sort((a, b) => a.slot - b.slot).map((r) => this.toRacerDTO(r)),
-      maxRacers: this.maxRacers,
-      spectatorCount: this.spectators.size,
-      you: you?.racerId ?? null,
-      youCommitted: you?.committed ?? 0,
-      fillEndsAt: this.fillEndsAt,
-      goAt: this.goAt,
-      endsAt: this.endsAt,
-      serverNow: this.now(),
-    };
+    return output.snapshot(this, forRacerId);
   }
 
   broadcastState() {
-    for (const r of this.racers) {
-      if (r.socketId && r.connected) {
-        this.opts.emitter.toSocket(r.socketId, 'race:state', this.snapshot(r.racerId));
-      }
-    }
-    for (const s of this.spectators)
-      this.opts.emitter.toSocket(s, 'race:state', this.snapshot(null));
-  }
-
-  private broadcastTick() {
-    const payload = {
-      raceId: this.raceId,
-      serverNow: this.now(),
-      racers: this.racers.map((r) => ({
-        racerId: r.racerId,
-        progressChars: r.progressChars,
-        wpm: r.wpm,
-        status: r.status,
-        connected: r.connected,
-        place: r.place,
-      })),
-    };
-    for (const r of this.racers) {
-      if (r.socketId && r.connected) this.opts.emitter.toSocket(r.socketId, 'race:tick', payload);
-    }
-    for (const s of this.spectators) this.opts.emitter.toSocket(s, 'race:tick', payload);
+    output.broadcastState(this);
   }
 
   // ---------- helpers ----------
@@ -505,53 +344,5 @@ export class Race {
     this.timers = [];
     if (this.tickTimer) clearInterval(this.tickTimer);
     this.tickTimer = null;
-  }
-
-  protected compactSlots() {
-    [...this.racers]
-      .sort((a, b) => a.joinSeq - b.joinSeq)
-      .forEach((r, i) => {
-        r.slot = i;
-      });
-  }
-
-  private lowestFreeSlot(): number {
-    const used = new Set(this.racers.map((r) => r.slot));
-    let s = 0;
-    while (used.has(s)) s++;
-    return s;
-  }
-
-  /** ARCH §12.3 – mean rating of the humans in the race (guests and new users count as 40) */
-  private humanBaseWpm(): number {
-    const ratings = this.humans.map((r) =>
-      r.identity ? (this.opts.ratingOf?.(r.identity) ?? 40) : 40,
-    );
-    return ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 40;
-  }
-
-  private newRacer(p: {
-    racerId: string;
-    identity: Identity | null;
-    isBot: boolean;
-    displayName: string;
-    sushi: RacerState['sushi'];
-    socketId: string | null;
-  }): RacerState {
-    return {
-      ...p,
-      slot: this.lowestFreeSlot(),
-      joinSeq: this.joinSeq++,
-      connected: true,
-      disconnectedAt: null,
-      status: 'WAITING',
-      committed: 0,
-      progressChars: 0,
-      wpm: 0,
-      accuracy: null,
-      durationMs: null,
-      place: null,
-      bot: null,
-    };
   }
 }

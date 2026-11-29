@@ -38,9 +38,4 @@ export default tseslint.config(
       'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
     },
   },
-  // removed in P05
-  {
-    files: ['apps/server/src/race/Race.ts'],
-    rules: { 'max-lines': 'off' },
-  },
 );
