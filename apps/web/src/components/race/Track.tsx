@@ -17,6 +17,8 @@ export interface TrackProps {
   ownProgressChars?: number;
   /** extra content over the track (countdown overlay) */
   overlay?: React.ReactNode;
+  /** racerId → an emote to show above that sushi */
+  bubbles?: Record<string, string>;
   /** shows a remove button on bot lanes (private room host) */
   onRemoveBot?: (racerId: string) => void;
 }
@@ -35,6 +37,7 @@ export function Track({
   ownProgressChars,
   overlay,
   onRemoveBot,
+  bubbles,
 }: TrackProps) {
   const [measureRef, beltWidth] = useElementWidth<HTMLDivElement>();
   const sorted = [...racers].sort((a, b) => a.slot - b.slot);
@@ -80,6 +83,7 @@ export function Track({
                 passageLength={passageLength}
                 beltWidth={beltWidth}
                 progressChars={progressOf(r)}
+                bubble={bubbles?.[r.racerId]}
               />
             </div>,
             <div

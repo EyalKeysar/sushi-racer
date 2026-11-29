@@ -48,6 +48,7 @@ export interface ClientToServerEvents {
   'race:finish': (p: FinishPayload, ack: Ack<FinishResultDTO>) => void;
   'race:eliminate': (p: EliminatePayload, ack: Ack<null>) => void;
   'race:resync': (p: { raceId: string; channelId: string }, ack: Ack<RaceSnapshot>) => void;
+  'race:emote': (p: { emoteId: string }, ack: Ack<null>) => void;
 }
 
 export interface ServerToClientEvents {
@@ -55,6 +56,7 @@ export interface ServerToClientEvents {
   'race:tick': (t: RaceTickDTO) => void;
   'race:error': (e: { code: ErrorCode; message: string }) => void;
   'server:notice': (n: ServerNotice | null) => void;
+  'race:emote': (p: { racerId: string; emoteId: string }) => void;
   /** achievement ids you just earned in a race */
   'achievement:unlocked': (p: { ids: string[] }) => void;
 }

@@ -14,6 +14,7 @@ import { raceStorage } from '../lib/raceStorage';
 import { ENGINE_OPTIONS, useTypingEngine, type TypingEngine } from './useTypingEngine';
 import { emitAck, joinOrResume, rejoin, type RaceSessionKind, type Resumed } from './raceJoin';
 import { useElimination } from './useElimination';
+import { useEmotes, type Emotes } from './useEmotes';
 import { useSaveHistory } from './useSaveHistory';
 import { useRoomActions, type RoomActions } from './useRoomActions';
 
@@ -38,6 +39,7 @@ export interface RaceSession extends RoomActions {
   /** Sudden Death: you made a mistake in this round */
   eliminated: boolean;
   leave: () => Promise<void>;
+  emotes: Emotes;
 }
 
 /** Leave scheduled by the last unmounted session (see the join effect below). */
@@ -269,6 +271,7 @@ export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): Race
   }, []);
 
   const actions = useRoomActions();
+  const emotes = useEmotes();
 
-  return { state, engine, perfGo, canType, eliminated, leave, ...actions };
+  return { state, engine, perfGo, canType, eliminated, leave, emotes, ...actions };
 }

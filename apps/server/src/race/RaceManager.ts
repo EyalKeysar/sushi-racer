@@ -15,6 +15,7 @@ import {
 } from '@sushi/shared';
 import type { PassageService } from '../passages/passageService';
 import { toDTO } from '../passages/passageService';
+import { sendEmote } from './emotes';
 import { GameError } from './errors';
 import { humanRacerId, Race } from './Race';
 import { Rooms } from './rooms';
@@ -28,6 +29,8 @@ export interface RaceManagerOptions {
   ratingOf?: (identity: Identity) => number;
   /** persistence hook (prisma in production, a spy in tests) */
   onRaceFinished?: (race: Race) => void | Promise<void>;
+  /** whether bots may send emotes (the server setting) */
+  emotesAllowed?: () => boolean | Promise<boolean>;
   now?: () => number;
 }
 
@@ -152,6 +155,14 @@ export class RaceManager {
     race.handleEliminate(key, p);
   }
 
+  /** racers only, in any state of the race */
+  emote(socketId: string, emoteId: string) {
+    const race = this.raceOfSocket(socketId);
+    const r = race?.racerBySocket(socketId);
+    if (!race || !r) throw new GameError('NOT_IN_RACE', 'You are not in a race');
+    sendEmote(race, r, emoteId);
+  }
+
   leave(identity: Identity, socketId: string) {
     if (this.detachSpectator(socketId)) return;
     const key = humanRacerId(identity);
@@ -270,6 +281,7 @@ export class RaceManager {
       rng: mulberry32(randomInt(2 ** 31)),
       now: this.now,
       ratingOf: this.opts.ratingOf,
+      emotesAllowed: this.opts.emotesAllowed,
       onFinished: (r) => {
         void this.opts.onRaceFinished?.(r);
         // private rooms stay open for a rematch

@@ -22,6 +22,7 @@ export const schemas = {
     language: z.enum(CODE_LANGUAGES).nullable().default(null),
   }),
   'room:rematch': empty,
+  'race:emote': z.object({ emoteId: z.string().max(40) }),
   'race:resync': z.object({ raceId: z.string().max(100), channelId: z.string().max(100) }),
   'race:progress': z.object({
     raceId: z.string().max(100),

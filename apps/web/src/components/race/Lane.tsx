@@ -7,6 +7,7 @@ import {
 } from '@sushi/shared';
 import { Sushi } from '../sushi/Sushi';
 import { TrailArt } from '../sushi/TrailArt';
+import { SpeechBubble } from './SpeechBubble';
 import { Badge, PlaceBadge } from '../ui/Badge';
 
 export const SUSHI_W = 56;
@@ -19,6 +20,8 @@ export interface LaneBeltProps {
   beltWidth: number;
   /** own sushi uses local engine progress (instant) */
   progressChars: number;
+  /** an emote to show above the sushi */
+  bubble?: string;
 }
 
 export function beltAnimationClass(status: RaceStatus): string {
@@ -41,6 +44,7 @@ export function LaneBelt({
   passageLength,
   beltWidth,
   progressChars,
+  bubble,
 }: LaneBeltProps) {
   const finished = racer.status === 'FINISHED';
   const pct = progressPct(progressChars, passageLength);
@@ -69,6 +73,7 @@ export function LaneBelt({
         className="absolute top-[2px] left-0 z-10"
         style={{ transform: `translateX(${x}px)`, transition }}
       >
+        {bubble && <SpeechBubble emoteId={bubble} />}
         <div className={`relative ${racing ? 'sushi-bob' : ''} ${faded}`}>
           {isYou && (
             <div

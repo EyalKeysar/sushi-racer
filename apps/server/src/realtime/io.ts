@@ -52,6 +52,7 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     passages: deps.passages,
     timings: deps.config.timings,
     onRaceFinished: (race) => saveRaceResults(deps.results, race),
+    emotesAllowed: async () => (await deps.settings.get()).emotesEnabled,
   });
 
   io.use((socket, next) => {
@@ -70,7 +71,7 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     ratings.refresh(socket.data.identity).catch((err: unknown) => {
       log.warn('Could not load rating', { err: String(err) });
     });
-    registerHandlers(socket, manager);
+    registerHandlers(socket, manager, deps);
     const notice = manager.currentNotice();
     if (notice) socket.emit('server:notice', notice);
   });

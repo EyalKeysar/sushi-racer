@@ -32,6 +32,7 @@ export function createRacer(race: Race, p: NewRacer): RacerState {
     bot: null,
     eliminated: false,
     failAtChars: null,
+    lastEmoteAt: null,
   };
 }
 

@@ -13,6 +13,7 @@ import { Dialog } from '../ui/Dialog';
 import { useToast } from '../ui/Toast';
 import { burstConfetti, hop } from './confetti';
 import { CountdownOverlay } from './CountdownOverlay';
+import { RaceEmotes, useMutedEmotes } from './RaceEmotes';
 import { PassageView } from './PassageView';
 import { RaceResults } from './RaceResults';
 import { RaceStatusDetails } from './RaceStatusDetails';
@@ -58,6 +59,7 @@ export function RaceView({
   const trackRef = useRef<HTMLDivElement>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [focused, setFocused] = useState(true);
+  const [muted, setMuted] = useMutedEmotes();
 
   const status = snap.status;
   const me = snap.racers.find((r) => r.racerId === snap.you);
@@ -152,9 +154,11 @@ export function RaceView({
             me && (canType || engine.state.finished) ? engine.progressChars : undefined
           }
           onRemoveBot={status === 'WAITING' ? onRemoveBot : undefined}
+          bubbles={muted ? undefined : session.emotes.bubbles}
           overlay={status === 'COUNTDOWN' ? <CountdownOverlay msLeft={goLeft} /> : null}
         />
       </div>
+      <RaceEmotes snapshot={snap} emotes={session.emotes} muted={muted} onMuted={setMuted} />
       {snap.spectatorCount > 0 && (
         <p className="text-sm text-muted">Watching: {snap.spectatorCount}</p>
       )}

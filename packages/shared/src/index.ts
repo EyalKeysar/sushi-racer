@@ -24,4 +24,5 @@ export * from './boss';
 export * from './theme';
 export * from './achievements';
 export * from './cosmetics';
+export * from './emotes';
 export * from './validation';

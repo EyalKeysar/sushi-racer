@@ -22,6 +22,7 @@ import {
   type RaceStatus,
   type Rng,
 } from '@sushi/shared';
+import { botFinished } from './emotes';
 import { GameError } from './errors';
 import { hooksFor } from './hooksFor';
 import * as members from './raceMembers';
@@ -50,6 +51,8 @@ export interface RaceOptions {
   onEmpty?: (race: Race) => void;
   /** the mode's rules */
   hooks?: RaceRule[];
+  /** whether bots may send emotes */
+  emotesAllowed?: () => boolean | Promise<boolean>;
 }
 
 /** One race (public) or room (private): ARCH §11 state machine. Knows nothing about Socket.IO. */
@@ -283,6 +286,7 @@ export class Race {
         r.wpm = this.speed(this.L, r.bot.finishMs);
         r.place = this.takePlace();
         changed = true;
+        botFinished(this, r);
       }
     }
     if (members.expireDisconnected(this)) changed = true;

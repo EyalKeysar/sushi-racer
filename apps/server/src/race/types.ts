@@ -26,6 +26,8 @@ export interface RacerState {
   eliminated: boolean;
   /** Sudden Death bots: the position where they slip, if they do */
   failAtChars: number | null;
+  /** for the emote cooldown */
+  lastEmoteAt: number | null;
 }
 
 type EventName = keyof ServerToClientEvents;
