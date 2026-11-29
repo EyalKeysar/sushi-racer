@@ -13,6 +13,7 @@ import {
 import {
   newRecording,
   recordAttempt,
+  recordPair,
   recordProgress,
   type TypingRecording,
 } from '../lib/typingAnalysis';
@@ -64,7 +65,12 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
       const seg = currentSegment(prev.text, prev.committed);
       if (correctPrefixLength(prev.input, seg) === prev.input.length) {
         const expected = seg[prev.input.length];
-        if (expected !== undefined) recordAttempt(recRef.current, expected, a.char === expected);
+        if (expected !== undefined) {
+          const correct = a.char === expected;
+          recordAttempt(recRef.current, expected, correct);
+          const before = prev.text[prev.committed + prev.input.length - 1];
+          recordPair(recRef.current, before, expected, correct);
+        }
       }
     }
     recordProgress(recRef.current, engineProgress(next), t);

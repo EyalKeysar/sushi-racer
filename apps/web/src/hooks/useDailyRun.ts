@@ -6,6 +6,7 @@ import {
   type PassageDTO,
 } from '@sushi/shared';
 import { apiPost } from '../lib/api';
+import { useSaveHistory } from './useSaveHistory';
 import { useSoloRun } from './useSoloRun';
 
 export type DailySave =
@@ -44,6 +45,7 @@ export function useDailyRun(countdownMs = PRACTICE_COUNTDOWN_MS) {
   });
 
   const { start: startRun } = run;
+  useSaveHistory(run.engine, run.phase === 'finished', run.goAt);
   const start = useCallback(async () => {
     setStarting(true);
     setStartError(null);

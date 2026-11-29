@@ -1,4 +1,4 @@
-import { indentMask, wpm } from '@sushi/shared';
+import { indentMask, KEYSTAT_MAX_GAP_MS, wpm, type KeyAggregate } from '@sushi/shared';
 
 /**
  * DESIGN §4.12 – post-race typing report: per-word speed heatmap and per-key keyboard stats.
@@ -10,17 +10,73 @@ export interface TypingRecording {
   reachedAt: number[];
   /** attempts per expected character (only keystrokes typed while the input had no error) */
   attempts: Map<string, { attempts: number; errors: number }>;
+  /** the same per pair (previous character + expected), lowercase */
+  pairs: Map<string, { attempts: number; errors: number }>;
 }
 
 export function newRecording(): TypingRecording {
-  return { reachedAt: [], attempts: new Map() };
+  return { reachedAt: [], attempts: new Map(), pairs: new Map() };
+}
+
+type Tally = Map<string, { attempts: number; errors: number }>;
+
+function count(tally: Tally, item: string, correct: boolean) {
+  const cur = tally.get(item) ?? { attempts: 0, errors: 0 };
+  cur.attempts += 1;
+  if (!correct) cur.errors += 1;
+  tally.set(item, cur);
 }
 
 export function recordAttempt(rec: TypingRecording, expected: string, correct: boolean) {
-  const cur = rec.attempts.get(expected) ?? { attempts: 0, errors: 0 };
-  cur.attempts += 1;
-  if (!correct) cur.errors += 1;
-  rec.attempts.set(expected, cur);
+  count(rec.attempts, expected, correct);
+}
+
+/** a pair of characters, or null when either is a space or a newline */
+function pairOf(previous: string | undefined, expected: string): string | null {
+  const pair = `${previous ?? ''}${expected}`;
+  return pair.length === 2 && !/[ \n]/.test(pair) ? pair.toLowerCase() : null;
+}
+
+export function recordPair(
+  rec: TypingRecording,
+  previous: string | undefined,
+  expected: string,
+  correct: boolean,
+) {
+  const pair = pairOf(previous, expected);
+  if (pair) count(rec.pairs, pair, correct);
+}
+
+/** One game's totals per key and per pair, for the typing history. */
+export function aggregateTyping(text: string, rec: TypingRecording): KeyAggregate[] {
+  const out = new Map<string, KeyAggregate>();
+  const entry = (item: string) => {
+    let e = out.get(item);
+    if (!e) out.set(item, (e = { item, attempts: 0, errors: 0, totalMs: 0, samples: 0 }));
+    return e;
+  };
+  for (const tally of [rec.attempts, rec.pairs]) {
+    for (const [item, c] of tally) {
+      const e = entry(item.toLowerCase());
+      e.attempts += c.attempts;
+      e.errors += c.errors;
+    }
+  }
+  const time = (item: string, ms: number) => {
+    const e = entry(item);
+    e.totalMs += ms;
+    e.samples += 1;
+  };
+  for (let i = 1; i < rec.reachedAt.length; i++) {
+    const char = text[i];
+    const ms = (rec.reachedAt[i] ?? NaN) - (rec.reachedAt[i - 1] ?? NaN);
+    // unknown, instant (filled-in indentation) and paused gaps say nothing about speed
+    if (char === undefined || !(ms > 0 && ms <= KEYSTAT_MAX_GAP_MS)) continue;
+    time(char.toLowerCase(), ms);
+    const pair = pairOf(text[i - 1], char);
+    if (pair) time(pair, ms);
+  }
+  return [...out.values()];
 }
 
 /** Mark chars up to (excluding) `progress` as reached at `t`, first time only. */

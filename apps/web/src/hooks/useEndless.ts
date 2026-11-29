@@ -8,6 +8,7 @@ import {
   type ChaserState,
 } from '@sushi/shared';
 import { apiGet, apiPost } from '../lib/api';
+import { useSaveHistory } from './useSaveHistory';
 import { useTypingEngine } from './useTypingEngine';
 
 export type EndlessPhase = 'idle' | 'loading' | 'countdown' | 'running' | 'paused' | 'over';
@@ -149,6 +150,9 @@ export function useEndless(countdownMs = PRACTICE_COUNTDOWN_MS) {
       .then(() => setPosted('yes'))
       .catch(() => setPosted('failed'));
   }, [phase]);
+
+  // `goAt` changes on every countdown, so each finished game is saved once
+  useSaveHistory(engine, phase === 'over', goAt);
 
   return { phase, chaser, goAt, error, best, posted, engine, start };
 }

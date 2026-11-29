@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PRACTICE_COUNTDOWN_MS, RECENT_PASSAGES_TO_AVOID, type PassageDTO } from '@sushi/shared';
 import { apiGet, apiPost } from '../lib/api';
+import { useSaveHistory } from './useSaveHistory';
 import { useSoloRun, type SoloResult, type SoloRun } from './useSoloRun';
 import type { TypingEngine } from './useTypingEngine';
 
@@ -80,6 +81,7 @@ export function usePracticeSession(
     },
   });
   const { start, stop } = run;
+  useSaveHistory(run.engine, run.phase === 'finished' || run.phase === 'failed', run.goAt);
   const runPhase = useRef(run.phase);
   runPhase.current = run.phase;
 

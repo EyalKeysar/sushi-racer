@@ -14,6 +14,7 @@ import { raceStorage } from '../lib/raceStorage';
 import { ENGINE_OPTIONS, useTypingEngine, type TypingEngine } from './useTypingEngine';
 import { emitAck, joinOrResume, rejoin, type RaceSessionKind, type Resumed } from './raceJoin';
 import { useElimination } from './useElimination';
+import { useSaveHistory } from './useSaveHistory';
 import { useRoomActions, type RoomActions } from './useRoomActions';
 
 export type { RaceSessionKind };
@@ -61,6 +62,9 @@ export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): Race
   const canType = stillRacing && racing && perfGo !== null && !eliminated;
   const engine = useTypingEngine(snap?.passage.text ?? '', { locked: !canType, perfGo });
   useElimination(snap, engine, canType, setOutRound);
+  // your race is over once you finish, are knocked out, or the race ends
+  const done = engine.state.finished || eliminated || (!!me && snap?.status === 'FINISHED');
+  useSaveHistory(engine, done, snap?.raceId ?? null);
 
   const raceIdRef = useRef<string | null>(null);
   const leftRef = useRef(false);

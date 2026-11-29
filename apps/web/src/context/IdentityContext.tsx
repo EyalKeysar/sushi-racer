@@ -11,6 +11,7 @@ import type { Identity, SushiKind } from '@sushi/shared';
 import { apiGet, apiPatch, apiPost } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { syncClock } from '../lib/clock';
+import { keyStore } from '../lib/keyStore';
 
 export type SocketStatus = 'connecting' | 'connected' | 'disconnected';
 
@@ -63,6 +64,10 @@ export function IdentityProvider({
   const [socketStatus, setSocketStatus] = useState<SocketStatus>(
     autoConnect ? 'connecting' : 'connected',
   );
+
+  // typing history goes to the server for accounts, and stays here for guests
+  const account = identity?.kind === 'user';
+  useEffect(() => keyStore.setSignedIn(account), [account]);
 
   const refresh = useCallback(async () => {
     try {
@@ -142,6 +147,8 @@ export function IdentityProvider({
     async (input: SignupInput) => {
       const res = await apiPost<{ identity: Identity }>('/api/auth/signup', input);
       await adopt(res.identity);
+      keyStore.setSignedIn(true);
+      await keyStore.uploadLocal();
     },
     [adopt],
   );

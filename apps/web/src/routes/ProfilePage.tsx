@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router';
 import type { ProfileDTO, SushiKind } from '@sushi/shared';
+import { DeleteHistory } from '../components/profile/DeleteHistory';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
 import { RecentRaces } from '../components/profile/RecentRaces';
 import { WpmChart } from '../components/profile/WpmChart';
@@ -76,6 +77,7 @@ export function ProfilePage() {
         <WpmChart points={p.chart} />
       </Card>
       <RecentRaces rows={p.recent} />
+      {own && <DeleteHistory />}
     </div>
   );
 }

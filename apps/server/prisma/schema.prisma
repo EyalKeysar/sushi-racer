@@ -21,6 +21,7 @@ model User {
   sessions      Session[]
   results       RaceResult[]
   gameResults   GameResult[]
+  keyStats      KeyStat[]
 }
 
 model Session {
@@ -127,6 +128,20 @@ model GameResult {
   @@index([game, score])
   @@index([userId, game, createdAt])
   @@index([guestId])
+}
+
+/** typing history per account: totals for one key or pair */
+model KeyStat {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item      String
+  attempts  Float
+  errors    Float
+  totalMs   Float
+  samples   Float
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, item])
 }
 
 model Setting {

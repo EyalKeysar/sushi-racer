@@ -18,6 +18,7 @@ import { gamesRouter } from './http/routes/games';
 import { dailyRouter } from './http/routes/daily';
 import { textRouter } from './http/routes/text';
 import { settingsRouter } from './http/routes/settings';
+import { keystatsRouter } from './http/routes/keystats';
 import { adminRouter } from './http/routes/admin';
 import { requireAdmin } from './auth/requireAdmin';
 import { requireStudio } from './auth/requireStudio';
@@ -69,6 +70,7 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   api.use(dailyRouter(deps));
   api.use(textRouter(deps));
   api.use(settingsRouter(deps));
+  api.use(keystatsRouter(deps));
   api.use('/admin', requireAdmin(deps), adminRouter(deps, live));
   api.use('/studio', requireStudio(deps), studioRouter(deps));
   api.use(statsRouter(live?.manager ?? null));
