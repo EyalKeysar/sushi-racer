@@ -54,6 +54,9 @@ export function authRouter(deps: Deps) {
     (cookies as Record<string, string | undefined> | undefined)?.[SESSION_COOKIE];
 
   r.post('/auth/signup', async (req, res) => {
+    if (!(await deps.settings.get()).registrationOpen) {
+      throw new HttpError(403, 'FORBIDDEN', 'Sign-ups are closed on this server.');
+    }
     const ip = req.ip ?? 'unknown';
     signups.check(ip);
     const body = signupSchema.parse(req.body);

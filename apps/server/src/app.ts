@@ -17,6 +17,7 @@ import { practiceRouter } from './http/routes/practice';
 import { gamesRouter } from './http/routes/games';
 import { dailyRouter } from './http/routes/daily';
 import { textRouter } from './http/routes/text';
+import { settingsRouter } from './http/routes/settings';
 import { statsRouter } from './http/routes/stats';
 import type { RaceManager } from './race/RaceManager';
 import type { SrServer } from './realtime/io';
@@ -61,6 +62,7 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   api.use(gamesRouter(deps));
   api.use(dailyRouter(deps));
   api.use(textRouter(deps));
+  api.use(settingsRouter(deps));
   api.use(statsRouter(live?.manager ?? null));
   api.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'Not found')));
   app.use('/api', api);

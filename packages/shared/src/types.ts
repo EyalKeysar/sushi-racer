@@ -149,6 +149,13 @@ export interface GameBoardRow {
   createdAt: string;
 }
 
+/** what admins can change at run time */
+export interface ServerSettings {
+  registrationOpen: boolean;
+  emotesEnabled: boolean;
+  studioAccess: 'admins' | 'accounts';
+}
+
 export type ErrorCode =
   | 'VALIDATION'
   | 'UNAUTHENTICATED'

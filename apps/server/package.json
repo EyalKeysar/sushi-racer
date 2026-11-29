@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy && tsx --env-file-if-exists=.env src/scripts/seed.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/scripts/seed.ts",
+    "admin:promote": "tsx --env-file-if-exists=.env src/scripts/promoteAdmin.ts",
     "admin:reset-password": "tsx --env-file-if-exists=.env src/scripts/resetPassword.ts",
     "db:backup": "tsx --env-file-if-exists=.env src/scripts/backup.ts",
     "postinstall": "prisma generate"

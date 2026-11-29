@@ -6,6 +6,7 @@ import { createApp } from '../app';
 import { claimGuest } from '../auth/claimGuest';
 import { createSession } from '../auth/sessions';
 import { prisma } from '../db';
+import type { Deps } from '../deps';
 import { createUser } from '../../test/fixtures';
 import { cookieHeader, makeDeps } from '../../test/helpers';
 import { dailyBoard, dailyStatus, finishDaily, startDaily } from './daily';
@@ -27,8 +28,10 @@ const account = async (): Promise<Identity> => {
 
 describe('Daily Special', () => {
   let app: Express;
+  let deps: Deps;
   beforeAll(async () => {
-    app = createApp(await makeDeps());
+    deps = await makeDeps();
+    app = createApp(deps);
   });
   beforeEach(async () => {
     // the throwaway test database
@@ -39,8 +42,8 @@ describe('Daily Special', () => {
 
   it('gives everyone the same passage, chosen once, and hides it until you start', async () => {
     const [a, b] = await Promise.all([
-      startDaily(prisma, guest(), at(1)),
-      startDaily(prisma, guest(), at(1)),
+      startDaily(deps, guest(), at(1)),
+      startDaily(deps, guest(), at(1)),
     ]);
     expect(a.passage).toEqual(b.passage);
     expect(a.date).toBe('2026-03-01');
@@ -53,20 +56,20 @@ describe('Daily Special', () => {
 
   it('allows one attempt a day', async () => {
     const me = guest();
-    await startDaily(prisma, me, at(1));
-    await expect(startDaily(prisma, me, at(1, 18))).rejects.toMatchObject({
+    await startDaily(deps, me, at(1));
+    await expect(startDaily(deps, me, at(1, 18))).rejects.toMatchObject({
       status: 409,
       code: 'ALREADY_PLAYED',
       message: "You already played today's special.",
     });
     expect(await dailyStatus(prisma, me, at(1, 18))).toMatchObject({ status: 'started' });
-    await expect(startDaily(prisma, me, at(2))).resolves.toMatchObject({ date: '2026-03-02' });
+    await expect(startDaily(deps, me, at(2))).resolves.toMatchObject({ date: '2026-03-02' });
   });
 
   it('records the finish once and reports rank and streak', async () => {
     const me = await account();
-    const { passage } = await startDaily(prisma, me, at(1));
-    const res = await finishDaily(prisma, me, RUN, at(1, 12, 1));
+    const { passage } = await startDaily(deps, me, at(1));
+    const res = await finishDaily(deps, me, RUN, at(1, 12, 1));
     expect(res).toEqual({
       result: {
         wpm: Math.round((passage.text.length / 5 / 0.5) * 100) / 100,
@@ -77,7 +80,7 @@ describe('Daily Special', () => {
       streak: 1,
       unlocked: [],
     });
-    await expect(finishDaily(prisma, me, RUN, at(1, 13))).rejects.toMatchObject({
+    await expect(finishDaily(deps, me, RUN, at(1, 13))).rejects.toMatchObject({
       status: 409,
       code: 'BAD_STATE',
     });
@@ -93,13 +96,13 @@ describe('Daily Special', () => {
 
   it('accepts a run that finishes after midnight, but not two days later', async () => {
     const me = await account();
-    await startDaily(prisma, me, at(1, 23, 59));
-    await expect(finishDaily(prisma, me, RUN, at(2, 0, 1))).resolves.toMatchObject({ streak: 1 });
-    await startDaily(prisma, me, at(2, 0, 2)); // the new day is still open
+    await startDaily(deps, me, at(1, 23, 59));
+    await expect(finishDaily(deps, me, RUN, at(2, 0, 1))).resolves.toMatchObject({ streak: 1 });
+    await startDaily(deps, me, at(2, 0, 2)); // the new day is still open
 
     const late = guest();
-    await startDaily(prisma, late, at(1));
-    await expect(finishDaily(prisma, late, RUN, at(3))).rejects.toMatchObject({
+    await startDaily(deps, late, at(1));
+    await expect(finishDaily(deps, late, RUN, at(3))).rejects.toMatchObject({
       code: 'BAD_STATE',
     });
   });
@@ -111,8 +114,8 @@ describe('Daily Special', () => {
       [fast, 20_000],
       [anon, 5_000],
     ] as const) {
-      await startDaily(prisma, who, at(1));
-      await finishDaily(prisma, who, { ...RUN, durationMs: ms }, at(1, 13));
+      await startDaily(deps, who, at(1));
+      await finishDaily(deps, who, { ...RUN, durationMs: ms }, at(1, 13));
     }
     const board = await dailyBoard(prisma, 'today', slow.id, at(1, 14));
     expect(board.date).toBe('2026-03-01');
@@ -130,10 +133,10 @@ describe('Daily Special', () => {
     const visitor = guest();
     await prisma.guest.create({ data: { id: visitor.id, displayName: 'Guest' } });
     const user = await account();
-    await startDaily(prisma, visitor, at(1));
-    await finishDaily(prisma, visitor, RUN, at(1, 13));
-    await startDaily(prisma, visitor, at(2));
-    await startDaily(prisma, user, at(2));
+    await startDaily(deps, visitor, at(1));
+    await finishDaily(deps, visitor, RUN, at(1, 13));
+    await startDaily(deps, visitor, at(2));
+    await startDaily(deps, user, at(2));
     await claimGuest(prisma, visitor.id, { id: user.id, username: user.displayName });
 
     const rows = await prisma.dailyAttempt.findMany({ orderBy: [{ date: 'asc' }] });

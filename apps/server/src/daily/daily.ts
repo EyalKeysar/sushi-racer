@@ -19,6 +19,7 @@ import {
   type Identity,
 } from '@sushi/shared';
 import { identityKey } from '../auth/identity';
+import type { Deps } from '../deps';
 import { HttpError } from '../http/errors';
 import { toDTO } from '../passages/passageService';
 
@@ -33,20 +34,17 @@ export interface TypedRun {
 const isDuplicate = (err: unknown) =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
 
+type DailyDeps = Pick<Deps, 'prisma' | 'passages'>;
+
 /** The day's passage, chosen by the first request of the day. */
-async function specialOf(prisma: PrismaClient, date: string) {
+async function specialOf({ prisma, passages }: DailyDeps, date: string) {
   const find = () =>
     prisma.dailySpecial.findUnique({ where: { date }, include: { passage: true } });
   const existing = await find();
   if (existing) return existing;
-  const pool = await prisma.passage.findMany({
-    where: { active: true },
-    orderBy: { id: 'asc' },
-    select: { id: true },
-  });
   const passageId = pickDaily(
     date,
-    pool.map((p) => p.id),
+    passages.prose().map((p) => p.id),
   );
   try {
     await prisma.dailySpecial.create({ data: { date, passageId } });
@@ -113,12 +111,13 @@ export async function dailyStatus(
 }
 
 export async function startDaily(
-  prisma: PrismaClient,
+  deps: DailyDeps,
   identity: Identity,
   now = new Date(),
 ): Promise<DailyStartDTO> {
+  const { prisma } = deps;
   const date = localDay(now);
-  const special = await specialOf(prisma, date);
+  const special = await specialOf(deps, date);
   try {
     await prisma.dailyAttempt.create({
       data: {
@@ -137,11 +136,12 @@ export async function startDaily(
 
 /** Finishes the newest open attempt from today, or from yesterday if it ran past midnight. */
 export async function finishDaily(
-  prisma: PrismaClient,
+  deps: DailyDeps,
   identity: Identity,
   run: TypedRun,
   now = new Date(),
 ): Promise<DailyFinishDTO> {
+  const { prisma } = deps;
   const today = localDay(now);
   const key = identityKey(identity);
   const noAttempt = new HttpError(409, 'BAD_STATE', 'There is no daily run to finish.');
@@ -150,7 +150,7 @@ export async function finishDaily(
     orderBy: { date: 'desc' },
   });
   if (!open) throw noAttempt;
-  const { passage } = await specialOf(prisma, open.date);
+  const { passage } = await specialOf(deps, open.date);
   const result = {
     wpm: round2(wpm(passage.charCount, run.durationMs)),
     accuracy: round2(accuracy(run.correctKeystrokes, run.totalKeystrokes)),

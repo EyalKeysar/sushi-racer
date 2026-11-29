@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { SUSHI_KINDS } from '@sushi/shared';
+import { isAdmin } from '../../auth/requireAdmin';
 import type { Deps } from '../../deps';
 
 const patchSchema = z.object({ sushi: z.enum(SUSHI_KINDS) });
@@ -8,8 +9,8 @@ const patchSchema = z.object({ sushi: z.enum(SUSHI_KINDS) });
 export function meRouter(deps: Deps) {
   const r = Router();
 
-  r.get('/me', (req, res) => {
-    res.json({ identity: req.identity });
+  r.get('/me', async (req, res) => {
+    res.json({ identity: req.identity, isAdmin: await isAdmin(deps.prisma, req.identity) });
   });
 
   r.patch('/me', async (req, res) => {

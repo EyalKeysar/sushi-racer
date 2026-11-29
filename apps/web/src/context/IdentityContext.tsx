@@ -22,6 +22,8 @@ export interface SignupInput {
 
 interface IdentityState {
   identity: Identity | null;
+  /** the signed-in account runs this server */
+  isAdmin: boolean;
   loading: boolean;
   error: string | null;
   socketStatus: SocketStatus;
@@ -34,20 +36,28 @@ interface IdentityState {
   reconnectSocket: () => void;
 }
 
+interface Me {
+  identity: Identity;
+  isAdmin?: boolean;
+}
+
 const IdentityContext = createContext<IdentityState | null>(null);
 
 export function IdentityProvider({
   children,
   initial = null,
+  initialAdmin = false,
   autoConnect = initial === null,
 }: {
   children: ReactNode;
   /** tests: skip the network call */
   initial?: Identity | null;
+  initialAdmin?: boolean;
   /** connect the shared socket once identity is known (off in tests) */
   autoConnect?: boolean;
 }) {
   const [identity, setIdentity] = useState<Identity | null>(initial);
+  const [isAdmin, setIsAdmin] = useState(initialAdmin);
   const [loading, setLoading] = useState(initial === null);
   const [error, setError] = useState<string | null>(null);
   const [socketStatus, setSocketStatus] = useState<SocketStatus>(
@@ -56,8 +66,9 @@ export function IdentityProvider({
 
   const refresh = useCallback(async () => {
     try {
-      const { identity: id } = await apiGet<{ identity: Identity }>('/api/me');
-      setIdentity(id);
+      const me = await apiGet<Me>('/api/me');
+      setIdentity(me.identity);
+      setIsAdmin(me.isAdmin === true);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load your identity');
@@ -106,17 +117,19 @@ export function IdentityProvider({
   }, []);
 
   const adopt = useCallback(
-    (id: Identity) => {
+    async (id: Identity) => {
+      setIsAdmin(false);
       setIdentity(id);
       reconnectSocket();
+      await refresh(); // whether this account is an admin
     },
-    [reconnectSocket],
+    [reconnectSocket, refresh],
   );
 
   const login = useCallback(
     async (username: string, password: string) => {
       const res = await apiPost<{ identity: Identity }>('/api/auth/login', { username, password });
-      adopt(res.identity);
+      await adopt(res.identity);
     },
     [adopt],
   );
@@ -124,20 +137,21 @@ export function IdentityProvider({
   const signup = useCallback(
     async (input: SignupInput) => {
       const res = await apiPost<{ identity: Identity }>('/api/auth/signup', input);
-      adopt(res.identity);
+      await adopt(res.identity);
     },
     [adopt],
   );
 
   const logout = useCallback(async () => {
     await apiPost('/api/auth/logout');
-    const { identity: guest } = await apiGet<{ identity: Identity }>('/api/me');
-    adopt(guest);
+    const { identity: guest } = await apiGet<Me>('/api/me');
+    await adopt(guest);
   }, [adopt]);
 
   const value = useMemo(
     () => ({
       identity,
+      isAdmin,
       loading,
       error,
       socketStatus,
@@ -150,6 +164,7 @@ export function IdentityProvider({
     }),
     [
       identity,
+      isAdmin,
       loading,
       error,
       socketStatus,

@@ -16,13 +16,15 @@ export const TEST_GUEST: Identity = {
 export function Providers({
   children,
   identity = TEST_GUEST,
+  isAdmin = false,
 }: {
   children: ReactNode;
   identity?: Identity;
+  isAdmin?: boolean;
 }) {
   return (
     <PrefsProvider>
-      <IdentityProvider initial={identity}>
+      <IdentityProvider initial={identity} initialAdmin={isAdmin}>
         <ToastProvider>{children}</ToastProvider>
       </IdentityProvider>
     </PrefsProvider>
@@ -33,12 +35,16 @@ export function renderWithProviders(ui: ReactElement) {
   return render(<Providers>{ui}</Providers>);
 }
 
-export function renderRoutes(routes: RouteObject[], path: string) {
+export function renderRoutes(
+  routes: RouteObject[],
+  path: string,
+  who: { identity?: Identity; isAdmin?: boolean } = {},
+) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   return {
     router,
     ...render(
-      <Providers>
+      <Providers {...who}>
         <RouterProvider router={router} />
       </Providers>,
     ),

@@ -4,13 +4,20 @@ import { enableWal, prisma } from './db';
 import { PassageService } from './passages/passageService';
 import { createResultRecorder } from './results/recorder';
 import { createServer } from './server';
+import { createSettings } from './settings/settings';
 
 async function main() {
   await enableWal();
   const passages = new PassageService(prisma, config.SR_FIXED_PASSAGE_ID);
   await passages.loadAll();
 
-  const deps = { config, prisma, passages, results: createResultRecorder(prisma) };
+  const deps = {
+    config,
+    prisma,
+    passages,
+    results: createResultRecorder(prisma),
+    settings: createSettings(prisma),
+  };
   const { server, io } = createServer(deps);
 
   server.listen(config.PORT, config.HOST, () => {

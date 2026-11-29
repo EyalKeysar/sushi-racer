@@ -14,11 +14,11 @@ export function dailyRouter(deps: Deps) {
     res.json(await dailyStatus(deps.prisma, req.identity));
   });
   r.post('/daily/start', async (req, res) => {
-    res.json(await startDaily(deps.prisma, req.identity));
+    res.json(await startDaily(deps, req.identity));
   });
   r.post('/daily/finish', async (req, res) => {
     const run = finishSchema.parse(req.body);
-    res.json(await finishDaily(deps.prisma, req.identity, run));
+    res.json(await finishDaily(deps, req.identity, run));
   });
   r.get('/daily/board', async (req, res) => {
     const { day } = boardQuery.parse(req.query);

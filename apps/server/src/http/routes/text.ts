@@ -13,7 +13,7 @@ export function textRouter(deps: Deps) {
   const r = Router();
   r.get('/text/chunk', (req, res) => {
     const { seed, index } = querySchema.parse(req.query);
-    const sentences = splitSentences(deps.passages.activeTexts());
+    const sentences = splitSentences(deps.passages.prose().map((p) => p.text));
     res.json({ chunk: buildChunk(sentences, seed, index, TEXT_CHUNK_MIN_CHARS) });
   });
   return r;

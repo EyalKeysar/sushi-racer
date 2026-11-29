@@ -197,6 +197,15 @@ platform-specific, which is why the OS and architecture must match.
 
 ## Admin tasks
 
+### Make an administrator
+
+Administrators get the control room and the passage studio. Sign up in the app first, then run
+this on the server. It is the only way to create an administrator.
+
+```powershell
+npm run admin:promote -w @sushi/server -- <username>
+```
+
 ### Reset a password
 
 There is no email, so an administrator resets passwords. This also signs the user out everywhere.

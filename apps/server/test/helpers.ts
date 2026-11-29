@@ -17,6 +17,7 @@ import type { Deps } from '../src/deps';
 import { PassageService } from '../src/passages/passageService';
 import { createResultRecorder } from '../src/results/recorder';
 import { seedPassages } from '../src/scripts/seedPassages';
+import { createSettings } from '../src/settings/settings';
 
 let seeded = false;
 
@@ -29,7 +30,13 @@ export async function makeDeps(env: Record<string, string> = {}): Promise<Deps> 
   const config = loadConfig({ ...process.env, ...env });
   const passages = new PassageService(prisma, config.SR_FIXED_PASSAGE_ID);
   await passages.loadAll();
-  return { config, prisma, passages, results: createResultRecorder(prisma) };
+  return {
+    config,
+    prisma,
+    passages,
+    results: createResultRecorder(prisma),
+    settings: createSettings(prisma),
+  };
 }
 
 export interface TestServer {

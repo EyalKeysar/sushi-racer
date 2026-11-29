@@ -5,9 +5,12 @@ export function toDTO(p: Passage): PassageDTO {
   return { id: p.id, text: p.text, title: p.title, author: p.author, year: p.year };
 }
 
-/** In-memory cache of passages, loaded once at boot. */
+/** a passage is playable while the seed keeps it active and no admin has switched it off */
+const playable = (p: Passage) => p.active && !p.disabled;
+
+/** In-memory cache of passages, loaded at boot and after admin or studio changes. */
 export class PassageService {
-  private active: Passage[] = [];
+  private proseList: Passage[] = [];
   private byId = new Map<string, Passage>();
 
   constructor(
@@ -17,21 +20,30 @@ export class PassageService {
 
   async loadAll(): Promise<void> {
     const all = await this.prisma.passage.findMany({ orderBy: { id: 'asc' } });
-    this.active = all.filter((p) => p.active);
-    this.byId = new Map(all.filter((p) => p.active || p.id === this.fixedId).map((p) => [p.id, p]));
-    if (this.active.length === 0) throw new Error('No active passages. Run npm run db:deploy.');
+    this.proseList = all.filter((p) => playable(p) && p.kind === 'prose');
+    this.byId = new Map(
+      all.filter((p) => playable(p) || p.id === this.fixedId).map((p) => [p.id, p]),
+    );
+    if (this.proseList.length === 0) {
+      throw new Error('No active passages. Run npm run db:deploy.');
+    }
   }
 
-  /** the texts of the active passages, in id order */
-  activeTexts(): string[] {
-    return this.active.map((p) => p.text);
+  /** reload after passages changed */
+  reload(): Promise<void> {
+    return this.loadAll();
+  }
+
+  /** the playable prose passages, in id order */
+  prose(): readonly Passage[] {
+    return this.proseList;
   }
 
   get fixedPassageId(): string | undefined {
     return this.fixedId;
   }
 
-  /** Active passage, or the configured fixed passage even if inactive. */
+  /** Playable passage, or the configured fixed passage even if inactive. */
   getById(id: string): Passage | undefined {
     return this.byId.get(id);
   }
@@ -42,8 +54,8 @@ export class PassageService {
       if (fixed) return fixed;
     }
     const exclude = new Set(excludeIds);
-    const pool = this.active.filter((p) => !exclude.has(p.id));
-    const from = pool.length > 0 ? pool : this.active;
+    const pool = this.proseList.filter((p) => !exclude.has(p.id));
+    const from = pool.length > 0 ? pool : this.proseList;
     const p = from[Math.floor(rand() * from.length)];
     if (!p) throw new Error('No passages loaded');
     return p;

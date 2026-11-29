@@ -123,6 +123,12 @@ export const ENDLESS_HEAD_START = 40;
 export const ENDLESS_MAX_GAP = 120;
 export const ENDLESS_TICK_MS = 100;
 
+export const DEFAULT_SETTINGS = {
+  registrationOpen: true,
+  emotesEnabled: true,
+  studioAccess: 'admins' as 'admins' | 'accounts',
+};
+
 export const LEADERBOARD_SIZE = 50;
 export const AVG_BOARD_MIN_RACES = 10;
 export const PROFILE_CHART_POINTS = 50;
