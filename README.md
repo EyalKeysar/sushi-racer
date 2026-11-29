@@ -73,6 +73,8 @@ the server on port 3000. (On macOS or Linux use `cp` instead of `Copy-Item`.)
 | `npm test`                           | unit and integration tests                   |
 | `npm run lint` / `npm run typecheck` | static checks                                |
 | `npm run build`                      | production build                             |
+| `npm run e2e`                        | browser tests in Playwright's Chromium       |
+| `npm run e2e:edge`                   | browser tests in the installed Edge          |
 | `npm run db:migrate`                 | create a migration after changing the schema |
 
 ## Run on a LAN (production)

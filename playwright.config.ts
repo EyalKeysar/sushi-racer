@@ -16,6 +16,7 @@ export default defineConfig({
       NODE_ENV: 'production',
       DATABASE_URL: 'file:./e2e.db',
       SR_COUNTDOWN_MS: '1500',
+      SR_LOBBY_FILL_MS: '1000',
       SR_FIXED_PASSAGE_ID: 'test-short',
     },
   },
