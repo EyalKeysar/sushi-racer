@@ -1,6 +1,7 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { correctPrefixLength, currentSegment, segmentEnd } from '@sushi/shared';
+import { useId, useMemo, useRef } from 'react';
+import { segmentEnd } from '@sushi/shared';
 import { isWordHidden, type Fog } from '../../lib/fog';
+import { CaretMark, charClass, position, useCaret } from './typedText';
 
 export interface PassageTextProps {
   text: string;
@@ -11,18 +12,6 @@ export interface PassageTextProps {
   finished?: boolean;
   /** Fog of Rice: hide words that are not typed yet */
   fog?: Fog;
-}
-
-const LINE_PX_FALLBACK = 38;
-/** caret glide time follows the gap between keystrokes, within these limits (DESIGN §5) */
-const GLIDE_MIN_MS = 80;
-const GLIDE_MAX_MS = 160;
-
-interface Caret {
-  left: number;
-  top: number;
-  height: number;
-  glideMs: number;
 }
 
 interface Seg {
@@ -56,71 +45,24 @@ export function PassageText({
 }: PassageTextProps) {
   const nextWordId = useId();
   const segments = useMemo(() => splitSegments(text), [text]);
-  const seg = currentSegment(text, committed);
-  const cp = correctPrefixLength(input, seg);
-  const progress = committed + cp;
-  const inError = cp < input.length;
-  const errorEnd = inError ? Math.min(text.length, committed + input.length) : progress;
-  const caretIndex = inError ? progress : committed + input.length;
+  const at = position(text, committed, input);
+  const { seg, progress, inError, caretIndex } = at;
   const wordEnd = committed + (seg.endsWith(' ') ? seg.length - 1 : seg.length);
   const currentWord = segments.findIndex((s) => s.start >= committed);
 
   const innerRef = useRef<HTMLDivElement>(null);
-  const [caret, setCaret] = useState<Caret | null>(null);
-  const [shift, setShift] = useState(0);
-  const lastCaret = useRef<(Caret & { text: string; at: number }) | null>(null);
-
-  useLayoutEffect(() => {
-    const inner = innerRef.current;
-    if (!inner) return;
-    const measure = () => {
-      if (finished || caretIndex >= text.length) {
-        lastCaret.current = null;
-        setCaret(null);
-        return;
-      }
-      const el = inner.querySelector<HTMLElement>(`[data-i="${caretIndex}"]`);
-      if (!el) return;
-      const lh = parseFloat(getComputedStyle(inner).lineHeight) || LINE_PX_FALLBACK;
-      const line = Math.round((el.offsetTop + el.offsetHeight / 2 - lh / 2) / lh);
-      setShift(Math.max(0, line - 1) * lh);
-      const left = el.offsetLeft;
-      const top = Math.max(0, line) * lh;
-      const prev = lastCaret.current;
-      if (prev && prev.text === text && prev.left === left && prev.top === top) return;
-      const now = performance.now();
-      // glide along a line at the pace of the typing; jump to a new line or a new passage
-      const sameLine = prev !== null && prev.text === text && prev.top === top;
-      const glideMs = sameLine ? Math.min(GLIDE_MAX_MS, Math.max(GLIDE_MIN_MS, now - prev.at)) : 0;
-      const next = { left, top, height: lh, glideMs };
-      lastCaret.current = { ...next, text, at: now };
-      setCaret(next);
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(inner);
-    return () => ro.disconnect();
-  }, [caretIndex, finished, text]);
-
-  function charClass(i: number, hidden: boolean): string {
-    if (i < progress || finished) return 'text-correct';
-    // wrong keys always show
-    if (inError && i < errorEnd) return 'text-error bg-error-bg rounded-[2px]';
-    // a hidden character keeps its width, marked by a dotted line
-    return hidden ? 'text-transparent border-b-2 border-dotted border-muted' : 'text-text';
-  }
+  const { caret, shift } = useCaret(innerRef, { text, caretIndex, finished, linesAbove: 1 });
 
   function renderChar(i: number, ch: string, hidden = false) {
-    const isErrorSpace = ch === ' ' && inError && i >= progress && i < errorEnd;
+    const isErrorSpace = ch === ' ' && inError && i >= progress && i < at.errorEnd;
     const underline = !finished && i >= committed && i < wordEnd;
     return (
       <span
         key={i}
         data-i={i}
-        className={`${charClass(i, hidden)} ${fog ? 'transition-colors duration-300' : ''} ${
-          underline ? 'underline decoration-muted decoration-2 underline-offset-[6px]' : ''
-        }`}
+        className={`${charClass(at, i, finished, hidden)} ${
+          fog ? 'transition-colors duration-300' : ''
+        } ${underline ? 'underline decoration-muted decoration-2 underline-offset-[6px]' : ''}`}
       >
         {isErrorSpace ? '·' : ch}
       </span>
@@ -158,26 +100,7 @@ export function PassageText({
             </span>
           );
         })}
-        {caret && !locked && (
-          // the outer element stays mounted so it can glide between characters
-          <span
-            data-testid="caret"
-            className="pointer-events-none absolute top-0 left-0 w-[2px] will-change-transform"
-            style={{
-              height: caret.height * 0.8,
-              transform: `translate(${caret.left - 1}px, ${caret.top + caret.height * 0.1}px)`,
-              transition: `transform ${caret.glideMs}ms linear`,
-            }}
-          >
-            {/* remounted on each move, which restarts the idle blink */}
-            <span
-              key={caretIndex}
-              className={`block h-full w-full rounded-full ${
-                inError ? 'bg-error' : 'bg-primary caret-blink'
-              }`}
-            />
-          </span>
-        )}
+        {caret && !locked && <CaretMark caret={caret} caretIndex={caretIndex} inError={inError} />}
       </div>
     </div>
   );

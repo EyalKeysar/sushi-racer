@@ -45,7 +45,7 @@ export function SpeedHeatmap({ text, recording }: { text: string; recording: Typ
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="font-mono text-[1.125rem] leading-[1.875rem] sm:text-[1.375rem] sm:leading-[2.375rem]">
+      <p className="font-mono text-[1.125rem] leading-[1.875rem] whitespace-pre-wrap sm:text-[1.375rem] sm:leading-[2.375rem]">
         {parts}
       </p>
       <HeatLegend dark={dark} />

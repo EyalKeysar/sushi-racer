@@ -139,6 +139,21 @@ describe('RoomPage', () => {
     ]);
   });
 
+  it('lets the host open the Code Kitchen', async () => {
+    open({ ok: true, data: snapshot() });
+    const select = await screen.findByRole('combobox', { name: 'Code Kitchen' });
+    expect([...select.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      'Off',
+      'Python',
+      'JavaScript',
+      'C',
+    ]);
+    await userEvent.selectOptions(select, 'C');
+    expect(sent('room:setRules').map((e) => e.payload)).toEqual([
+      { suddenDeath: false, fog: null, language: 'c' },
+    ]);
+  });
+
   it('describes both rules to guests', async () => {
     open({
       ok: true,

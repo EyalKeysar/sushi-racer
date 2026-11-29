@@ -1,4 +1,4 @@
-import { wpm } from '@sushi/shared';
+import { indentMask, wpm } from '@sushi/shared';
 
 /**
  * DESIGN §4.12 – post-race typing report: per-word speed heatmap and per-key keyboard stats.
@@ -26,6 +26,12 @@ export function recordAttempt(rec: TypingRecording, expected: string, correct: b
 /** Mark chars up to (excluding) `progress` as reached at `t`, first time only. */
 export function recordProgress(rec: TypingRecording, progress: number, t: number) {
   while (rec.reachedAt.length < progress) rec.reachedAt.push(t);
+}
+
+/** The recording without code indentation, which the typist never types. */
+export function typedOnly(text: string, rec: TypingRecording): TypingRecording {
+  const indent = indentMask(text);
+  return { ...rec, reachedAt: rec.reachedAt.filter((_, i) => !indent[i]) };
 }
 
 // ---------- word speeds ----------
@@ -152,10 +158,11 @@ export interface KeyStat {
 
 export function keyStats(text: string, rec: TypingRecording): Map<string, KeyStat> {
   const time = new Map<string, { sum: number; n: number }>();
+  const indent = indentMask(text);
   // char 0 includes reaction time after GO, so it is skipped for speed
   for (let i = 1; i < rec.reachedAt.length; i++) {
     const ch = text[i];
-    if (ch === undefined) continue;
+    if (ch === undefined || indent[i]) continue;
     const k = keyFor(ch);
     const d = (rec.reachedAt[i] ?? 0) - (rec.reachedAt[i - 1] ?? 0);
     if (!Number.isFinite(d)) continue;

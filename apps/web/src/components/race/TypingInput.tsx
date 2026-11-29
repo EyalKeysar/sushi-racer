@@ -7,6 +7,8 @@ export interface TypingInputProps {
   locked: boolean;
   onAction: (a: EngineAction) => void;
   placeholder?: string;
+  /** code: Enter types a newline, shown as ⏎ */
+  multiline?: boolean;
   onBlur?: () => void;
   onFocus?: () => void;
 }
@@ -17,13 +19,15 @@ export interface TypingInputProps {
  */
 export const TypingInput = forwardRef<HTMLInputElement | null, TypingInputProps>(
   function TypingInput(
-    { state, hasError, locked, onAction, placeholder, onBlur, onFocus },
+    { state, hasError, locked, onAction, placeholder, multiline = false, onBlur, onFocus },
     forwardedRef,
   ) {
     const ref = useRef<HTMLInputElement>(null);
     useImperativeHandle(forwardedRef, () => ref.current as HTMLInputElement);
     const actionRef = useRef(onAction);
     actionRef.current = onAction;
+    const multilineRef = useRef(multiline);
+    multilineRef.current = multiline;
     const [capsLock, setCapsLock] = useState(false);
     const [shaking, setShaking] = useState(false);
 
@@ -41,8 +45,10 @@ export const TypingInput = forwardRef<HTMLInputElement | null, TypingInputProps>
           t === 'insertCompositionText'
         ) {
           const data = e.data ?? e.dataTransfer?.getData('text/plain') ?? '';
-          for (const ch of data.replace(/[\r\n]/g, ''))
-            actionRef.current({ type: 'insert', char: ch });
+          const typed = data.replace(multilineRef.current ? /\r/g : /[\r\n]/g, '');
+          for (const ch of typed) actionRef.current({ type: 'insert', char: ch });
+        } else if (t === 'insertLineBreak' && multilineRef.current) {
+          actionRef.current({ type: 'insert', char: '\n' });
         } else if (t === 'deleteContentBackward') {
           actionRef.current({ type: 'backspace' });
         } else if (t === 'deleteWordBackward' || t === 'deleteSoftLineBackward') {
@@ -66,6 +72,11 @@ export const TypingInput = forwardRef<HTMLInputElement | null, TypingInputProps>
 
     function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
       setCapsLock(e.getModifierState?.('CapsLock') ?? false);
+      if (e.key === 'Enter' && multiline) {
+        // handled here, so no `beforeinput` follows
+        e.preventDefault();
+        if (!locked) onAction({ type: 'insert', char: '\n' });
+      }
       if (e.key === 'Backspace') {
         e.preventDefault();
         if (locked) return;
@@ -83,7 +94,7 @@ export const TypingInput = forwardRef<HTMLInputElement | null, TypingInputProps>
         <input
           ref={ref}
           type="text"
-          value={state.input}
+          value={state.input.replace(/\n/g, '⏎')}
           onChange={() => {}}
           readOnly={locked}
           placeholder={placeholder}

@@ -17,6 +17,11 @@ import {
   type TypingRecording,
 } from '../lib/typingAnalysis';
 
+/** only code has lines, so filling in indentation changes nothing for prose */
+export const ENGINE_OPTIONS = { autoIndent: true } as const;
+
+const freshEngine = (text: string) => createEngine(text, 0, ENGINE_OPTIONS);
+
 export interface TypingEngineOptions {
   initial?: EngineState;
   locked: boolean;
@@ -39,7 +44,7 @@ export interface TypingEngine {
 }
 
 export function useTypingEngine(text: string, opts: TypingEngineOptions): TypingEngine {
-  const [state, setState] = useState<EngineState>(() => opts.initial ?? createEngine(text));
+  const [state, setState] = useState<EngineState>(() => opts.initial ?? freshEngine(text));
   const [finishedAtMs, setFinishedAtMs] = useState<number | null>(null);
   const stateRef = useRef(state);
   const optsRef = useRef(opts);
@@ -70,7 +75,7 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
   }, []);
 
   const reset = useCallback((nextText: string, initial?: EngineState) => {
-    const s = initial ?? createEngine(nextText);
+    const s = initial ?? freshEngine(nextText);
     stateRef.current = s;
     recRef.current = newRecording();
     // resumed engines start mid-text; earlier chars have no timing (NaN = unknown)
@@ -92,7 +97,7 @@ export function useTypingEngine(text: string, opts: TypingEngineOptions): Typing
     textArg.current = text;
     // unless `reset` has already moved the engine to it
     if (stateRef.current.text !== text) {
-      const s = createEngine(text);
+      const s = freshEngine(text);
       stateRef.current = s;
       recRef.current = newRecording();
       setState(s);

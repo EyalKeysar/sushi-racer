@@ -6,7 +6,7 @@ import type { TextKind } from './types';
  */
 
 /** true for every index of `text` that is indentation */
-function indentMask(text: string): boolean[] {
+export function indentMask(text: string): boolean[] {
   const mask: boolean[] = [];
   let opening = true;
   for (const char of text) {

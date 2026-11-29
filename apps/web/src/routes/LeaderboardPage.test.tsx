@@ -52,6 +52,23 @@ describe('LeaderboardPage', () => {
     expect(screen.getByTestId('own-row')).toHaveTextContent('you_user(you)');
   });
 
+  it('switches to a code language board', async () => {
+    const seen: string[] = [];
+    const fetchMock = mockFetch({ '/api/leaderboard': { rows: [], you: null } });
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+      seen.push(input);
+      return fetchMock(input, init);
+    });
+    const { router } = renderRoutes(routes, '/leaderboard');
+    const select = screen.getByRole('combobox', { name: 'Language' });
+    expect(select).toHaveValue('');
+    await userEvent.selectOptions(select, 'JavaScript');
+    expect(router.state.location.search).toBe('?board=best&period=all&language=javascript');
+    await vi.waitFor(() => expect(seen.at(-1)).toContain('language=javascript'));
+    await userEvent.selectOptions(select, 'Prose');
+    expect(router.state.location.search).toBe('?board=best&period=all');
+  });
+
   it('shows the empty tagline', async () => {
     vi.stubGlobal('fetch', mockFetch({ '/api/leaderboard': { rows: [], you: null } }));
     renderRoutes(routes, '/leaderboard?board=best&period=week');

@@ -1,9 +1,10 @@
 import { forwardRef } from 'react';
-import { accuracy, progressPct, wpm } from '@sushi/shared';
+import { accuracy, progressPct, typedLength, wpm, type TextKind } from '@sushi/shared';
 import type { TypingEngine } from '../../hooks/useTypingEngine';
 import { formatAcc, formatWpm } from '../../lib/format';
 import type { Fog } from '../../lib/fog';
-import { PassageText } from './PassageText';
+import { typedOnly } from '../../lib/typingAnalysis';
+import { PassageView } from './PassageView';
 import { TypingInput } from './TypingInput';
 import { KeyboardHeatmap, SpeedHeatmap } from './TypingReport';
 import { SpeedGraph } from './SpeedGraph';
@@ -20,6 +21,8 @@ export interface TypingPanelProps {
   over?: boolean;
   /** Fog of Rice, while the run is on */
   fog?: Fog;
+  /** code passages are shown line by line and take Enter */
+  kind?: TextKind;
   onBlur?: () => void;
   onFocus?: () => void;
 }
@@ -27,11 +30,12 @@ export interface TypingPanelProps {
 /** DESIGN §4.4 passage card body: text, input, live stats. */
 export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>(
   function TypingPanel(
-    { engine, locked, elapsedMs, placeholder, finishedSlot, over, fog, onBlur, onFocus },
+    { engine, locked, elapsedMs, placeholder, finishedSlot, over, fog, kind, onBlur, onFocus },
     ref,
   ) {
     const { state } = engine;
-    const liveWpm = elapsedMs < 1000 ? 0 : wpm(engine.progressChars, elapsedMs);
+    const typed = typedLength(state.text, engine.progressChars);
+    const liveWpm = elapsedMs < 1000 ? 0 : wpm(typed, elapsedMs);
     const acc = accuracy(state.correctKeystrokes, state.totalKeystrokes);
     const pct = progressPct(engine.progressChars, state.text.length);
 
@@ -43,7 +47,8 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
         {report ? (
           <SpeedHeatmap text={state.text} recording={engine.recording} />
         ) : (
-          <PassageText
+          <PassageView
+            kind={kind}
             text={state.text}
             committed={state.committed}
             input={state.input}
@@ -52,7 +57,7 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
             fog={fog}
           />
         )}
-        {report && <SpeedGraph recording={engine.recording} />}
+        {report && <SpeedGraph recording={typedOnly(state.text, engine.recording)} />}
         {report && <KeyboardHeatmap text={state.text} recording={engine.recording} />}
         {(state.finished || over) && finishedSlot ? (
           finishedSlot
@@ -63,6 +68,7 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
             hasError={engine.hasError}
             locked={locked}
             onAction={engine.dispatch}
+            multiline={kind === 'code'}
             placeholder={placeholder}
             onBlur={onBlur}
             onFocus={onFocus}

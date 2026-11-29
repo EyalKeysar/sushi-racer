@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
-import type { LeaderboardRow } from '@sushi/shared';
+import { CODE_LANGUAGES, type CodeLanguage, type LeaderboardRow } from '@sushi/shared';
+import { LanguageSelect } from '../components/ui/LanguageSelect';
 import { Sushi } from '../components/sushi/Sushi';
 import { PlaceBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -56,16 +57,27 @@ export function LeaderboardPage() {
   const [search, setSearch] = useSearchParams();
   const board: Board = search.get('board') === 'avg' ? 'avg' : 'best';
   const period: Period = search.get('period') === 'week' ? 'week' : 'all';
+  const language = CODE_LANGUAGES.find((l) => l === search.get('language')) ?? null;
+  const code = language ? `&language=${language}` : '';
   const { identity } = useIdentity();
   // the viewer is part of the key so logging in or out refetches "your" row
   const viewer = identity?.kind === 'user' ? identity.id : 'guest';
   const { data, error, loading, reload } = useApi<{
     rows: LeaderboardRow[];
     you: LeaderboardRow | null;
-  }>(`/api/leaderboard?board=${board}&period=${period}&v=${viewer}`);
+  }>(`/api/leaderboard?board=${board}&period=${period}${code}&v=${viewer}`);
 
-  const select = (next: { board?: Board; period?: Period }) =>
-    setSearch({ board, period, ...next }, { replace: true });
+  const select = (next: { board?: Board; period?: Period; language?: CodeLanguage | null }) => {
+    const chosen = { board, period, language, ...next };
+    setSearch(
+      {
+        board: chosen.board,
+        period: chosen.period,
+        ...(chosen.language ? { language: chosen.language } : {}),
+      },
+      { replace: true },
+    );
+  };
 
   const myName = identity?.kind === 'user' ? identity.displayName : null;
   const outside = data?.you && !data.rows.some((r) => r.username === data.you?.username);
@@ -75,7 +87,7 @@ export function LeaderboardPage() {
       <h1 tabIndex={-1} className="font-display text-[2.5rem] leading-[3rem] font-bold">
         Leaderboard
       </h1>
-      <div className="flex flex-wrap justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
           label="Ranking"
           value={board}
@@ -84,6 +96,12 @@ export function LeaderboardPage() {
             { value: 'best', label: 'Best race' },
             { value: 'avg', label: 'Average (last 10)' },
           ]}
+        />
+        <LanguageSelect
+          label="Language"
+          none="Prose"
+          value={language}
+          onChange={(next) => select({ language: next })}
         />
         <Tabs
           label="Period"

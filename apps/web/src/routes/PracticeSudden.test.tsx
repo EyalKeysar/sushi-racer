@@ -118,6 +118,26 @@ describe('Sudden Death practice', () => {
     expect(router.state.location.search).toBe('?mode=fog&fog=whiteout');
   });
 
+  it('practises code and saves it with the language', async () => {
+    const urls: string[] = [];
+    const { router } = open('/practice?mode=code&language=c');
+    const real = fetch;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      urls.push(String(input));
+      return real(input, init);
+    });
+    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('c');
+    expect(screen.queryByRole('combobox', { name: 'Difficulty' })).toBeNull();
+    await userEvent.type(await typing(), 'ab cd');
+    expect(await screen.findByText('Saved to your profile ✓')).toBeInTheDocument();
+    expect(saves[0]).toMatchObject({ rules: 'CODE:c' });
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Python');
+    expect(router.state.location.search).toBe('?mode=code&language=python');
+    await vi.waitFor(() =>
+      expect(urls.some((u) => u.includes('kind=code&language=python'))).toBe(true),
+    );
+  });
+
   it('asks for the chosen difficulty and keeps it across modes', async () => {
     const urls: string[] = [];
     const { router } = open('/practice?difficulty=4');

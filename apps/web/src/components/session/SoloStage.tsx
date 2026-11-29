@@ -5,6 +5,7 @@ import {
   type RacerDTO,
   type RacerStatus,
   type RaceStatus,
+  type TextKind,
 } from '@sushi/shared';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useElapsed } from '../../hooks/useElapsed';
@@ -23,6 +24,7 @@ export interface SoloStageProps {
   placeholder?: string;
   /** Fog of Rice level, if the run uses it */
   fog?: FogLevel | null;
+  kind?: TextKind;
   /** replaces the input once the text is typed */
   finishedSlot?: ReactNode;
   /** shown between the belt and the typing card (results, messages) */
@@ -47,7 +49,7 @@ const TRACK_STATUS: Record<SoloPhase, RaceStatus> = {
 
 /** A solo run on one belt: the track with its countdown, then the typing card. */
 export function SoloStage(props: SoloStageProps) {
-  const { run, racer, placeholder, fog, finishedSlot, between } = props;
+  const { run, racer, placeholder, fog, kind, finishedSlot, between } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const msLeft = useCountdown(run.phase === 'countdown' ? run.goAt : null);
   const elapsed = useElapsed(run.perfGo, run.phase === 'racing');
@@ -90,6 +92,7 @@ export function SoloStage(props: SoloStageProps) {
           locked={run.phase !== 'racing'}
           elapsedMs={run.phase === 'finished' ? (result?.durationMs ?? 0) : elapsed}
           placeholder={placeholder}
+          kind={kind}
           finishedSlot={finishedSlot}
           fog={
             fog && (run.phase === 'countdown' || run.phase === 'racing')

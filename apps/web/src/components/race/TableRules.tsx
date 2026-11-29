@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { RaceRules } from '@sushi/shared';
 import { FogSelect } from './FogSelect';
+import { LanguageSelect } from '../ui/LanguageSelect';
 
 export interface TableRulesProps {
   rules: RaceRules;
@@ -28,6 +29,12 @@ export function TableRules({ rules, onChange }: TableRulesProps) {
           One wrong key and you&apos;re out.
         </p>
         <FogSelect allowOff value={rules.fog} onChange={(fog) => onChange({ ...rules, fog })} />
+        <LanguageSelect
+          label="Code Kitchen"
+          none="Off"
+          value={rules.language}
+          onChange={(language) => onChange({ ...rules, language })}
+        />
       </div>
     </fieldset>
   );

@@ -13,7 +13,7 @@ import { Dialog } from '../ui/Dialog';
 import { useToast } from '../ui/Toast';
 import { burstConfetti, hop } from './confetti';
 import { CountdownOverlay } from './CountdownOverlay';
-import { PassageText } from './PassageText';
+import { PassageView } from './PassageView';
 import { RaceResults } from './RaceResults';
 import { RaceStatusDetails } from './RaceStatusDetails';
 import { SignupPrompt } from './SignupPrompt';
@@ -179,6 +179,7 @@ export function RaceView({
                 locked={!canType}
                 elapsedMs={finishedMs ?? elapsed}
                 placeholder={status === 'COUNTDOWN' ? 'Get ready…' : undefined}
+                kind={snap.passage.kind}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 over={eaten}
@@ -218,7 +219,12 @@ export function RaceView({
               <p className="text-sm text-muted">
                 You&apos;re watching. You can&apos;t type in this race.
               </p>
-              <PassageText text={snap.passage.text} committed={0} input="" />
+              <PassageView
+                kind={snap.passage.kind}
+                text={snap.passage.text}
+                committed={0}
+                input=""
+              />
             </Card>
           )}
           <p className="text-sm text-muted">

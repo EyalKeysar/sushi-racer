@@ -1,22 +1,38 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import { DIFFICULTY_LEVELS, FOG_LEVELS, type FogLevel, type RaceRules } from '@sushi/shared';
+import {
+  CODE_LANGUAGES,
+  DIFFICULTY_LEVELS,
+  FOG_LEVELS,
+  type CodeLanguage,
+  type FogLevel,
+  type RaceRules,
+} from '@sushi/shared';
 
-export type PracticeMode = 'classic' | 'sudden' | 'fog';
+export type PracticeMode = 'classic' | 'sudden' | 'fog' | 'code';
 
 export const PRACTICE_MODES: { value: PracticeMode; label: string }[] = [
   { value: 'classic', label: 'Classic' },
   { value: 'sudden', label: 'Sudden Death' },
   { value: 'fog', label: 'Fog of Rice' },
+  { value: 'code', label: 'Code Kitchen' },
 ];
 
 const DEFAULT_FOG: FogLevel = 'MIST';
 
-/** The practice variant, kept in the address (`?mode=sudden`, `?mode=fog&fog=whiteout`). */
+interface Choice {
+  mode: PracticeMode;
+  fog: FogLevel;
+  language: CodeLanguage;
+  difficulty: number | null;
+}
+
+/** The practice variant, kept in the address (`?mode=fog&fog=whiteout`, `?mode=code&…`). */
 export function usePracticeMode() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('mode');
-  const mode: PracticeMode = asked === 'sudden' || asked === 'fog' ? asked : 'classic';
+  const mode: PracticeMode = PRACTICE_MODES.find((m) => m.value === asked)?.value ?? 'classic';
+  const language = CODE_LANGUAGES.find((l) => l === params.get('language')) ?? CODE_LANGUAGES[0];
   const level = params.get('fog')?.toUpperCase();
   const fogLevel = FOG_LEVELS.find((l) => l === level) ?? DEFAULT_FOG;
 
@@ -25,34 +41,58 @@ export function usePracticeMode() {
 
   /** writes the address; the chosen difficulty survives a change of mode */
   const write = useCallback(
-    (next: PracticeMode, fog: FogLevel, level: number | null) => {
+    (next: Choice) => {
       const query: Record<string, string> = {};
-      if (next !== 'classic') query.mode = next;
-      if (next === 'fog') query.fog = fog.toLowerCase();
-      if (level !== null) query.difficulty = String(level);
+      if (next.mode !== 'classic') query.mode = next.mode;
+      if (next.mode === 'fog') query.fog = next.fog.toLowerCase();
+      if (next.mode === 'code') query.language = next.language;
+      if (next.difficulty !== null) query.difficulty = String(next.difficulty);
       setParams(query, { replace: true });
     },
     [setParams],
   );
-  const go = useCallback(
-    (next: PracticeMode, fog: FogLevel) => write(next, fog, difficulty),
-    [write, difficulty],
+  const choose = useCallback(
+    (change: Partial<Choice>) => write({ mode, fog: fogLevel, language, difficulty, ...change }),
+    [write, mode, fogLevel, language, difficulty],
   );
+  const setMode = useCallback((next: PracticeMode) => choose({ mode: next }), [choose]);
+  const setFogLevel = useCallback((fog: FogLevel) => choose({ mode: 'fog', fog }), [choose]);
   const setDifficulty = useCallback(
-    (level: number | null) => write(mode, fogLevel, level),
-    [write, mode, fogLevel],
+    (level: number | null) => choose({ difficulty: level }),
+    [choose],
   );
-  const setMode = useCallback((next: PracticeMode) => go(next, fogLevel), [go, fogLevel]);
-  const setFogLevel = useCallback((fog: FogLevel) => go('fog', fog), [go]);
+  const setLanguage = useCallback(
+    (next: CodeLanguage) => choose({ mode: 'code', language: next }),
+    [choose],
+  );
 
   const rules: RaceRules = useMemo(
     () => ({
       suddenDeath: mode === 'sudden',
       fog: mode === 'fog' ? fogLevel : null,
-      language: null,
+      language: mode === 'code' ? language : null,
     }),
-    [mode, fogLevel],
+    [mode, fogLevel, language],
   );
 
-  return { mode, setMode, fogLevel, setFogLevel, difficulty, setDifficulty, rules };
+  /** what to ask the server for */
+  const passageQuery =
+    mode === 'code'
+      ? `kind=code&language=${language}`
+      : difficulty === null
+        ? ''
+        : `difficulty=${difficulty}`;
+
+  return {
+    mode,
+    setMode,
+    fogLevel,
+    setFogLevel,
+    language,
+    setLanguage,
+    difficulty,
+    setDifficulty,
+    rules,
+    passageQuery,
+  };
 }

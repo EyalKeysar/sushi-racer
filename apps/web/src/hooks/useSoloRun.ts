@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { accuracy, wpm, type EngineState } from '@sushi/shared';
+import { accuracy, typedLength, wpm, type EngineState } from '@sushi/shared';
 import { useTypingEngine, type TypingEngine } from './useTypingEngine';
 
 export type SoloPhase = 'idle' | 'countdown' | 'racing' | 'finished' | 'failed';
@@ -89,7 +89,7 @@ export function useSoloRun({ countdownMs, onFinish }: SoloRunOptions): SoloRun {
     reported.current = true;
     const durationMs = Math.max(1, finishedAtMs);
     const next: SoloResult = {
-      wpm: wpm(state.text.length, durationMs),
+      wpm: wpm(typedLength(state.text, state.text.length), durationMs),
       accuracy: accuracy(state.correctKeystrokes, state.totalKeystrokes),
       durationMs,
     };

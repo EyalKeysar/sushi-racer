@@ -2,6 +2,11 @@
 @import './tokens.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* typed text shows exactly the characters to type: no ligatures such as != drawn as one glyph */
+.font-mono {
+  font-variant-ligatures: none;
+}
+
 @theme inline {
   --color-bg: var(--sr-bg);
   --color-surface: var(--sr-surface);

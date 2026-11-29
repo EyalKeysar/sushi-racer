@@ -11,7 +11,7 @@ import {
 import { getSocket } from '../lib/socket';
 import { toLocalTime } from '../lib/clock';
 import { raceStorage } from '../lib/raceStorage';
-import { useTypingEngine, type TypingEngine } from './useTypingEngine';
+import { ENGINE_OPTIONS, useTypingEngine, type TypingEngine } from './useTypingEngine';
 import { emitAck, joinOrResume, rejoin, type RaceSessionKind, type Resumed } from './raceJoin';
 import { useElimination } from './useElimination';
 import { useRoomActions, type RoomActions } from './useRoomActions';
@@ -176,8 +176,8 @@ export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): Race
       resetEngine(
         snap.passage.text,
         saved && saved.committed >= r.youCommitted
-          ? restoreEngine(snap.passage.text, saved)
-          : createEngine(snap.passage.text, r.youCommitted),
+          ? restoreEngine(snap.passage.text, saved, ENGINE_OPTIONS)
+          : createEngine(snap.passage.text, r.youCommitted, ENGINE_OPTIONS),
       );
       resumed.current = null;
     } else {

@@ -38,4 +38,11 @@ export const MODES: readonly ModeDef[] = [
     to: '/endless',
     group: 'solo',
   },
+  {
+    id: 'code',
+    name: 'Code Kitchen',
+    description: 'Type real code: Python, JavaScript or C.',
+    to: '/practice?mode=code',
+    group: 'solo',
+  },
 ];
