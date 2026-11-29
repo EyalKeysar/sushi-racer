@@ -257,7 +257,7 @@ export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): Race
     }).then((res) => {
       if (res.ok) setState((prev) => ({ ...prev, myResult: res.data }));
     });
-  }, [finished, snap?.raceId, snap?.you, engine.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [finished, snap?.raceId, snap?.you, engine.state]);
 
   const leave = useCallback(async () => {
     if (leftRef.current) return;

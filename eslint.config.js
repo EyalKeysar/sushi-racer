@@ -31,4 +31,16 @@ export default tseslint.config(
     files: ['apps/server/**/*.ts', 'packages/**/*.ts', 'e2e/**/*.ts', '*.config.*'],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  // removed in P05
+  {
+    files: ['apps/server/src/race/Race.ts'],
+    rules: { 'max-lines': 'off' },
+  },
 );

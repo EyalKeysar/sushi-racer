@@ -68,6 +68,8 @@ the server on port 3000. (On macOS or Linux use `cp` instead of `Copy-Item`.)
 
 | Command                              | What it does                                 |
 | ------------------------------------ | -------------------------------------------- |
+| `npm run check`                      | format check, lint, typecheck and tests      |
+| `npm run check:fix`                  | format the files, then run `check`           |
 | `npm test`                           | unit and integration tests                   |
 | `npm run lint` / `npm run typecheck` | static checks                                |
 | `npm run build`                      | production build                             |

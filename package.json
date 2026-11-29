@@ -17,6 +17,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "check": "prettier --check . && eslint . --max-warnings 0 && npm run typecheck && npm test",
+    "check:fix": "prettier --write . --log-level warn && npm run check",
     "e2e": "playwright test",
     "db:migrate": "npm run db:migrate -w @sushi/server",
     "db:deploy": "npm run db:deploy -w @sushi/server",
