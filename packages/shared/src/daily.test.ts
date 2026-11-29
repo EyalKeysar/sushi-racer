@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localDay, nextMidnight, pickDaily, previousDay, streak } from './daily';
+import { localDay, nextMidnight, pickDaily, previousDay, streak, longestStreak } from './daily';
 
 const IDS = Array.from({ length: 40 }, (_, i) => `p${String(i).padStart(2, '0')}`);
 
@@ -33,5 +33,13 @@ describe('daily', () => {
     expect(streak(['2026-02-28', '2026-03-01'], today)).toBe(2); // today still open
     expect(streak(['2026-02-28'], today)).toBe(0); // a day was missed
     expect(streak(['2026-02-27', '2026-03-02'], today)).toBe(1);
+  });
+});
+
+describe('longestStreak', () => {
+  it('finds the longest run of days in a row, in any order', () => {
+    expect(longestStreak([])).toBe(0);
+    expect(longestStreak(['2026-03-02', '2026-02-28', '2026-03-01', '2026-03-05'])).toBe(3);
+    expect(longestStreak(['2026-01-01', '2026-01-01'])).toBe(1);
   });
 });

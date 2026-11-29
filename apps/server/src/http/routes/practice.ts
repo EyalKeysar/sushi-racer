@@ -10,6 +10,7 @@ import {
   wpm,
   type FinishResultDTO,
 } from '@sushi/shared';
+import { unlocksFor } from '../../achievements/evaluate';
 import { toDTO } from '../../passages/passageService';
 import type { Deps } from '../../deps';
 import { notFound } from '../errors';
@@ -73,7 +74,7 @@ export function practiceRouter(deps: Deps) {
       ],
     });
 
-    res.status(201).json({ result });
+    res.status(201).json({ result, unlocked: await unlocksFor(deps.prisma, id) });
   });
   return r;
 }

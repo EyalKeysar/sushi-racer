@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { unlocksFor } from '../../achievements/evaluate';
 import { dailyBoard, dailyStatus, finishDaily, startDaily } from '../../daily/daily';
 import type { Deps } from '../../deps';
 import { KEYSTROKES, keystrokesAddUp, typedRunShape } from '../typedRun';
@@ -18,7 +19,8 @@ export function dailyRouter(deps: Deps) {
   });
   r.post('/daily/finish', async (req, res) => {
     const run = finishSchema.parse(req.body);
-    res.json(await finishDaily(deps, req.identity, run));
+    const finished = await finishDaily(deps, req.identity, run);
+    res.json({ ...finished, unlocked: await unlocksFor(deps.prisma, req.identity) });
   });
   r.get('/daily/board', async (req, res) => {
     const { day } = boardQuery.parse(req.query);

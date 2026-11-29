@@ -22,4 +22,5 @@ export * from './coach';
 export * from './fingers';
 export * from './boss';
 export * from './theme';
+export * from './achievements';
 export * from './validation';

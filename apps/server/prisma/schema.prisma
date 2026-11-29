@@ -23,6 +23,7 @@ model User {
   gameResults   GameResult[]
   keyStats      KeyStat[]
   themes        Theme[]
+  unlocks       Unlock[]
 }
 
 model Session {
@@ -143,6 +144,16 @@ model KeyStat {
   updatedAt DateTime @updatedAt
 
   @@id([userId, item])
+}
+
+/** an achievement an account has earned */
+model Unlock {
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  createdAt     DateTime @default(now())
+
+  @@id([userId, achievementId])
 }
 
 /** a look made by a player */

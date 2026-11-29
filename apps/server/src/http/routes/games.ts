@@ -12,6 +12,7 @@ import {
   type GameBoardRow,
   type GameKind,
 } from '@sushi/shared';
+import { unlocksFor } from '../../achievements/evaluate';
 import type { Deps } from '../../deps';
 import { HttpError, notFound } from '../errors';
 
@@ -62,7 +63,7 @@ export function gamesRouter(deps: Deps) {
         meta: JSON.stringify(body.meta),
       },
     });
-    res.status(201).json({ id: saved.id, unlocked: [] });
+    res.status(201).json({ id: saved.id, unlocked: await unlocksFor(deps.prisma, id) });
   });
 
   r.get('/games/:game/mine', async (req, res) => {

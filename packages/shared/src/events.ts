@@ -55,4 +55,6 @@ export interface ServerToClientEvents {
   'race:tick': (t: RaceTickDTO) => void;
   'race:error': (e: { code: ErrorCode; message: string }) => void;
   'server:notice': (n: ServerNotice | null) => void;
+  /** achievement ids you just earned in a race */
+  'achievement:unlocked': (p: { ids: string[] }) => void;
 }

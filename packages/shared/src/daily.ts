@@ -46,6 +46,22 @@ export function streak(finishedDays: readonly string[], today: string): number {
   return n;
 }
 
+/** The longest run of finished days in a row, ever. */
+export function longestStreak(finishedDays: readonly string[]): number {
+  const done = new Set(finishedDays);
+  let best = 0;
+  for (const last of done) {
+    let day = last;
+    let n = 0;
+    while (done.has(day)) {
+      n++;
+      day = previousDay(day);
+    }
+    best = Math.max(best, n);
+  }
+  return best;
+}
+
 export interface DailyResultDTO {
   wpm: number;
   accuracy: number;

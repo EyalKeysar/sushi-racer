@@ -14,6 +14,7 @@ import { createRatings } from '../stats/ratings';
 import { log } from '../logger';
 import type { RaceEmitter } from '../race/types';
 import { registerHandlers, type SocketData } from './handlers';
+import { announceUnlocks } from './unlocks';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 type InterServer = {};
@@ -73,5 +74,6 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     const notice = manager.currentNotice();
     if (notice) socket.emit('server:notice', notice);
   });
+  announceUnlocks(io, deps);
   return { io, manager };
 }

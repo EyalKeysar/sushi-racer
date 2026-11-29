@@ -5,6 +5,7 @@ import { Footer } from './Footer';
 import { Header } from './Header';
 import { NoticeBanner } from './NoticeBanner';
 import { SkipLink } from './SkipLink';
+import { UnlockToasts } from './UnlockToasts';
 
 export function AppShell() {
   useFocusHeadingOnRouteChange(useLocation().pathname);
@@ -12,6 +13,7 @@ export function AppShell() {
     <div className="flex min-h-screen flex-col">
       <SkipLink />
       <Scenery />
+      <UnlockToasts />
       <Header />
       <NoticeBanner />
       <main

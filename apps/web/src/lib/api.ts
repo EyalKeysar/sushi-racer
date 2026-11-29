@@ -1,4 +1,5 @@
 import type { ApiErrorBody, ErrorCode } from '@sushi/shared';
+import { announceUnlocks } from './unlocks';
 
 export class ApiError extends Error {
   constructor(
@@ -40,6 +41,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       err?.fields,
     );
   }
+  // any saved result may come back with news of achievements
+  if (method === 'POST') announceUnlocks((data as { unlocked?: unknown } | null)?.unlocked);
   return data as T;
 }
 
