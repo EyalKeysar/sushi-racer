@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { PrismaClient } from '@prisma/client';
+import { difficulty, validatePassage } from '@sushi/shared';
 
 export interface PassageSeed {
   id: string;
@@ -8,16 +9,6 @@ export interface PassageSeed {
   year: number;
   text: string;
   active?: boolean;
-}
-
-const ASCII = /^[\x20-\x7E]+$/;
-
-export function validatePassage(p: PassageSeed): string | null {
-  if (!ASCII.test(p.text)) return 'text must be printable ASCII';
-  if (p.text.includes('  ')) return 'text has double spaces';
-  if (p.text !== p.text.trim()) return 'text has leading/trailing spaces';
-  if (p.text.length < 20 || p.text.length > 450) return 'text length must be 20–450';
-  return null;
 }
 
 export function loadPassageFile(): PassageSeed[] {
@@ -38,6 +29,7 @@ export async function seedPassages(prisma: PrismaClient, passages = loadPassageF
       year: p.year,
       text: p.text,
       charCount: p.text.length,
+      difficulty: difficulty(p.text),
       active: p.active ?? true,
     };
     await prisma.passage.upsert({

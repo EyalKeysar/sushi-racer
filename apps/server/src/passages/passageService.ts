@@ -5,6 +5,11 @@ export function toDTO(p: Passage): PassageDTO {
   return { id: p.id, text: p.text, title: p.title, author: p.author, year: p.year };
 }
 
+export interface PassageFilter {
+  /** 1..5; ignored if no passage has it */
+  difficulty?: number;
+}
+
 /** a passage is playable while the seed keeps it active and no admin has switched it off */
 const playable = (p: Passage) => p.active && !p.disabled;
 
@@ -48,14 +53,22 @@ export class PassageService {
     return this.byId.get(id);
   }
 
-  random(excludeIds: string[] = [], rand: () => number = Math.random): Passage {
+  random(
+    excludeIds: string[] = [],
+    rand: () => number = Math.random,
+    filter: PassageFilter = {},
+  ): Passage {
     if (this.fixedId) {
       const fixed = this.byId.get(this.fixedId);
       if (fixed) return fixed;
     }
     const exclude = new Set(excludeIds);
-    const pool = this.proseList.filter((p) => !exclude.has(p.id));
-    const from = pool.length > 0 ? pool : this.proseList;
+    const wanted = this.proseList.filter(
+      (p) => filter.difficulty === undefined || p.difficulty === filter.difficulty,
+    );
+    const matching = wanted.length > 0 ? wanted : this.proseList;
+    const pool = matching.filter((p) => !exclude.has(p.id));
+    const from = pool.length > 0 ? pool : matching;
     const p = from[Math.floor(rand() * from.length)];
     if (!p) throw new Error('No passages loaded');
     return p;

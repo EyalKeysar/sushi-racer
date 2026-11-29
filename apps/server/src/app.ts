@@ -20,6 +20,8 @@ import { textRouter } from './http/routes/text';
 import { settingsRouter } from './http/routes/settings';
 import { adminRouter } from './http/routes/admin';
 import { requireAdmin } from './auth/requireAdmin';
+import { requireStudio } from './auth/requireStudio';
+import { studioRouter } from './http/routes/studio';
 import { statsRouter } from './http/routes/stats';
 import type { RaceManager } from './race/RaceManager';
 import type { SrServer } from './realtime/io';
@@ -50,6 +52,8 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   );
 
   const api = express.Router();
+  // imports are large; the parser below skips a body this one has already read
+  api.use('/studio', express.json({ limit: '6mb' }));
   api.use(express.json({ limit: '64kb' }));
   api.use(cookieParser());
   api.use(requireJson);
@@ -66,6 +70,7 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   api.use(textRouter(deps));
   api.use(settingsRouter(deps));
   api.use('/admin', requireAdmin(deps), adminRouter(deps, live));
+  api.use('/studio', requireStudio(deps), studioRouter(deps));
   api.use(statsRouter(live?.manager ?? null));
   api.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'Not found')));
   app.use('/api', api);

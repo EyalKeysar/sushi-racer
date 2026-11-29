@@ -110,6 +110,25 @@ describe('Sudden Death practice', () => {
     expect(router.state.location.search).toBe('?mode=fog&fog=whiteout');
   });
 
+  it('asks for the chosen difficulty and keeps it across modes', async () => {
+    const urls: string[] = [];
+    const { router } = open('/practice?difficulty=4');
+    const realFetch = fetch;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      urls.push(String(input));
+      return realFetch(input, init);
+    });
+    const select = screen.getByRole('combobox', { name: 'Difficulty' });
+    expect(select).toHaveValue('4');
+    await typing();
+    await userEvent.selectOptions(select, '2');
+    await vi.waitFor(() => expect(urls.some((u) => u.includes('difficulty=2'))).toBe(true));
+    await userEvent.click(screen.getByRole('tab', { name: 'Sudden Death' }));
+    expect(router.state.location.search).toBe('?mode=sudden&difficulty=2');
+    await userEvent.selectOptions(select, 'Any');
+    expect(router.state.location.search).toBe('?mode=sudden');
+  });
+
   it('keeps the mode in the address and lets mistakes pass in Classic', async () => {
     const { router } = open('/practice');
     expect(screen.getByRole('tab', { name: 'Classic' })).toHaveAttribute('aria-selected', 'true');

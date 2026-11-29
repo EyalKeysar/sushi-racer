@@ -32,6 +32,8 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   else if (err instanceof ZodError) e = zodToHttpError(err);
   else if (err && typeof err === 'object' && 'type' in err && err.type === 'entity.parse.failed') {
     e = new HttpError(400, 'VALIDATION', 'Request body is not valid JSON');
+  } else if (err && typeof err === 'object' && 'type' in err && err.type === 'entity.too.large') {
+    e = new HttpError(413, 'VALIDATION', 'That is too large.');
   } else {
     log.error('Unhandled error', { err: err instanceof Error ? err.stack : String(err) });
     e = new HttpError(500, 'INTERNAL', 'Something went wrong in the kitchen.');

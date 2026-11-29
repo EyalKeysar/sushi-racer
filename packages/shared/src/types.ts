@@ -236,6 +236,26 @@ export interface AdminServerDTO {
   audit: AuditEntry[];
 }
 
+export interface StudioPreviewDTO {
+  passages: Array<{ text: string; difficulty: number }>;
+  /** sentences that did not fit into a passage */
+  dropped: number;
+}
+
+export interface StudioPassage {
+  id: string;
+  title: string;
+  author: string;
+  year: number;
+  text: string;
+  difficulty: number;
+  disabled: boolean;
+}
+
+export interface StudioPassagesDTO {
+  passages: StudioPassage[];
+}
+
 export type ErrorCode =
   | 'VALIDATION'
   | 'UNAUTHENTICATED'

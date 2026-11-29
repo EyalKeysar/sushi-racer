@@ -14,4 +14,6 @@ export * from './stream';
 export * from './targets';
 export * from './words';
 export * from './endless';
+export * from './passageRules';
+export * from './textImport';
 export * from './validation';

@@ -45,11 +45,12 @@ function rememberPassage(id: string) {
 
 /**
  * ARCH §15.4 – client-side practice race: passages and saving around a solo run. Changing
- * the rules (an `encodeRules` string) starts a new text.
+ * the rules (an `encodeRules` string) or the passage query (`difficulty=3`) starts a new text.
  */
 export function usePracticeSession(
   countdownMs = PRACTICE_COUNTDOWN_MS,
   rules = '',
+  passageQuery = '',
 ): PracticeSession {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [passage, setPassage] = useState<PassageDTO | null>(null);
@@ -90,8 +91,11 @@ export function usePracticeSession(
     setError(null);
     try {
       const exclude = recentIds().join(',');
+      const query = [exclude && `exclude=${encodeURIComponent(exclude)}`, passageQuery]
+        .filter(Boolean)
+        .join('&');
       const { passage: p } = await apiGet<{ passage: PassageDTO }>(
-        `/api/passages/random${exclude ? `?exclude=${encodeURIComponent(exclude)}` : ''}`,
+        `/api/passages/random${query ? `?${query}` : ''}`,
       );
       if (seq !== loadSeq.current) return;
       rememberPassage(p.id);
@@ -103,7 +107,7 @@ export function usePracticeSession(
       setError(e instanceof Error ? e.message : 'Could not load a passage');
       setLoadState('error');
     }
-  }, [start, stop]);
+  }, [start, stop, passageQuery]);
 
   useEffect(() => {
     void load();

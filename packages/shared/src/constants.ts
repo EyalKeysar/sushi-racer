@@ -134,6 +134,16 @@ export const ADMIN_PAGE_SIZE = 25;
 export const NOTICE_MAX_LENGTH = 200;
 export const NOTICE_MAX_MINUTES = 120;
 
+/** every prose passage */
+export const PASSAGE_MIN_CHARS = 20;
+export const PASSAGE_MAX_CHARS = 450;
+/** passages the studio cuts from an import, and its limits */
+export const STUDIO_PASSAGE_MIN_CHARS = 150;
+export const STUDIO_PASSAGE_MAX_CHARS = 400;
+export const STUDIO_MAX_PASSAGES = 2000;
+export const STUDIO_MAX_TEXT_CHARS = 5_000_000;
+export const DIFFICULTY_LEVELS = [1, 2, 3, 4, 5] as const;
+
 export const LEADERBOARD_SIZE = 50;
 export const AVG_BOARD_MIN_RACES = 10;
 export const PROFILE_CHART_POINTS = 50;

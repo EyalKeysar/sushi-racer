@@ -13,6 +13,7 @@ import { useSuddenStreak } from '../hooks/useSuddenStreak';
 import { PracticeResults } from '../components/practice/PracticeResults';
 import { SuddenOver } from '../components/practice/SuddenOver';
 import { FogSelect } from '../components/race/FogSelect';
+import { DifficultySelect } from '../components/practice/DifficultySelect';
 import { Tabs } from '../components/ui/Tabs';
 import { formatDuration } from '../lib/format';
 import { SoloStage } from '../components/session/SoloStage';
@@ -53,8 +54,10 @@ function ReadOnlyPractice() {
 }
 
 function Practice({ countdownMs }: { countdownMs?: number }) {
-  const { mode, setMode, fogLevel, setFogLevel, rules } = usePracticeMode();
-  const s = usePracticeSession(countdownMs, encodeRules(rules));
+  const { mode, setMode, fogLevel, setFogLevel, difficulty, setDifficulty, rules } =
+    usePracticeMode();
+  const query = difficulty === null ? '' : `difficulty=${difficulty}`;
+  const s = usePracticeSession(countdownMs, encodeRules(rules), query);
   const sudden = useSuddenStreak(s.run, rules.suddenDeath);
   const { identity } = useIdentity();
   const elapsed = useElapsed(s.perfGo, s.phase === 'racing');
@@ -97,6 +100,7 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
       <div className="flex flex-wrap items-center gap-4">
         <Tabs label="Practice mode" options={PRACTICE_MODES} value={mode} onChange={setMode} />
         {mode === 'fog' && <FogSelect value={fogLevel} onChange={setFogLevel} />}
+        <DifficultySelect value={difficulty} onChange={setDifficulty} />
       </div>
 
       {s.phase === 'error' && (

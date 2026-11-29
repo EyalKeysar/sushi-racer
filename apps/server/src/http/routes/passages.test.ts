@@ -46,6 +46,24 @@ describe('GET /api/passages/random', () => {
     expect(ids.has('austen-sense-1')).toBe(false);
   });
 
+  it('picks by difficulty, falling back to any passage', async () => {
+    const deps = await makeDeps();
+    const levels = new Set(deps.passages.prose().map((p) => p.difficulty));
+    expect(levels.has(0)).toBe(false); // the seed rates every passage
+    const [level] = levels;
+    const filtered = createApp(deps);
+    for (let i = 0; i < 20; i++) {
+      const res = await request(filtered).get(`/api/passages/random?difficulty=${level}`);
+      expect(deps.passages.getById(res.body.passage.id)!.difficulty).toBe(level);
+    }
+    const missing = [1, 2, 3, 4, 5].find((n) => !levels.has(n));
+    if (missing) {
+      const any = await request(filtered).get(`/api/passages/random?difficulty=${missing}`);
+      expect(any.status).toBe(200);
+    }
+    expect((await request(filtered).get('/api/passages/random?difficulty=6')).status).toBe(400);
+  });
+
   it('uses SR_FIXED_PASSAGE_ID when set', async () => {
     const fixedApp = createApp(await makeDeps({ SR_FIXED_PASSAGE_ID: 'test-short' }));
     const res = await request(fixedApp).get('/api/passages/random');

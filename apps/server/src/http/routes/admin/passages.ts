@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { ADMIN_PAGE_SIZE, type AdminPassagesDTO } from '@sushi/shared';
 import { writeAudit } from '../../../admin/audit';
 import type { Deps } from '../../../deps';
-import { HttpError, notFound } from '../../errors';
+import { keepOnePlayable } from '../../../passages/keepOnePlayable';
+import { notFound } from '../../errors';
 import { listQuery } from './query';
 
 const query = listQuery.extend({ kind: z.enum(['prose', 'code']).optional() });
@@ -52,14 +53,7 @@ export function adminPassagesRouter(deps: Deps) {
     const id = z.string().max(100).parse(req.params.id);
     const passage = await prisma.passage.findUnique({ where: { id } });
     if (!passage) throw notFound('Passage not found');
-    if (disabled && passage.kind === 'prose') {
-      const others = await prisma.passage.count({
-        where: { id: { not: id }, kind: 'prose', active: true, disabled: false },
-      });
-      if (others === 0) {
-        throw new HttpError(409, 'BAD_STATE', 'At least one passage must stay on.');
-      }
-    }
+    if (disabled) await keepOnePlayable(prisma, passage);
     await prisma.passage.update({ where: { id }, data: { disabled } });
     await passages.reload();
     const action = disabled ? 'passage.disable' : 'passage.enable';

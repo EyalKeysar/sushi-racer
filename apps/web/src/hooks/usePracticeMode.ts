@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import { FOG_LEVELS, type FogLevel, type RaceRules } from '@sushi/shared';
+import { DIFFICULTY_LEVELS, FOG_LEVELS, type FogLevel, type RaceRules } from '@sushi/shared';
 
 export type PracticeMode = 'classic' | 'sudden' | 'fog';
 
@@ -20,13 +20,27 @@ export function usePracticeMode() {
   const level = params.get('fog')?.toUpperCase();
   const fogLevel = FOG_LEVELS.find((l) => l === level) ?? DEFAULT_FOG;
 
-  const go = useCallback(
-    (next: PracticeMode, fog: FogLevel) => {
-      if (next === 'classic') setParams({}, { replace: true });
-      else if (next === 'sudden') setParams({ mode: next }, { replace: true });
-      else setParams({ mode: next, fog: fog.toLowerCase() }, { replace: true });
+  const asDifficulty = Number(params.get('difficulty'));
+  const difficulty = DIFFICULTY_LEVELS.find((n) => n === asDifficulty) ?? null;
+
+  /** writes the address; the chosen difficulty survives a change of mode */
+  const write = useCallback(
+    (next: PracticeMode, fog: FogLevel, level: number | null) => {
+      const query: Record<string, string> = {};
+      if (next !== 'classic') query.mode = next;
+      if (next === 'fog') query.fog = fog.toLowerCase();
+      if (level !== null) query.difficulty = String(level);
+      setParams(query, { replace: true });
     },
     [setParams],
+  );
+  const go = useCallback(
+    (next: PracticeMode, fog: FogLevel) => write(next, fog, difficulty),
+    [write, difficulty],
+  );
+  const setDifficulty = useCallback(
+    (level: number | null) => write(mode, fogLevel, level),
+    [write, mode, fogLevel],
   );
   const setMode = useCallback((next: PracticeMode) => go(next, fogLevel), [go, fogLevel]);
   const setFogLevel = useCallback((fog: FogLevel) => go('fog', fog), [go]);
@@ -36,5 +50,5 @@ export function usePracticeMode() {
     [mode, fogLevel],
   );
 
-  return { mode, setMode, fogLevel, setFogLevel, rules };
+  return { mode, setMode, fogLevel, setFogLevel, difficulty, setDifficulty, rules };
 }

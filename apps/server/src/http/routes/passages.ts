@@ -10,20 +10,21 @@ const querySchema = z.object({
     .optional()
     .transform((v) => (v ? v.split(',').filter(Boolean).slice(0, 10) : [])),
   id: z.string().max(100).optional(),
+  difficulty: z.coerce.number().int().min(1).max(5).optional(),
 });
 
-/** ARCH A7 – GET /api/passages/random?exclude=a,b or ?id=<passageId> */
+/** ARCH A7 – GET /api/passages/random?exclude=a,b&difficulty=3 or ?id=<passageId> */
 export function passagesRouter(deps: Deps) {
   const r = Router();
   r.get('/passages/random', (req, res) => {
-    const { exclude, id } = querySchema.parse(req.query);
+    const { exclude, id, difficulty } = querySchema.parse(req.query);
     if (id) {
       const p = deps.passages.getById(id);
       if (!p) throw notFound('Passage not found');
       res.json({ passage: toDTO(p) });
       return;
     }
-    res.json({ passage: toDTO(deps.passages.random(exclude)) });
+    res.json({ passage: toDTO(deps.passages.random(exclude, Math.random, { difficulty })) });
   });
   return r;
 }

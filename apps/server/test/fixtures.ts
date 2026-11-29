@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../src/db';
 
-let users = 0;
-
+/** A new account. Random names: every test file shares one database. */
 export function createUser(prefix = 'fx') {
-  const username = `${prefix}_${process.pid}_${users++}`.slice(0, 20);
+  const username = `${prefix.slice(0, 11)}_${randomUUID().slice(0, 8)}`;
   return prisma.user.create({
     data: { username, usernameLower: username.toLowerCase(), passwordHash: 'unused' },
   });
