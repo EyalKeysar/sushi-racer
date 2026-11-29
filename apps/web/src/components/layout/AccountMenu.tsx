@@ -106,7 +106,7 @@ export function AccountMenu() {
         >
           <Sushi kind={identity.sushi} size={24} decorative />
           {/* one line; shortened on tablets, where the navigation needs the room */}
-          <span className="sr-only max-w-[12rem] sm:not-sr-only sm:truncate md:max-w-[5rem] lg:max-w-[12rem]">
+          <span className="sr-only max-w-[12rem] sm:not-sr-only sm:truncate md:max-w-[3.5rem] lg:max-w-[12rem]">
             {identity.displayName}
           </span>
         </button>

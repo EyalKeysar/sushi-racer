@@ -6,12 +6,21 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { ThemeSpec } from '@sushi/shared';
+import { applyTheme } from '../themes/applyTheme';
+import { WORLDS } from '../themes/worlds';
 
 export type Theme = 'light' | 'dark';
 
 interface Prefs {
+  /** light or dark, whichever is showing */
   theme: Theme;
+  /** switches the classic look between light and dark */
   toggleTheme: () => void;
+  /** 'classic' or the id of one of `worlds` */
+  world: string;
+  setWorld: (id: string) => void;
+  worlds: readonly ThemeSpec[];
   reduceMotion: boolean;
   setReduceMotion: (v: boolean) => void;
 }
@@ -27,14 +36,22 @@ function initialTheme(): Theme {
 }
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [classicTheme, setTheme] = useState<Theme>(initialTheme);
+  const [storedWorld, setStoredWorld] = useState(
+    () => localStorage.getItem('sr.world') ?? 'classic',
+  );
+  // an unknown stored id means classic
+  const spec = WORLDS.find((w) => w.id === storedWorld) ?? null;
+  const world = spec?.id ?? 'classic';
+  const theme = spec?.scheme ?? classicTheme;
   const [reduceMotion, setReduceMotionState] = useState(
     () => localStorage.getItem('sr.reduceMotion') === '1',
   );
 
   useLayoutEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
+    applyTheme(spec);
+    if (!spec) document.documentElement.classList.toggle('dark', classicTheme === 'dark');
+  }, [spec, classicTheme]);
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', reduceMotion);
@@ -48,13 +65,28 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setWorld = useCallback((id: string) => {
+    localStorage.setItem('sr.world', id);
+    setStoredWorld(id);
+  }, []);
+
   const setReduceMotion = useCallback((v: boolean) => {
     localStorage.setItem('sr.reduceMotion', v ? '1' : '0');
     setReduceMotionState(v);
   }, []);
 
   return (
-    <PrefsContext.Provider value={{ theme, toggleTheme, reduceMotion, setReduceMotion }}>
+    <PrefsContext.Provider
+      value={{
+        theme,
+        toggleTheme,
+        world,
+        setWorld,
+        worlds: WORLDS,
+        reduceMotion,
+        setReduceMotion,
+      }}
+    >
       {children}
     </PrefsContext.Provider>
   );

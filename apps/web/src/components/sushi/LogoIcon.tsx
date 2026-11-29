@@ -51,7 +51,7 @@ export function Logo() {
   return (
     <span className="flex items-center gap-2">
       <LogoIcon />
-      <span className="font-display text-[1.375rem] leading-none font-bold whitespace-nowrap text-text">
+      <span className="font-display text-[1.375rem] leading-none font-bold whitespace-nowrap text-text max-[399px]:hidden">
         Sush
         <span className="relative inline-block">
           ı

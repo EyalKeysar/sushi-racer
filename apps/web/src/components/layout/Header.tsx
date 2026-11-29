@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 import { usePrefs } from '../../context/PrefsContext';
 import { Logo } from '../sushi/LogoIcon';
 import { AccountMenu } from './AccountMenu';
+import { WorldPicker } from './WorldPicker';
 
 const NAV = [
   { to: '/race', label: 'Race' },
@@ -47,14 +48,17 @@ function MoonIcon() {
 }
 
 export function ThemeToggle() {
-  const { theme, toggleTheme } = usePrefs();
+  const { theme, toggleTheme, world } = usePrefs();
+  const locked = world !== 'classic';
   const next = theme === 'dark' ? 'light' : 'dark';
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={`Switch to ${next} theme`}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-md text-text hover:bg-surface-2"
+      disabled={locked}
+      aria-label={locked ? 'Theme is set by the world' : `Switch to ${next} theme`}
+      title={locked ? 'Theme is set by the world' : undefined}
+      className="inline-flex h-10 w-10 items-center justify-center rounded-md text-text hover:bg-surface-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
     >
       {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
     </button>
@@ -79,7 +83,7 @@ export function Header({ logo, account }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-surface">
-      <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-4 px-4 sm:px-6 md:gap-2 lg:gap-4 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-2 px-3 sm:gap-4 sm:px-6 md:gap-2 md:px-4 lg:gap-4 lg:px-8">
         <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Sushi Racer home">
           {logo ?? <Logo />}
         </Link>
@@ -90,8 +94,9 @@ export function Header({ logo, account }: HeaderProps) {
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2 md:ml-0 md:gap-1 lg:gap-2">
           <ThemeToggle />
+          <WorldPicker />
           {account ?? <AccountMenu />}
           <button
             type="button"
