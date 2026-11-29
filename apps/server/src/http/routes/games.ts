@@ -65,6 +65,18 @@ export function gamesRouter(deps: Deps) {
     res.status(201).json({ id: saved.id, unlocked: [] });
   });
 
+  r.get('/games/:game/mine', async (req, res) => {
+    const { game } = req.params;
+    if (!isGameKind(game)) throw notFound('Unknown game');
+    const id = req.identity;
+    const mine = await deps.prisma.gameResult.aggregate({
+      where: { game, ...(id.kind === 'user' ? { userId: id.id } : { guestId: id.id }) },
+      _count: true,
+      _max: { score: true },
+    });
+    res.json({ count: mine._count, best: mine._max.score });
+  });
+
   r.get('/games/:game/board', async (req, res) => {
     const { game } = req.params;
     if (!isGameKind(game)) throw notFound('Unknown game');

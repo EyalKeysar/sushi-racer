@@ -93,6 +93,22 @@ describe('game results', () => {
     expect(JSON.stringify(rows)).not.toContain(a.user.id);
   });
 
+  it('counts your own results, as a guest or an account', async () => {
+    const me = await request(app).get('/api/me');
+    const guest = cookieHeader(me.headers['set-cookie']);
+    const mine = async (cookie: string) =>
+      (await request(app).get('/api/games/ENDLESS/mine').set('Cookie', cookie)).body;
+    expect(await mine(guest)).toEqual({ count: 0, best: null });
+    await post(endless(20), guest);
+    await post(endless(35), guest);
+    expect(await mine(guest)).toEqual({ count: 2, best: 35 });
+    const account = await signedIn('mine');
+    expect(await mine(account.cookie)).toEqual({ count: 0, best: null });
+    await post(endless(7), account.cookie);
+    expect(await mine(account.cookie)).toEqual({ count: 1, best: 7 });
+    expect((await request(app).get('/api/games/CHESS/mine')).status).toBe(404);
+  });
+
   it('404s for an unknown game board', async () => {
     const res = await request(app).get('/api/games/CHESS/board');
     expect(res.status).toBe(404);

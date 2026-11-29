@@ -45,4 +45,11 @@ export const MODES: readonly ModeDef[] = [
     to: '/practice?mode=code',
     group: 'solo',
   },
+  {
+    id: 'sensei',
+    name: "Sensei's Dojo",
+    description: 'A coach finds your weak keys and drills them.',
+    to: '/sensei',
+    group: 'training',
+  },
 ];
