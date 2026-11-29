@@ -13,4 +13,5 @@ export * from './daily';
 export * from './stream';
 export * from './targets';
 export * from './words';
+export * from './endless';
 export * from './validation';

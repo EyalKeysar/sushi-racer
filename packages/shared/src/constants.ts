@@ -115,6 +115,14 @@ export const FOG_WHITEOUT_PREVIEW_MS = 5000;
 export const TEXT_CHUNK_MIN_CHARS = 600;
 export const TEXT_REFILL_BELOW = 200;
 
+/** Endless Belt: the chopsticks' speed, head start (characters) and how far they can fall back */
+export const ENDLESS_START_WPM = 15;
+export const ENDLESS_RAMP_WPM_PER_S = 0.5;
+export const ENDLESS_MAX_WPM = 200;
+export const ENDLESS_HEAD_START = 40;
+export const ENDLESS_MAX_GAP = 120;
+export const ENDLESS_TICK_MS = 100;
+
 export const LEADERBOARD_SIZE = 50;
 export const AVG_BOARD_MIN_RACES = 10;
 export const PROFILE_CHART_POINTS = 50;

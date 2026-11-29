@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useEnterKey } from '../../hooks/useEnterKey';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 
@@ -16,17 +17,7 @@ export interface SuddenOverProps {
 export function SuddenOver({ streak, best, onRetry }: SuddenOverProps) {
   const message = useRef<HTMLParagraphElement>(null);
   useEffect(() => message.current?.focus(), []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // buttons, links and tabs handle Enter themselves
-      if (e.key !== 'Enter' || (e.target as Element | null)?.closest?.('button, a')) return;
-      e.preventDefault();
-      onRetry();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onRetry]);
+  useEnterKey(onRetry);
 
   return (
     <Card className="flex flex-wrap items-center justify-between gap-4">

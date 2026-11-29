@@ -31,4 +31,11 @@ export const MODES: readonly ModeDef[] = [
     to: '/daily',
     group: 'solo',
   },
+  {
+    id: 'endless',
+    name: 'Endless Belt',
+    description: "Type to stay ahead of the chef's chopsticks.",
+    to: '/endless',
+    group: 'solo',
+  },
 ];
