@@ -8,6 +8,7 @@ import { PassageText } from '../race/PassageText';
 import { TypingInput } from '../race/TypingInput';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { FingerGuide, FingerGuideToggle, useFingerGuide } from '../xray/FingerGuide';
 
 export interface DrillProps extends TimedDrillOptions {
   title: string;
@@ -22,6 +23,7 @@ export function Drill({ title, onDone, onQuit, ...options }: DrillProps) {
   const { engine, phase } = drill;
   const msLeft = useCountdown(phase === 'countdown' ? drill.goAt : null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [guide, setGuide] = useFingerGuide();
   const reported = useRef(false);
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export function Drill({ title, onDone, onQuit, ...options }: DrillProps) {
         <span className="font-mono text-lg tabular-nums" aria-label="Time left">
           {formatDuration(Math.ceil(drill.remainingMs / 1000) * 1000)}
         </span>
+        <FingerGuideToggle on={guide} onChange={setGuide} />
         <Button variant="secondary" onClick={onQuit}>
           Stop
         </Button>
@@ -60,6 +63,7 @@ export function Drill({ title, onDone, onQuit, ...options }: DrillProps) {
         />
         {phase === 'countdown' && <CountdownOverlay msLeft={msLeft} />}
       </Card>
+      {guide && <FingerGuide next={engine.state.text[engine.progressChars]} />}
     </div>
   );
 }

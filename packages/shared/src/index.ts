@@ -19,4 +19,5 @@ export * from './textImport';
 export * from './code';
 export * from './keyStats';
 export * from './coach';
+export * from './fingers';
 export * from './validation';

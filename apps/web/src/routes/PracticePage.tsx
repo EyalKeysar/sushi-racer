@@ -18,6 +18,7 @@ import { LanguageSelect } from '../components/ui/LanguageSelect';
 import { Tabs } from '../components/ui/Tabs';
 import { formatDuration } from '../lib/format';
 import { SoloStage } from '../components/session/SoloStage';
+import { FingerGuide, FingerGuideToggle, useFingerGuide } from '../components/xray/FingerGuide';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
@@ -60,6 +61,7 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
   const s = usePracticeSession(countdownMs, encodeRules(rules), practice.passageQuery);
   const sudden = useSuddenStreak(s.run, rules.suddenDeath);
   const { identity } = useIdentity();
+  const [guide, setGuide] = useFingerGuide();
   const elapsed = useElapsed(s.perfGo, s.phase === 'racing');
   const finishedMs = s.result?.durationMs ?? null;
 
@@ -109,6 +111,7 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
         ) : (
           <DifficultySelect value={practice.difficulty} onChange={practice.setDifficulty} />
         )}
+        <FingerGuideToggle on={guide} onChange={setGuide} />
       </div>
 
       {s.phase === 'error' && (
@@ -139,6 +142,9 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
             finishedSlot={<p className="font-medium text-correct">Finished! Nicely rolled.</p>}
             between={between}
           />
+          {guide && (s.phase === 'countdown' || s.phase === 'racing') && (
+            <FingerGuide next={s.passage.text[s.engine.progressChars]} />
+          )}
           <p className="text-sm text-muted">
             {s.passage.title} — {s.passage.author} ({s.passage.year})
           </p>

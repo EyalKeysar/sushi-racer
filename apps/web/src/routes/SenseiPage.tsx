@@ -7,6 +7,7 @@ import { DrillComparison, WeaknessReport } from '../components/sensei/WeaknessRe
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
+import { FingerHistory } from '../components/xray/FingerReport';
 import { useDojo, type DojoStage } from '../hooks/useDojo';
 import type { TypingEngine } from '../hooks/useTypingEngine';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
@@ -89,6 +90,7 @@ export function SenseiPage({ countdownMs }: { countdownMs?: number }) {
         ) : (
           <>
             <WeaknessReport weak={stage.weak} />
+            <FingerHistory items={dojo.history} />
             {!spectator && (
               <Button className="self-start" onClick={() => dojo.startDrill(stage.weak)}>
                 Start a one-minute drill

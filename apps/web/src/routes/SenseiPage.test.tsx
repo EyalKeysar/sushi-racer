@@ -81,6 +81,8 @@ describe('SenseiPage', () => {
     expect(row).toHaveTextContent('30.0%');
     expect(row).toHaveTextContent('1.0×');
     expect(row).toHaveTextContent('You miss "q" 30% of the time. Slow down just before it.');
+    // by finger, from the same history
+    expect(screen.getByRole('img', { name: 'Left pinky: 13% errors, 200 ms' })).toBeInTheDocument();
 
     await click('Start a one-minute drill');
     expect(screen.getByRole('heading', { name: 'Drill: q' })).toBeInTheDocument();

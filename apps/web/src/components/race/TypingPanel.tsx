@@ -6,7 +6,8 @@ import type { Fog } from '../../lib/fog';
 import { typedOnly } from '../../lib/typingAnalysis';
 import { PassageView } from './PassageView';
 import { TypingInput } from './TypingInput';
-import { KeyboardHeatmap, SpeedHeatmap } from './TypingReport';
+import { SpeedHeatmap } from './TypingReport';
+import { KeyReport } from './KeyReport';
 import { SpeedGraph } from './SpeedGraph';
 
 export interface TypingPanelProps {
@@ -58,7 +59,7 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
           />
         )}
         {report && <SpeedGraph recording={typedOnly(state.text, engine.recording)} />}
-        {report && <KeyboardHeatmap text={state.text} recording={engine.recording} />}
+        {report && <KeyReport text={state.text} recording={engine.recording} />}
         {(state.finished || over) && finishedSlot ? (
           finishedSlot
         ) : (
