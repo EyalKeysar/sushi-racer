@@ -1,5 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { makeRacer, type RacerDTO, type RacerStatus, type RaceStatus } from '@sushi/shared';
+import {
+  makeRacer,
+  type FogLevel,
+  type RacerDTO,
+  type RacerStatus,
+  type RaceStatus,
+} from '@sushi/shared';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useElapsed } from '../../hooks/useElapsed';
 import type { SoloPhase, SoloRun } from '../../hooks/useSoloRun';
@@ -15,6 +21,8 @@ export interface SoloStageProps {
     eliminated?: boolean;
   };
   placeholder?: string;
+  /** Fog of Rice level, if the run uses it */
+  fog?: FogLevel | null;
   /** replaces the input once the text is typed */
   finishedSlot?: ReactNode;
   /** shown between the belt and the typing card (results, messages) */
@@ -38,7 +46,8 @@ const TRACK_STATUS: Record<SoloPhase, RaceStatus> = {
 };
 
 /** A solo run on one belt: the track with its countdown, then the typing card. */
-export function SoloStage({ run, racer, placeholder, finishedSlot, between }: SoloStageProps) {
+export function SoloStage(props: SoloStageProps) {
+  const { run, racer, placeholder, fog, finishedSlot, between } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const msLeft = useCountdown(run.phase === 'countdown' ? run.goAt : null);
   const elapsed = useElapsed(run.perfGo, run.phase === 'racing');
@@ -82,6 +91,11 @@ export function SoloStage({ run, racer, placeholder, finishedSlot, between }: So
           elapsedMs={run.phase === 'finished' ? (result?.durationMs ?? 0) : elapsed}
           placeholder={placeholder}
           finishedSlot={finishedSlot}
+          fog={
+            fog && (run.phase === 'countdown' || run.phase === 'racing')
+              ? { level: fog, msSinceGo: run.phase === 'racing' ? elapsed : null }
+              : undefined
+          }
         />
       </Card>
     </>

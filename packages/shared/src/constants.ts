@@ -107,6 +107,10 @@ export const SUDDEN_DEATH_BOT_FAIL_CHANCE = 0.35;
 export const SUDDEN_DEATH_BOT_FAIL_MIN = 0.15;
 export const SUDDEN_DEATH_BOT_FAIL_MAX = 0.95;
 
+/** Fog of Rice: words visible beyond the current one (Mist); the Whiteout preview */
+export const FOG_MIST_AHEAD = 3;
+export const FOG_WHITEOUT_PREVIEW_MS = 5000;
+
 export const LEADERBOARD_SIZE = 50;
 export const AVG_BOARD_MIN_RACES = 10;
 export const PROFILE_CHART_POINTS = 50;

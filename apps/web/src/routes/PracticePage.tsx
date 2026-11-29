@@ -12,6 +12,7 @@ import { PRACTICE_MODES, usePracticeMode } from '../hooks/usePracticeMode';
 import { useSuddenStreak } from '../hooks/useSuddenStreak';
 import { PracticeResults } from '../components/practice/PracticeResults';
 import { SuddenOver } from '../components/practice/SuddenOver';
+import { FogSelect } from '../components/race/FogSelect';
 import { Tabs } from '../components/ui/Tabs';
 import { formatDuration } from '../lib/format';
 import { SoloStage } from '../components/session/SoloStage';
@@ -52,7 +53,7 @@ function ReadOnlyPractice() {
 }
 
 function Practice({ countdownMs }: { countdownMs?: number }) {
-  const { mode, setMode, rules } = usePracticeMode();
+  const { mode, setMode, fogLevel, setFogLevel, rules } = usePracticeMode();
   const s = usePracticeSession(countdownMs, encodeRules(rules));
   const sudden = useSuddenStreak(s.run, rules.suddenDeath);
   const { identity } = useIdentity();
@@ -93,7 +94,10 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
         </Button>
       </div>
 
-      <Tabs label="Practice mode" options={PRACTICE_MODES} value={mode} onChange={setMode} />
+      <div className="flex flex-wrap items-center gap-4">
+        <Tabs label="Practice mode" options={PRACTICE_MODES} value={mode} onChange={setMode} />
+        {mode === 'fog' && <FogSelect value={fogLevel} onChange={setFogLevel} />}
+      </div>
 
       {s.phase === 'error' && (
         <Card role="alert" className="flex items-center justify-between gap-4">
@@ -118,6 +122,7 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
               eliminated: rules.suddenDeath,
             }}
             placeholder={s.phase === 'countdown' ? 'Get ready…' : undefined}
+            fog={rules.fog}
             finishedSlot={<p className="font-medium text-correct">Finished! Nicely rolled.</p>}
             between={between}
           />

@@ -47,6 +47,29 @@ describe('PassageText', () => {
     top.mockRestore();
   });
 
+  it('hides words under fog but keeps typed and wrong characters visible', () => {
+    const fog = { level: 'FOG' as const, msSinceGo: 100 };
+    const { container, rerender } = render(
+      <PassageText text={TEXT} committed={5} input="x" fog={fog} />,
+    );
+    expect(cls(container, 0)).toContain('text-correct'); // typed word
+    expect(cls(container, 5)).toContain('text-error'); // wrong key
+    expect(cls(container, 6)).toContain('text-text'); // rest of the current word
+    expect(cls(container, 8)).toContain('text-transparent');
+    expect(cls(container, 8)).toContain('border-dotted');
+    // the screen-reader text is unchanged
+    expect(screen.getByLabelText('Passage to type')).toHaveTextContent(TEXT);
+    expect(screen.getByText('Next word: me')).toBeInTheDocument();
+
+    const whiteout = { level: 'WHITEOUT' as const, msSinceGo: 5000 };
+    rerender(<PassageText text={TEXT} committed={5} input="" fog={whiteout} />);
+    expect(cls(container, 5)).toContain('text-transparent');
+    expect(screen.getByTestId('caret')).toBeInTheDocument();
+
+    rerender(<PassageText text={TEXT} committed={16} input="" fog={whiteout} finished />);
+    expect(container.querySelectorAll('.text-transparent')).toHaveLength(0);
+  });
+
   it('underlines the current word only', () => {
     const { container } = render(<PassageText text={TEXT} committed={5} input="" />);
     expect(cls(container, 5)).toContain('underline');

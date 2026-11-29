@@ -107,6 +107,29 @@ describe('RoomPage', () => {
     expect(sent('room:setRules').map((e) => e.payload)).toEqual([{ suddenDeath: true, fog: null }]);
   });
 
+  it('lets the host pick a Fog of Rice level', async () => {
+    open({ ok: true, data: snapshot() });
+    const select = await screen.findByRole('combobox', { name: 'Fog of Rice' });
+    expect([...select.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      'Off',
+      'Mist',
+      'Fog',
+      'Whiteout',
+    ]);
+    await userEvent.selectOptions(select, 'Whiteout');
+    expect(sent('room:setRules').map((e) => e.payload)).toEqual([
+      { suddenDeath: false, fog: 'WHITEOUT' },
+    ]);
+  });
+
+  it('describes both rules to guests', async () => {
+    open({
+      ok: true,
+      data: snapshot({ racers: [me(), bot], rules: { suddenDeath: true, fog: 'MIST' } }),
+    });
+    expect(await screen.findByText('Rules: Sudden Death · Fog (Mist)')).toBeInTheDocument();
+  });
+
   it('shows guests the rules in force', async () => {
     open({
       ok: true,

@@ -94,6 +94,22 @@ describe('Sudden Death practice', () => {
     expect(games).toHaveLength(0);
   });
 
+  it('plays Fog of Rice from the address and saves an unranked rule set', async () => {
+    const { router } = open('/practice?mode=fog&fog=fog');
+    const select = screen.getByRole('combobox', { name: 'Fog of Rice' });
+    expect(select).toHaveValue('FOG');
+    const input = await typing();
+    // 'cd' is not the current word yet, so it is hidden
+    expect(document.querySelector('[data-i="3"]')!.className).toContain('text-transparent');
+    await userEvent.type(input, 'ab cd');
+    expect(await screen.findByText('Saved to your profile ✓')).toBeInTheDocument();
+    expect(saves[0]).toMatchObject({ rules: 'FOG:FOG' });
+    expect(document.querySelector('.text-transparent')).toBeNull();
+
+    await userEvent.selectOptions(select, 'Whiteout');
+    expect(router.state.location.search).toBe('?mode=fog&fog=whiteout');
+  });
+
   it('keeps the mode in the address and lets mistakes pass in Classic', async () => {
     const { router } = open('/practice');
     expect(screen.getByRole('tab', { name: 'Classic' })).toHaveAttribute('aria-selected', 'true');

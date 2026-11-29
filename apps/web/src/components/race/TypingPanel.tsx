@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { accuracy, progressPct, wpm } from '@sushi/shared';
 import type { TypingEngine } from '../../hooks/useTypingEngine';
 import { formatAcc, formatWpm } from '../../lib/format';
+import type { Fog } from '../../lib/fog';
 import { PassageText } from './PassageText';
 import { TypingInput } from './TypingInput';
 import { KeyboardHeatmap, SpeedHeatmap } from './TypingReport';
@@ -17,6 +18,8 @@ export interface TypingPanelProps {
   finishedSlot?: React.ReactNode;
   /** show `finishedSlot` although the text is not finished (knocked out) */
   over?: boolean;
+  /** Fog of Rice, while the run is on */
+  fog?: Fog;
   onBlur?: () => void;
   onFocus?: () => void;
 }
@@ -24,7 +27,7 @@ export interface TypingPanelProps {
 /** DESIGN §4.4 passage card body: text, input, live stats. */
 export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>(
   function TypingPanel(
-    { engine, locked, elapsedMs, placeholder, finishedSlot, over, onBlur, onFocus },
+    { engine, locked, elapsedMs, placeholder, finishedSlot, over, fog, onBlur, onFocus },
     ref,
   ) {
     const { state } = engine;
@@ -46,6 +49,7 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
             input={state.input}
             locked={locked}
             finished={state.finished}
+            fog={fog}
           />
         )}
         {report && <SpeedGraph recording={engine.recording} />}

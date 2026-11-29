@@ -182,6 +182,12 @@ export function RaceView({
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 over={eaten}
+                fog={
+                  // everything shows again once your race is over
+                  snap.rules.fog && status !== 'FINISHED' && !eaten
+                    ? { level: snap.rules.fog, msSinceGo: perfGo === null ? null : elapsed }
+                    : undefined
+                }
                 finishedSlot={
                   eaten ? (
                     <p className="font-medium text-error" role="status">

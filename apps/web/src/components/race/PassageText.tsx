@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { correctPrefixLength, currentSegment, segmentEnd } from '@sushi/shared';
+import { isWordHidden, type Fog } from '../../lib/fog';
 
 export interface PassageTextProps {
   text: string;
@@ -8,6 +9,8 @@ export interface PassageTextProps {
   /** before GO: dimmed */
   locked?: boolean;
   finished?: boolean;
+  /** Fog of Rice: hide words that are not typed yet */
+  fog?: Fog;
 }
 
 const LINE_PX_FALLBACK = 38;
@@ -49,6 +52,7 @@ export function PassageText({
   input,
   locked = false,
   finished = false,
+  fog,
 }: PassageTextProps) {
   const nextWordId = useId();
   const segments = useMemo(() => splitSegments(text), [text]);
@@ -59,6 +63,7 @@ export function PassageText({
   const errorEnd = inError ? Math.min(text.length, committed + input.length) : progress;
   const caretIndex = inError ? progress : committed + input.length;
   const wordEnd = committed + (seg.endsWith(' ') ? seg.length - 1 : seg.length);
+  const currentWord = segments.findIndex((s) => s.start >= committed);
 
   const innerRef = useRef<HTMLDivElement>(null);
   const [caret, setCaret] = useState<Caret | null>(null);
@@ -98,20 +103,22 @@ export function PassageText({
     return () => ro.disconnect();
   }, [caretIndex, finished, text]);
 
-  function charClass(i: number): string {
+  function charClass(i: number, hidden: boolean): string {
     if (i < progress || finished) return 'text-correct';
+    // wrong keys always show
     if (inError && i < errorEnd) return 'text-error bg-error-bg rounded-[2px]';
-    return 'text-text';
+    // a hidden character keeps its width, marked by a dotted line
+    return hidden ? 'text-transparent border-b-2 border-dotted border-muted' : 'text-text';
   }
 
-  function renderChar(i: number, ch: string) {
+  function renderChar(i: number, ch: string, hidden = false) {
     const isErrorSpace = ch === ' ' && inError && i >= progress && i < errorEnd;
     const underline = !finished && i >= committed && i < wordEnd;
     return (
       <span
         key={i}
         data-i={i}
-        className={`${charClass(i)} ${
+        className={`${charClass(i, hidden)} ${fog ? 'transition-colors duration-300' : ''} ${
           underline ? 'underline decoration-muted decoration-2 underline-offset-[6px]' : ''
         }`}
       >
@@ -139,14 +146,18 @@ export function PassageText({
         className="relative transition-transform duration-[120ms]"
         style={{ transform: `translateY(-${shift}px)` }}
       >
-        {segments.map((s) => (
-          <span key={s.start}>
-            <span className="whitespace-nowrap">
-              {s.word.split('').map((ch, k) => renderChar(s.start + k, ch))}
+        {segments.map((s, word) => {
+          const hidden =
+            !!fog && !finished && isWordHidden(fog.level, word, currentWord, fog.msSinceGo);
+          return (
+            <span key={s.start}>
+              <span className="whitespace-nowrap">
+                {s.word.split('').map((ch, k) => renderChar(s.start + k, ch, hidden))}
+              </span>
+              {s.space && renderChar(s.start + s.word.length, ' ')}
             </span>
-            {s.space && renderChar(s.start + s.word.length, ' ')}
-          </span>
-        ))}
+          );
+        })}
         {caret && !locked && (
           // the outer element stays mounted so it can glide between characters
           <span
