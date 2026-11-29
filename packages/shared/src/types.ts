@@ -156,6 +156,86 @@ export interface ServerSettings {
   studioAccess: 'admins' | 'accounts';
 }
 
+/** a message from the admins, shown to everyone until it expires */
+export interface ServerNotice {
+  message: string;
+  /** server epoch ms */
+  expiresAt: number;
+}
+
+export interface LiveRace {
+  channelId: string;
+  mode: 'PUBLIC' | 'PRIVATE';
+  roomCode: string | null;
+  status: RaceStatus;
+  rules: RaceRules;
+  spectators: number;
+  racers: Array<{
+    racerId: string;
+    displayName: string;
+    isBot: boolean;
+    status: RacerStatus;
+    connected: boolean;
+    progressPct: number;
+  }>;
+}
+
+export interface LiveDTO {
+  races: LiveRace[];
+  notice: ServerNotice | null;
+}
+
+export interface AdminUserRow {
+  id: string;
+  username: string;
+  role: 'player' | 'admin';
+  /** ISO date */
+  createdAt: string;
+  races: number;
+}
+
+export interface AdminUsersDTO {
+  users: AdminUserRow[];
+  total: number;
+}
+
+export interface AdminPassageRow {
+  id: string;
+  title: string;
+  author: string;
+  text: string;
+  kind: TextKind;
+  language: string | null;
+  source: 'builtin' | 'studio';
+  active: boolean;
+  disabled: boolean;
+  /** 1..5, 0 = not rated */
+  difficulty: number;
+}
+
+export interface AdminPassagesDTO {
+  passages: AdminPassageRow[];
+  total: number;
+}
+
+export interface AuditEntry {
+  id: string;
+  /** null once the admin's account is gone */
+  admin: string | null;
+  action: string;
+  target: string;
+  /** ISO date */
+  createdAt: string;
+}
+
+export interface AdminServerDTO {
+  version: string;
+  uptimeSec: number;
+  dbBytes: number;
+  /** newest first, at most 100 */
+  audit: AuditEntry[];
+}
+
 export type ErrorCode =
   | 'VALIDATION'
   | 'UNAUTHENTICATED'
@@ -176,7 +256,8 @@ export type ErrorCode =
   | 'REPLACED'
   | 'NO_RACES'
   | 'NO_IDENTITY'
-  | 'ALREADY_PLAYED';
+  | 'ALREADY_PLAYED'
+  | 'KICKED';
 
 export interface ApiErrorBody {
   error: { code: ErrorCode; message: string; fields?: Record<string, string> };

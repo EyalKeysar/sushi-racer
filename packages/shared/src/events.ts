@@ -1,4 +1,11 @@
-import type { ErrorCode, FinishResultDTO, RaceRules, RaceSnapshot, RaceTickDTO } from './types';
+import type {
+  ErrorCode,
+  FinishResultDTO,
+  RaceRules,
+  RaceSnapshot,
+  RaceTickDTO,
+  ServerNotice,
+} from './types';
 
 export type AckResponse<T> =
   { ok: true; data: T } | { ok: false; error: { code: ErrorCode; message: string } };
@@ -47,4 +54,5 @@ export interface ServerToClientEvents {
   'race:state': (s: RaceSnapshot) => void;
   'race:tick': (t: RaceTickDTO) => void;
   'race:error': (e: { code: ErrorCode; message: string }) => void;
+  'server:notice': (n: ServerNotice | null) => void;
 }

@@ -11,6 +11,7 @@ import {
   type Identity,
   type ProgressPayload,
   type RaceSnapshot,
+  type ServerNotice,
 } from '@sushi/shared';
 import type { PassageService } from '../passages/passageService';
 import { toDTO } from '../passages/passageService';
@@ -41,6 +42,7 @@ export class RaceManager {
   /** socketId → identityKey for every connected socket (live stats) */
   private readonly online = new Map<string, string>();
   private readonly now: () => number;
+  private notice: ServerNotice | null = null;
 
   constructor(private readonly opts: RaceManagerOptions) {
     this.now = opts.now ?? Date.now;
@@ -49,6 +51,18 @@ export class RaceManager {
 
   get racesById(): Map<string, Race> {
     return new Map([...this.racesByChannel.values()].map((r) => [r.raceId, r]));
+  }
+
+  // ---------- the admins' broadcast ----------
+
+  setNotice(notice: ServerNotice | null) {
+    this.notice = notice;
+  }
+
+  /** the broadcast in force, if it has not expired */
+  currentNotice(): ServerNotice | null {
+    if (this.notice && this.notice.expiresAt <= this.now()) this.notice = null;
+    return this.notice;
   }
 
   // ---------- connection bookkeeping ----------

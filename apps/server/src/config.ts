@@ -22,6 +22,7 @@ const schema = z.object({
   TRUST_PROXY: bool,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   WEB_DIST_DIR: z.string().optional(),
+  SR_BACKUP_DIR: z.string().optional(),
   SR_COUNTDOWN_MS: optionalInt,
   SR_LOBBY_FILL_MS: optionalInt,
   SR_FIXED_PASSAGE_ID: z
@@ -37,6 +38,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   return Object.freeze({
     ...parsed,
     WEB_DIST_DIR: parsed.WEB_DIST_DIR ?? fileURLToPath(new URL('../../web/dist', import.meta.url)),
+    // this file and the bundled dist/index.js are both one level below apps/server
+    BACKUP_DIR: parsed.SR_BACKUP_DIR || fileURLToPath(new URL('../backups', import.meta.url)),
     timings: Object.freeze({
       countdownMs: parsed.SR_COUNTDOWN_MS ?? COUNTDOWN_MS,
       lobbyFillMs: parsed.SR_LOBBY_FILL_MS ?? LOBBY_FILL_MS,

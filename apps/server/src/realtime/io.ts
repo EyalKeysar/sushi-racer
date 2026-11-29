@@ -70,6 +70,8 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
       log.warn('Could not load rating', { err: String(err) });
     });
     registerHandlers(socket, manager);
+    const notice = manager.currentNotice();
+    if (notice) socket.emit('server:notice', notice);
   });
   return { io, manager };
 }

@@ -1,34 +1,20 @@
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import {
-  isValidUsername,
-  PASSWORD_MAX,
-  PASSWORD_MIN,
-  SESSION_COOKIE,
-  SUSHI_KINDS,
-  USERNAME_RE,
-} from '@sushi/shared';
+import { SESSION_COOKIE, SUSHI_KINDS } from '@sushi/shared';
 import { claimGuest } from '../../auth/claimGuest';
 import { userIdentity } from '../../auth/identity';
 import { hashPassword, verifyPassword } from '../../auth/password';
 import { createSession, deleteSession } from '../../auth/sessions';
 import type { Deps } from '../../deps';
+import { passwordSchema, usernameSchema, usernameTaken } from '../accountRules';
 import { clearGuestCookie, clearSessionCookie, setSessionCookie } from '../cookies';
 import { HttpError } from '../errors';
 import { createRateLimiter } from '../rateLimit';
 
-const USERNAME_MESSAGE = 'Username must be 3–20 letters, numbers or _';
-
 const signupSchema = z.object({
-  username: z
-    .string({ required_error: USERNAME_MESSAGE })
-    .regex(USERNAME_RE, USERNAME_MESSAGE)
-    .refine((u) => !USERNAME_RE.test(u) || isValidUsername(u), "That username isn't available"),
-  password: z
-    .string({ required_error: `Password must be at least ${PASSWORD_MIN} characters` })
-    .min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`)
-    .max(PASSWORD_MAX, `Password must be at most ${PASSWORD_MAX} characters`),
+  username: usernameSchema,
+  password: passwordSchema,
   sushi: z.enum(SUSHI_KINDS).optional(),
 });
 
@@ -37,8 +23,6 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-const taken = () =>
-  new HttpError(409, 'USERNAME_TAKEN', 'Username taken', { username: 'Username taken' });
 const badCredentials = () => new HttpError(401, 'BAD_CREDENTIALS', 'Wrong username or password');
 
 /** ARCH A4–A6 */
@@ -61,7 +45,7 @@ export function authRouter(deps: Deps) {
     signups.check(ip);
     const body = signupSchema.parse(req.body);
     const usernameLower = body.username.toLowerCase();
-    if (await prisma.user.findUnique({ where: { usernameLower } })) throw taken();
+    if (await prisma.user.findUnique({ where: { usernameLower } })) throw usernameTaken();
     const passwordHash = await hashPassword(body.password);
     const guestId = req.identity.kind === 'guest' ? req.identity.id : null;
     const sushi = body.sushi ?? req.identity.sushi;
@@ -78,7 +62,7 @@ export function authRouter(deps: Deps) {
       .catch((err: unknown) => {
         // two signups for the same name at once: the unique index wins
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-          throw taken();
+          throw usernameTaken();
         }
         throw err;
       });

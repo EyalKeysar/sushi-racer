@@ -129,6 +129,11 @@ export const DEFAULT_SETTINGS = {
   studioAccess: 'admins' as 'admins' | 'accounts',
 };
 
+/** rows per page in the control room, and the limits of a broadcast */
+export const ADMIN_PAGE_SIZE = 25;
+export const NOTICE_MAX_LENGTH = 200;
+export const NOTICE_MAX_MINUTES = 120;
+
 export const LEADERBOARD_SIZE = 50;
 export const AVG_BOARD_MIN_RACES = 10;
 export const PROFILE_CHART_POINTS = 50;
