@@ -22,6 +22,10 @@ export interface RacerState {
   durationMs: number | null;
   place: number | null;
   bot: Bot | null;
+  /** Sudden Death: knocked out by a wrong key */
+  eliminated: boolean;
+  /** Sudden Death bots: the position where they slip, if they do */
+  failAtChars: number | null;
 }
 
 type EventName = keyof ServerToClientEvents;

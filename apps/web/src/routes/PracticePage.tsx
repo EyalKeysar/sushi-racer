@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
-import { DEFAULT_SUSHI, type PassageDTO } from '@sushi/shared';
+import { DEFAULT_SUSHI, encodeRules, type PassageDTO } from '@sushi/shared';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
 import { useApi } from '../hooks/useApi';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
@@ -8,9 +8,13 @@ import { PassageText } from '../components/race/PassageText';
 import { useIdentity } from '../context/IdentityContext';
 import { usePracticeSession } from '../hooks/usePracticeSession';
 import { useElapsed } from '../hooks/useElapsed';
+import { PRACTICE_MODES, usePracticeMode } from '../hooks/usePracticeMode';
+import { useSuddenStreak } from '../hooks/useSuddenStreak';
+import { PracticeResults } from '../components/practice/PracticeResults';
+import { SuddenOver } from '../components/practice/SuddenOver';
+import { Tabs } from '../components/ui/Tabs';
 import { formatDuration } from '../lib/format';
 import { SoloStage } from '../components/session/SoloStage';
-import { ResultsSummary } from '../components/race/ResultsSummary';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
@@ -48,7 +52,9 @@ function ReadOnlyPractice() {
 }
 
 function Practice({ countdownMs }: { countdownMs?: number }) {
-  const s = usePracticeSession(countdownMs);
+  const { mode, setMode, rules } = usePracticeMode();
+  const s = usePracticeSession(countdownMs, encodeRules(rules));
+  const sudden = useSuddenStreak(s.run, rules.suddenDeath);
   const { identity } = useIdentity();
   const elapsed = useElapsed(s.perfGo, s.phase === 'racing');
   const finishedMs = s.result?.durationMs ?? null;
@@ -66,34 +72,11 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [newText]);
 
-  const results =
-    s.passage && s.phase === 'finished' && s.result ? (
-      <ResultsSummary
-        practice
-        place={null}
-        wpm={s.result.wpm}
-        accuracy={s.result.accuracy}
-        durationMs={s.result.durationMs}
-        passageLength={s.passage.text.length}
-        footer={
-          s.saveStatus.state === 'saved' ? (
-            <p className="text-sm text-correct">Saved to your profile ✓</p>
-          ) : s.saveStatus.state === 'error' ? (
-            <p className="text-sm text-error">Couldn't save: {s.saveStatus.message}</p>
-          ) : null
-        }
-        actions={
-          <>
-            <Button onClick={s.newText}>Practice again</Button>
-            <Button variant="secondary" onClick={s.retry}>
-              Retry this text
-            </Button>
-            <Link to="/race" className={buttonClasses('ghost')}>
-              Race others
-            </Link>
-          </>
-        }
-      />
+  const between =
+    s.phase === 'finished' ? (
+      <PracticeResults session={s} streak={rules.suddenDeath ? sudden.streak : null} />
+    ) : s.phase === 'failed' ? (
+      <SuddenOver streak={sudden.ended} best={sudden.best} onRetry={newText} />
     ) : null;
 
   return (
@@ -109,6 +92,8 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
           New text (Esc)
         </Button>
       </div>
+
+      <Tabs label="Practice mode" options={PRACTICE_MODES} value={mode} onChange={setMode} />
 
       {s.phase === 'error' && (
         <Card role="alert" className="flex items-center justify-between gap-4">
@@ -130,10 +115,11 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
             racer={{
               displayName: identity?.displayName ?? 'You',
               sushi: identity?.sushi ?? DEFAULT_SUSHI,
+              eliminated: rules.suddenDeath,
             }}
             placeholder={s.phase === 'countdown' ? 'Get ready…' : undefined}
             finishedSlot={<p className="font-medium text-correct">Finished! Nicely rolled.</p>}
-            between={results}
+            between={between}
           />
           <p className="text-sm text-muted">
             {s.passage.title} — {s.passage.author} ({s.passage.year})

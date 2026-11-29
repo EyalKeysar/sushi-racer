@@ -18,6 +18,13 @@ export interface FinishPayload {
   correctKeystrokes: number;
 }
 
+export interface EliminatePayload {
+  raceId: string;
+  progressChars: number;
+  totalKeystrokes: number;
+  correctKeystrokes: number;
+}
+
 export interface ClientToServerEvents {
   'time:sync': (p: { clientNow: number }, ack: Ack<{ serverNow: number }>) => void;
   'queue:join': (p: Empty, ack: Ack<RaceSnapshot>) => void;
@@ -32,6 +39,7 @@ export interface ClientToServerEvents {
   'race:leave': (p: Empty, ack: Ack<null>) => void;
   'race:progress': (p: ProgressPayload) => void;
   'race:finish': (p: FinishPayload, ack: Ack<FinishResultDTO>) => void;
+  'race:eliminate': (p: EliminatePayload, ack: Ack<null>) => void;
   'race:resync': (p: { raceId: string; channelId: string }, ack: Ack<RaceSnapshot>) => void;
 }
 

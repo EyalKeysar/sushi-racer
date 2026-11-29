@@ -51,6 +51,8 @@ export interface RacerDTO {
   /** official duration when finished */
   durationMs: number | null;
   place: number | null;
+  /** Sudden Death: out after a wrong key (the status is DNF) */
+  eliminated: boolean;
 }
 
 export interface RaceSnapshot {
@@ -85,7 +87,10 @@ export interface RaceTickDTO {
   raceId: string;
   serverNow: number;
   racers: Array<
-    Pick<RacerDTO, 'racerId' | 'progressChars' | 'wpm' | 'status' | 'connected' | 'place'>
+    Pick<
+      RacerDTO,
+      'racerId' | 'progressChars' | 'wpm' | 'status' | 'connected' | 'place' | 'eliminated'
+    >
   >;
 }
 

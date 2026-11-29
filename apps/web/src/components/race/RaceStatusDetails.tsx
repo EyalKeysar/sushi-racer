@@ -17,6 +17,7 @@ export function RaceStatusDetails({
             {r.displayName}
             {r.isBot ? ' (bot)' : ''}: {Math.floor(progressPct(r.progressChars, passageLength))}%
             {r.place !== null ? `, finished ${r.place}` : ''}
+            {r.eliminated ? ', eaten' : ''}
           </li>
         ))}
       </ul>

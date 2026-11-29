@@ -30,6 +30,13 @@ export function registerRaceHandlers(socket: SrSocket, manager: RaceManager) {
     'race:finish',
     wrap(schemas['race:finish'], (p) => manager.finish(identity, p)),
   );
+  socket.on(
+    'race:eliminate',
+    wrap(schemas['race:eliminate'], (p) => {
+      manager.eliminate(identity, p);
+      return null;
+    }),
+  );
   // no ack; invalid payloads are dropped silently (ARCH §9.2)
   socket.on('race:progress', (p: unknown) => {
     const parsed = schemas['race:progress'].safeParse(p);

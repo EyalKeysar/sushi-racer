@@ -1,13 +1,20 @@
-export type BadgeVariant = 'bot' | 'host' | 'you' | 'dnf';
+export type BadgeVariant = 'bot' | 'host' | 'you' | 'dnf' | 'eaten';
 
 const STYLES: Record<BadgeVariant, string> = {
   bot: 'bg-surface-2 text-muted',
   host: 'bg-[#F6C744] text-[#1F2A24]',
   you: 'bg-primary text-on-primary',
   dnf: 'bg-surface-2 text-muted',
+  eaten: 'bg-error-bg text-error',
 };
 
-const LABELS: Record<BadgeVariant, string> = { bot: 'BOT', host: 'HOST', you: 'YOU', dnf: 'DNF' };
+const LABELS: Record<BadgeVariant, string> = {
+  bot: 'BOT',
+  host: 'HOST',
+  you: 'YOU',
+  dnf: 'DNF',
+  eaten: 'EATEN',
+};
 
 export function Badge({ variant }: { variant: BadgeVariant }) {
   return (

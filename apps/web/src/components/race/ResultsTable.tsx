@@ -64,7 +64,9 @@ export function ResultsTable({ racers, you, passageLength }: ResultsTableProps) 
                   </td>
                 ) : (
                   <>
-                    <td className="px-2 py-2 text-right">{dnf ? 'DNF' : Math.round(r.wpm)}</td>
+                    <td className="px-2 py-2 text-right">
+                      {r.eliminated ? <Badge variant="eaten" /> : dnf ? 'DNF' : Math.round(r.wpm)}
+                    </td>
                     <td className="px-2 py-2 text-right">
                       {r.accuracy === null ? '—' : formatAcc(r.accuracy)}
                     </td>

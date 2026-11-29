@@ -99,6 +99,23 @@ describe('RoomPage', () => {
     expect(screen.queryByRole('button', { name: /Remove bot/ })).not.toBeInTheDocument();
   });
 
+  it('lets the host change the table rules', async () => {
+    open({ ok: true, data: snapshot() });
+    const box = await screen.findByRole('checkbox', { name: 'Sudden Death' });
+    expect(box).toHaveAccessibleDescription('One wrong key and you’re out.'.replace('’', "'"));
+    await userEvent.click(box);
+    expect(sent('room:setRules').map((e) => e.payload)).toEqual([{ suddenDeath: true, fog: null }]);
+  });
+
+  it('shows guests the rules in force', async () => {
+    open({
+      ok: true,
+      data: snapshot({ racers: [me(), bot], rules: { suddenDeath: true, fog: null } }),
+    });
+    expect(await screen.findByText('Rules: Sudden Death')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Sudden Death' })).toBeNull();
+  });
+
   it('offers a rematch to the host and a waiting button to others', async () => {
     const finished = (isHost: boolean) =>
       snapshot({

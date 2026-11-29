@@ -15,6 +15,8 @@ export interface TypingPanelProps {
   placeholder?: string;
   /** replaces the input (e.g. "Finished! 3rd place") */
   finishedSlot?: React.ReactNode;
+  /** show `finishedSlot` although the text is not finished (knocked out) */
+  over?: boolean;
   onBlur?: () => void;
   onFocus?: () => void;
 }
@@ -22,7 +24,7 @@ export interface TypingPanelProps {
 /** DESIGN §4.4 passage card body: text, input, live stats. */
 export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>(
   function TypingPanel(
-    { engine, locked, elapsedMs, placeholder, finishedSlot, onBlur, onFocus },
+    { engine, locked, elapsedMs, placeholder, finishedSlot, over, onBlur, onFocus },
     ref,
   ) {
     const { state } = engine;
@@ -48,7 +50,7 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
         )}
         {report && <SpeedGraph recording={engine.recording} />}
         {report && <KeyboardHeatmap text={state.text} recording={engine.recording} />}
-        {state.finished && finishedSlot ? (
+        {(state.finished || over) && finishedSlot ? (
           finishedSlot
         ) : (
           <TypingInput

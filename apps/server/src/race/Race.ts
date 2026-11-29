@@ -11,6 +11,7 @@ import {
   timeLimitMs,
   wpm,
   type FinishPayload,
+  type EliminatePayload,
   type FinishResultDTO,
   type Identity,
   type PassageDTO,
@@ -27,6 +28,7 @@ import * as members from './raceMembers';
 import * as output from './raceOutput';
 import { compactSlots, humanRacerId, resetRacer } from './raceRacers';
 import type { RaceRule } from './rules';
+import { eliminate } from './suddenDeath';
 import type { RaceEmitter, RacerState, RaceTimings } from './types';
 
 export { humanRacerId };
@@ -328,6 +330,11 @@ export class Race {
     this.broadcastState();
     this.checkEnd();
     return { place: r.place, wpm: r.wpm, accuracy: r.accuracy, durationMs };
+  }
+
+  /** Sudden Death: a racer's own report of their first wrong key */
+  handleEliminate(racerId: string, p: EliminatePayload) {
+    eliminate(this, racerId, p);
   }
 
   // ---------- output (raceOutput.ts) ----------

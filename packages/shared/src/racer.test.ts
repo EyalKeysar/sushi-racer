@@ -17,6 +17,7 @@ describe('makeRacer', () => {
       accuracy: null,
       durationMs: null,
       place: null,
+      eliminated: false,
     });
   });
 

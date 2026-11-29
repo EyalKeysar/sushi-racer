@@ -4,7 +4,7 @@ import { apiGet, apiPost } from '../lib/api';
 import { useSoloRun, type SoloResult, type SoloRun } from './useSoloRun';
 import type { TypingEngine } from './useTypingEngine';
 
-export type PracticePhase = 'loading' | 'countdown' | 'racing' | 'finished' | 'error';
+export type PracticePhase = 'loading' | 'countdown' | 'racing' | 'finished' | 'failed' | 'error';
 
 export type PracticeResult = SoloResult;
 
@@ -43,8 +43,14 @@ function rememberPassage(id: string) {
   localStorage.setItem(RECENT_KEY, JSON.stringify(next));
 }
 
-/** ARCH §15.4 – client-side practice race: passages and saving around a solo run. */
-export function usePracticeSession(countdownMs = PRACTICE_COUNTDOWN_MS): PracticeSession {
+/**
+ * ARCH §15.4 – client-side practice race: passages and saving around a solo run. Changing
+ * the rules (an `encodeRules` string) starts a new text.
+ */
+export function usePracticeSession(
+  countdownMs = PRACTICE_COUNTDOWN_MS,
+  rules = '',
+): PracticeSession {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [passage, setPassage] = useState<PassageDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +67,7 @@ export function usePracticeSession(countdownMs = PRACTICE_COUNTDOWN_MS): Practic
         durationMs: Math.max(1000, result.durationMs),
         totalKeystrokes: state.totalKeystrokes,
         correctKeystrokes: state.correctKeystrokes,
+        rules,
       })
         .then(() => setSaveStatus({ state: 'saved' }))
         .catch((e: unknown) =>
@@ -100,19 +107,15 @@ export function usePracticeSession(countdownMs = PRACTICE_COUNTDOWN_MS): Practic
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, rules]);
 
   const retry = useCallback(() => {
     if (passage) start(passage.text);
   }, [passage, start]);
 
-  // practice never stops or fails a run, so the other run phases only occur while loading
+  // a run is only idle while a passage loads
   const phase: PracticePhase =
-    loadState !== 'ready'
-      ? loadState
-      : run.phase === 'racing' || run.phase === 'finished'
-        ? run.phase
-        : 'countdown';
+    loadState !== 'ready' ? loadState : run.phase === 'idle' ? 'countdown' : run.phase;
 
   return {
     phase,

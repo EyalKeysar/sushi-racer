@@ -13,6 +13,8 @@ import { toLocalTime } from '../lib/clock';
 import { raceStorage } from '../lib/raceStorage';
 import { useTypingEngine, type TypingEngine } from './useTypingEngine';
 import { emitAck, joinOrResume, rejoin, type RaceSessionKind, type Resumed } from './raceJoin';
+import { useElimination } from './useElimination';
+import { useRoomActions, type RoomActions } from './useRoomActions';
 
 export type { RaceSessionKind };
 
@@ -25,28 +27,20 @@ export interface RaceSessionState {
   myResult: FinishResultDTO | null;
 }
 
-export interface RaceSession {
+export interface RaceSession extends RoomActions {
   state: RaceSessionState;
   engine: TypingEngine;
   /** performance.now() at GO (local), null before */
   perfGo: number | null;
   /** input is typeable */
   canType: boolean;
+  /** Sudden Death: you made a mistake in this round */
+  eliminated: boolean;
   leave: () => Promise<void>;
-  /** private room host actions; they reject with the server's message */
-  start: () => Promise<void>;
-  rematch: () => Promise<void>;
-  addBot: () => Promise<void>;
-  removeBot: (racerId: string) => Promise<void>;
 }
 
 /** Leave scheduled by the last unmounted session (see the join effect below). */
 let flushPreviousLeave: (() => void) | null = null;
-
-async function roomAction(event: string, payload: Record<string, string> = {}) {
-  const res = await emitAck<null>(event, payload);
-  if (!res.ok) throw new Error(res.error.message);
-}
 
 /** ARCH §15.3 – socket-driven race state for the race and room pages. */
 export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): RaceSession {
@@ -62,8 +56,11 @@ export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): Race
   const me = snap?.racers.find((r) => r.racerId === snap.you);
   const stillRacing = !!me && me.status !== 'FINISHED' && me.status !== 'DNF';
   const racing = snap?.status === 'RACING' || snap?.status === 'COUNTDOWN';
-  const canType = stillRacing && racing && perfGo !== null;
+  const [outRound, setOutRound] = useState<string | null>(null);
+  const eliminated = !!snap && outRound === snap.raceId;
+  const canType = stillRacing && racing && perfGo !== null && !eliminated;
   const engine = useTypingEngine(snap?.passage.text ?? '', { locked: !canType, perfGo });
+  useElimination(snap, engine, canType, setOutRound);
 
   const raceIdRef = useRef<string | null>(null);
   const leftRef = useRef(false);
@@ -267,10 +264,7 @@ export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): Race
     await emitAck<null>('race:leave', {});
   }, []);
 
-  const start = useCallback(() => roomAction('room:start'), []);
-  const rematch = useCallback(() => roomAction('room:rematch'), []);
-  const addBot = useCallback(() => roomAction('room:addBot'), []);
-  const removeBot = useCallback((racerId: string) => roomAction('room:removeBot', { racerId }), []);
+  const actions = useRoomActions();
 
-  return { state, engine, perfGo, canType, leave, start, rematch, addBot, removeBot };
+  return { state, engine, perfGo, canType, eliminated, leave, ...actions };
 }

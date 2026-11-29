@@ -10,7 +10,10 @@ import { Card } from '../ui/Card';
 
 export interface SoloStageProps {
   run: SoloRun;
-  racer: Pick<RacerDTO, 'displayName' | 'sushi'>;
+  racer: Pick<RacerDTO, 'displayName' | 'sushi'> & {
+    /** show a failed run as eaten rather than DNF */
+    eliminated?: boolean;
+  };
   placeholder?: string;
   /** replaces the input once the text is typed */
   finishedSlot?: ReactNode;
@@ -53,6 +56,7 @@ export function SoloStage({ run, racer, placeholder, finishedSlot, between }: So
     status: RACER_STATUS[run.phase],
     progressChars: engine.progressChars,
     wpm: result?.wpm ?? 0,
+    eliminated: run.phase === 'failed' && racer.eliminated === true,
   });
 
   return (

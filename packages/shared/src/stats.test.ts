@@ -41,6 +41,7 @@ function racer(p: Partial<RacerDTO> & { racerId: string; slot: number }): RacerD
     sushi: 'tamago',
     isBot: false,
     isHost: false,
+    eliminated: false,
     connected: true,
     status: 'RACING',
     progressChars: 0,

@@ -102,6 +102,11 @@ export const GUEST_COOKIE = 'sr_guest';
 
 export const FOG_LEVELS = ['MIST', 'FOG', 'WHITEOUT'] as const;
 
+/** Sudden Death: how often a bot fails, and where in the passage (fractions of it) */
+export const SUDDEN_DEATH_BOT_FAIL_CHANCE = 0.35;
+export const SUDDEN_DEATH_BOT_FAIL_MIN = 0.15;
+export const SUDDEN_DEATH_BOT_FAIL_MAX = 0.95;
+
 export const LEADERBOARD_SIZE = 50;
 export const AVG_BOARD_MIN_RACES = 10;
 export const PROFILE_CHART_POINTS = 50;

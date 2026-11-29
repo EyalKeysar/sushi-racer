@@ -77,7 +77,7 @@ export function LaneBelt({
           )}
           {racer.status === 'DNF' && (
             <div className="absolute -top-3 -right-4">
-              <Badge variant="dnf" />
+              <Badge variant={racer.eliminated ? 'eaten' : 'dnf'} />
             </div>
           )}
         </div>

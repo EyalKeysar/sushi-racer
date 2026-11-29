@@ -4,6 +4,7 @@ import {
   LOBBY_DISCONNECT_GRACE_MS,
   mulberry32,
   RESULTS_LINGER_MS,
+  type EliminatePayload,
   type ErrorCode,
   type FinishPayload,
   type FinishResultDTO,
@@ -128,6 +129,13 @@ export class RaceManager {
     const race = this.raceOf(key);
     if (!race) throw new GameError('NOT_IN_RACE', 'You are not in a race');
     return race.handleFinish(key, p);
+  }
+
+  eliminate(identity: Identity, p: EliminatePayload) {
+    const key = humanRacerId(identity);
+    const race = this.raceOf(key);
+    if (!race) throw new GameError('NOT_IN_RACE', 'You are not in a race');
+    race.handleEliminate(key, p);
   }
 
   leave(identity: Identity, socketId: string) {

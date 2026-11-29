@@ -81,6 +81,8 @@ function PrivateRoom({ code, spectator }: { code: string; spectator: boolean }) 
             racerCount={snap.racers.length}
             maxRacers={snap.maxRacers}
             isHost={isHost}
+            rules={snap.rules}
+            onRulesChange={(rules) => run(() => session.setRules(rules))()}
             onAddBot={run(session.addBot)}
             onStart={run(session.start)}
           />

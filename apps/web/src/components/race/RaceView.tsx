@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import type { RaceSnapshot } from '@sushi/shared';
+import { progressPct, type RaceSnapshot } from '@sushi/shared';
 import type { RaceSession } from '../../hooks/useRaceSession';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useElapsed } from '../../hooks/useElapsed';
@@ -64,7 +64,11 @@ export function RaceView({
   const goLeft = useCountdown(status === 'COUNTDOWN' && snap.goAt ? toLocalTime(snap.goAt) : null);
   const elapsed = useElapsed(perfGo, status === 'RACING');
   const finishedMs = state.myResult?.durationMs ?? null;
-  const midRace = status === 'RACING' && !!me && !engine.state.finished && me.status === 'RACING';
+  const eaten = session.eliminated || !!me?.eliminated;
+  const midRace =
+    status === 'RACING' && !!me && !engine.state.finished && me.status === 'RACING' && !eaten;
+  const reached = Math.max(me?.progressChars ?? 0, engine.progressChars);
+  const eatenPct = Math.floor(progressPct(reached, snap.passage.text.length));
 
   useEffect(() => {
     if (canType) inputRef.current?.focus();
@@ -177,13 +181,20 @@ export function RaceView({
                 placeholder={status === 'COUNTDOWN' ? 'Get ready…' : undefined}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
+                over={eaten}
                 finishedSlot={
-                  <p className="font-medium text-correct" role="status">
-                    Finished!
-                    {state.myResult?.place
-                      ? ` ${ordinal(state.myResult.place)} place · ${Math.round(state.myResult.wpm)} WPM`
-                      : ''}
-                  </p>
+                  eaten ? (
+                    <p className="font-medium text-error" role="status">
+                      Eaten! You made it {eatenPct}% of the way.
+                    </p>
+                  ) : (
+                    <p className="font-medium text-correct" role="status">
+                      Finished!
+                      {state.myResult?.place
+                        ? ` ${ordinal(state.myResult.place)} place · ${Math.round(state.myResult.wpm)} WPM`
+                        : ''}
+                    </p>
+                  )
                 }
               />
               {canType && !focused && !engine.state.finished && (

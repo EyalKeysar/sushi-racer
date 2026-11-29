@@ -19,6 +19,7 @@ export function toRacerDTO(race: Race, r: RacerState): RacerDTO {
     accuracy: r.accuracy,
     durationMs: r.durationMs,
     place: r.place,
+    eliminated: r.eliminated,
   };
 }
 
@@ -64,6 +65,7 @@ export function broadcastTick(race: Race): void {
       status: r.status,
       connected: r.connected,
       place: r.place,
+      eliminated: r.eliminated,
     })),
   };
   for (const r of race.racers) {

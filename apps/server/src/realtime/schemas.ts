@@ -24,6 +24,14 @@ export const schemas = {
     committed: count,
     progressChars: count,
   }),
+  'race:eliminate': z
+    .object({
+      raceId: z.string().max(100),
+      progressChars: count,
+      totalKeystrokes: count,
+      correctKeystrokes: count,
+    })
+    .refine((p) => p.correctKeystrokes <= p.totalKeystrokes),
   'race:finish': z
     .object({
       raceId: z.string().max(100),
