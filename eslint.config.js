@@ -11,6 +11,7 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       'apps/server/prisma/migrations/**',
+      'release/**',
     ],
   },
   js.configs.recommended,
@@ -28,7 +29,13 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['apps/server/**/*.ts', 'packages/**/*.ts', 'e2e/**/*.ts', '*.config.*'],
+    files: [
+      'apps/server/**/*.ts',
+      'packages/**/*.ts',
+      'e2e/**/*.ts',
+      'scripts/**/*.mjs',
+      '*.config.*',
+    ],
     languageOptions: { globals: globals.node },
   },
   {

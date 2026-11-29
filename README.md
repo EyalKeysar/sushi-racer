@@ -163,6 +163,20 @@ The `sushi` user needs write access to `apps/server/prisma/`.
 
 ## Offline install options
 
+### Windows zip (nothing to install)
+
+On a Windows 64-bit machine with the packages installed (stop the dev server first):
+
+```powershell
+npm run package:offline
+```
+
+This writes `release\sushi-racer-offline-win-x64.zip`. It contains Node.js, the built app and
+`.bat` files to start the server, back up, reset a password and make an administrator. Copy it
+to the offline computer, extract it and follow `README-OFFLINE.txt`. To check a build, extract
+the zip into an empty folder and run
+`node scripts\package-offline\verify.mjs <folder>\sushi-racer .`
+
 ### Docker
 
 On a machine with internet access:
