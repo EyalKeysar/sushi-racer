@@ -8,6 +8,7 @@ import { SushiPicker } from '../sushi/SushiPicker';
 import { Button, buttonClasses } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { useToast } from '../ui/Toast';
+import { useStudioAccess } from '../../hooks/useStudioAccess';
 
 const ITEM = 'block w-full rounded-sm px-3 py-2 text-left text-sm hover:bg-surface-2';
 
@@ -24,6 +25,8 @@ export function AccountMenu() {
   const [draft, setDraft] = useState<SushiKind>('salmon-nigiri');
   const [saving, setSaving] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  // asked when the menu opens, so a changed setting shows without a reload
+  const studio = useStudioAccess(open);
 
   useEffect(() => {
     if (!open) return;
@@ -152,6 +155,16 @@ export function AccountMenu() {
                 {isAdmin && (
                   <Link role="menuitem" to="/admin" className={ITEM} onClick={() => setOpen(false)}>
                     Admin
+                  </Link>
+                )}
+                {studio && (
+                  <Link
+                    role="menuitem"
+                    to="/studio"
+                    className={ITEM}
+                    onClick={() => setOpen(false)}
+                  >
+                    Studio
                   </Link>
                 )}
                 <button role="menuitem" type="button" className={ITEM} onClick={logOut}>
