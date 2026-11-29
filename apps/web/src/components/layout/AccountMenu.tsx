@@ -86,7 +86,7 @@ export function AccountMenu() {
   return (
     <>
       {isGuest && (
-        <span className="hidden sm:inline-flex">
+        <span className="hidden whitespace-nowrap sm:inline-flex">
           <Link to="/login" className={buttonClasses('ghost')}>
             Log in
           </Link>
@@ -102,7 +102,8 @@ export function AccountMenu() {
           className="flex h-10 items-center gap-2 rounded-full border border-border px-2 text-sm font-medium hover:bg-surface-2 sm:pr-3"
         >
           <Sushi kind={identity.sushi} size={24} decorative />
-          <span className="sr-only max-w-[12rem] truncate sm:not-sr-only">
+          {/* one line; shortened on tablets, where the navigation needs the room */}
+          <span className="sr-only max-w-[12rem] sm:not-sr-only sm:truncate md:max-w-[5rem] lg:max-w-[12rem]">
             {identity.displayName}
           </span>
         </button>

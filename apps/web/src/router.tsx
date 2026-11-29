@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppShell } from './components/layout/AppShell';
 import { HomePage } from './routes/HomePage';
+import { PlayPage } from './routes/PlayPage';
 import { PracticePage } from './routes/PracticePage';
 import { RacePage } from './routes/RacePage';
 import { RoomPage } from './routes/RoomPage';
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
     children: [
       ...devRoutes,
       { path: '/', element: <HomePage /> },
+      { path: '/play', element: <PlayPage /> },
       { path: '/practice', element: <PracticePage /> },
       { path: '/race', element: <RacePage /> },
       { path: '/r/:code', element: <RoomPage /> },

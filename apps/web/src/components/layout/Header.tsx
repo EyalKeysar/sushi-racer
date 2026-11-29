@@ -7,6 +7,7 @@ import { AccountMenu } from './AccountMenu';
 const NAV = [
   { to: '/race', label: 'Race' },
   { to: '/practice', label: 'Practice' },
+  { to: '/play', label: 'Play' },
   { to: '/leaderboard', label: 'Leaderboard' },
 ];
 
@@ -74,15 +75,15 @@ export function Header({ logo, account }: HeaderProps) {
     return () => document.removeEventListener('keydown', onKey);
   }, [menuOpen]);
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-2 ${isActive ? 'text-link' : 'text-text'}`;
+    `rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-2 md:px-2 lg:px-3 ${isActive ? 'text-link' : 'text-text'}`;
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-surface">
-      <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-2" aria-label="Sushi Racer home">
+      <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-4 px-4 sm:px-6 md:gap-2 lg:gap-4 lg:px-8">
+        <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Sushi Racer home">
           {logo ?? <Logo />}
         </Link>
-        <nav aria-label="Main" className="mx-auto hidden gap-1 md:flex">
+        <nav aria-label="Main" className="mx-auto hidden gap-1 md:flex md:gap-0 lg:gap-1">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className={navClass}>
               {n.label}
