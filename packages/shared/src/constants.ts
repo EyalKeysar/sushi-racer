@@ -101,6 +101,7 @@ export const SESSION_COOKIE = 'sr_session';
 export const GUEST_COOKIE = 'sr_guest';
 
 export const FOG_LEVELS = ['MIST', 'FOG', 'WHITEOUT'] as const;
+export const CODE_LANGUAGES = ['python', 'javascript', 'c'] as const;
 
 /** Sudden Death: how often a bot fails, and where in the passage (fractions of it) */
 export const SUDDEN_DEATH_BOT_FAIL_CHANCE = 0.35;
@@ -137,6 +138,10 @@ export const NOTICE_MAX_MINUTES = 120;
 /** every prose passage */
 export const PASSAGE_MIN_CHARS = 20;
 export const PASSAGE_MAX_CHARS = 450;
+/** code passages */
+export const SNIPPET_MIN_CHARS = 40;
+export const SNIPPET_MAX_CHARS = 600;
+export const SNIPPET_MAX_LINES = 20;
 /** passages the studio cuts from an import, and its limits */
 export const STUDIO_PASSAGE_MIN_CHARS = 150;
 export const STUDIO_PASSAGE_MAX_CHARS = 400;

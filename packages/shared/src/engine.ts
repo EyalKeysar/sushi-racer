@@ -7,6 +7,8 @@ export interface EngineState {
   /** current input box value */
   input: string;
   finished: boolean;
+  /** code: indentation is filled in at the start of each line */
+  autoIndent: boolean;
   totalKeystrokes: number;
   correctKeystrokes: number;
   lastEvent:
@@ -16,20 +18,34 @@ export interface EngineState {
 export type EngineAction =
   { type: 'insert'; char: string } | { type: 'backspace' } | { type: 'clearWord' };
 
-/** Index right after the current segment (after its trailing space, or text.length). */
+export interface EngineOptions {
+  autoIndent?: boolean;
+}
+
+const endsSegment = (char: string | undefined) => char === ' ' || char === '\n';
+
+/** Index right after the current segment (after its space or newline, or text.length). */
 export function segmentEnd(text: string, committed: number): number {
-  const space = text.indexOf(' ', committed);
-  return space === -1 ? text.length : space + 1;
+  for (let i = committed; i < text.length; i++) if (endsSegment(text[i])) return i + 1;
+  return text.length;
+}
+
+/** Skips the indentation if `committed` is at the start of a line. */
+function skipIndent(text: string, committed: number): number {
+  if (committed > 0 && text[committed - 1] !== '\n') return committed;
+  let i = committed;
+  while (text[i] === ' ') i++;
+  return i;
 }
 
 export function currentSegment(text: string, committed: number): string {
   return text.slice(committed, segmentEnd(text, committed));
 }
 
-/** All valid `committed` values: 0, the index after each space, and text.length. */
+/** 0, the index after each space or newline, and text.length. */
 export function segmentBoundaries(text: string): number[] {
   const out = [0];
-  for (let i = 0; i < text.length; i++) if (text[i] === ' ') out.push(i + 1);
+  for (let i = 0; i < text.length; i++) if (endsSegment(text[i])) out.push(i + 1);
   if (out[out.length - 1] !== text.length) out.push(text.length);
   return out;
 }
@@ -48,12 +64,18 @@ export function progressChars(s: EngineState): number {
   return s.committed + correctPrefixLength(s.input, currentSegment(s.text, s.committed));
 }
 
-export function createEngine(text: string, committed = 0): EngineState {
+export function createEngine(
+  text: string,
+  committed = 0,
+  { autoIndent = false }: EngineOptions = {},
+): EngineState {
+  const start = autoIndent ? skipIndent(text, committed) : committed;
   return {
     text,
-    committed,
+    committed: start,
+    autoIndent,
     input: '',
-    finished: text.length > 0 && committed >= text.length,
+    finished: text.length > 0 && start >= text.length,
     totalKeystrokes: 0,
     correctKeystrokes: 0,
     lastEvent: 'none',
@@ -63,9 +85,10 @@ export function createEngine(text: string, committed = 0): EngineState {
 export function restoreEngine(
   text: string,
   snap: { committed: number; totalKeystrokes: number; correctKeystrokes: number },
+  options: EngineOptions = {},
 ): EngineState {
   return {
-    ...createEngine(text, snap.committed),
+    ...createEngine(text, snap.committed, options),
     totalKeystrokes: snap.totalKeystrokes,
     correctKeystrokes: snap.correctKeystrokes,
   };
@@ -105,7 +128,8 @@ export function reduce(s: EngineState, a: EngineAction): EngineState {
   const input = s.input + a.char;
 
   if (input === seg) {
-    const committed = s.committed + seg.length;
+    const next = s.committed + seg.length;
+    const committed = s.autoIndent && seg.endsWith('\n') ? skipIndent(s.text, next) : next;
     const finished = committed === s.text.length;
     return {
       ...s,

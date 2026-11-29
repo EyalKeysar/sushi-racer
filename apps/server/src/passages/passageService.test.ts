@@ -10,8 +10,9 @@ describe('passages', () => {
 
   it('seeding is idempotent', async () => {
     await seedPassages(prisma);
-    expect(await prisma.passage.count()).toBe(34);
-    expect(await prisma.passage.count({ where: { active: true } })).toBe(33);
+    const prose = { kind: 'prose', source: 'builtin' };
+    expect(await prisma.passage.count({ where: prose })).toBe(34);
+    expect(await prisma.passage.count({ where: { ...prose, active: true } })).toBe(33);
   });
 
   it('random() never returns an inactive passage', async () => {
@@ -24,7 +25,7 @@ describe('passages', () => {
   it('honours excludes, falling back to any active passage', async () => {
     const svc = new PassageService(prisma);
     await svc.loadAll();
-    const active = await prisma.passage.findMany({ where: { active: true } });
+    const active = await prisma.passage.findMany({ where: { active: true, kind: 'prose' } });
     const keep = active[0]!.id;
     const others = active.slice(1).map((p) => p.id);
     expect(svc.random(others).id).toBe(keep);

@@ -1,7 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import { accuracy, decodeRules, isRanked, round2, wpm, type FinishResultDTO } from '@sushi/shared';
+import {
+  accuracy,
+  decodeRules,
+  isRanked,
+  round2,
+  typedChars,
+  wpm,
+  type FinishResultDTO,
+} from '@sushi/shared';
+import { toDTO } from '../../passages/passageService';
 import type { Deps } from '../../deps';
 import { notFound } from '../errors';
 import { KEYSTROKES, keystrokesAddUp, typedRunShape } from '../typedRun';
@@ -19,12 +28,14 @@ export function practiceRouter(deps: Deps) {
   const r = Router();
   r.post('/practice/results', async (req, res) => {
     const body = bodySchema.parse(req.body);
-    const passage = deps.passages.getById(body.passageId);
-    if (!passage) throw notFound('Passage not found');
+    const found = deps.passages.getById(body.passageId);
+    if (!found) throw notFound('Passage not found');
+    const passage = toDTO(found);
+    const length = passage.text.length;
 
     const result: FinishResultDTO = {
       place: null,
-      wpm: round2(wpm(passage.charCount, body.durationMs)),
+      wpm: round2(wpm(typedChars(passage, length), body.durationMs)),
       accuracy: round2(accuracy(body.correctKeystrokes, body.totalKeystrokes)),
       durationMs: body.durationMs,
     };
@@ -48,14 +59,16 @@ export function practiceRouter(deps: Deps) {
           sushi: id.sushi,
           mode: 'PRACTICE',
           rules: body.rules,
-          ranked: isRanked(decodeRules(body.rules), 'prose'),
+          ranked: isRanked(decodeRules(body.rules), passage.kind),
+          textKind: passage.kind,
+          language: passage.language,
           slot: 0,
           place: null,
           finished: true,
           wpm: result.wpm,
           accuracy: result.accuracy,
           durationMs: result.durationMs,
-          progressChars: passage.charCount,
+          progressChars: length,
         },
       ],
     });

@@ -120,11 +120,16 @@ describe('socket handshake', () => {
       const res = await emitAck<null>(host, 'room:setRules', bad);
       expect(res).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
     }
-    const ok = await emitAck<null>(host, 'room:setRules', { suddenDeath: true, fog: 'MIST' });
+    const ok = await emitAck<null>(host, 'room:setRules', {
+      suddenDeath: true,
+      fog: 'MIST',
+      language: null,
+    });
     expect(ok).toEqual({ ok: true, data: null });
     expect(srv.manager.rooms.byCode.get(created.data.code)!.rules).toEqual({
       suddenDeath: true,
       fog: 'MIST',
+      language: null,
     });
     host.close();
   });

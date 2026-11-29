@@ -16,6 +16,8 @@ function row(slot: number, over: Partial<ResultRow> = {}): ResultRow {
     mode: 'PUBLIC',
     rules: '',
     ranked: true,
+    textKind: 'prose',
+    language: null,
     slot,
     place: slot + 1,
     finished: true,

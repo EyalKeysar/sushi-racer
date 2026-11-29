@@ -4,7 +4,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockFetch, renderRoutes } from '../test/utils';
 import { PracticePage } from './PracticePage';
 
-const PASSAGE = { id: 'p1', text: 'ab cd', title: 'Test', author: 'Tester', year: 1900 };
+const PASSAGE = {
+  id: 'p1',
+  text: 'ab cd',
+  title: 'Test',
+  author: 'Tester',
+  year: 1900,
+  kind: 'prose',
+  language: null,
+};
 
 describe('Sudden Death practice', () => {
   const games: unknown[] = [];

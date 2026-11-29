@@ -25,9 +25,17 @@ function snapshot(p: Partial<RaceSnapshot> = {}): RaceSnapshot {
     mode: 'PRIVATE',
     roomCode: 'ABC234',
     status: 'WAITING',
-    passage: { id: 'p', text: 'ab cd', title: 'T', author: 'A', year: 1900 },
+    passage: {
+      id: 'p',
+      text: 'ab cd',
+      title: 'T',
+      author: 'A',
+      year: 1900,
+      kind: 'prose',
+      language: null,
+    },
     racers: [me({ isHost: true })],
-    rules: { suddenDeath: false, fog: null },
+    rules: { suddenDeath: false, fog: null, language: null },
     maxRacers: 10,
     spectatorCount: 0,
     you: 'g:me',
@@ -111,7 +119,9 @@ describe('RoomPage', () => {
     const box = await screen.findByRole('checkbox', { name: 'Sudden Death' });
     expect(box).toHaveAccessibleDescription('One wrong key and you’re out.'.replace('’', "'"));
     await userEvent.click(box);
-    expect(sent('room:setRules').map((e) => e.payload)).toEqual([{ suddenDeath: true, fog: null }]);
+    expect(sent('room:setRules').map((e) => e.payload)).toEqual([
+      { suddenDeath: true, fog: null, language: null },
+    ]);
   });
 
   it('lets the host pick a Fog of Rice level', async () => {
@@ -125,14 +135,17 @@ describe('RoomPage', () => {
     ]);
     await userEvent.selectOptions(select, 'Whiteout');
     expect(sent('room:setRules').map((e) => e.payload)).toEqual([
-      { suddenDeath: false, fog: 'WHITEOUT' },
+      { suddenDeath: false, fog: 'WHITEOUT', language: null },
     ]);
   });
 
   it('describes both rules to guests', async () => {
     open({
       ok: true,
-      data: snapshot({ racers: [me(), bot], rules: { suddenDeath: true, fog: 'MIST' } }),
+      data: snapshot({
+        racers: [me(), bot],
+        rules: { suddenDeath: true, fog: 'MIST', language: null },
+      }),
     });
     expect(await screen.findByText('Rules: Sudden Death · Fog (Mist)')).toBeInTheDocument();
   });
@@ -140,7 +153,10 @@ describe('RoomPage', () => {
   it('shows guests the rules in force', async () => {
     open({
       ok: true,
-      data: snapshot({ racers: [me(), bot], rules: { suddenDeath: true, fog: null } }),
+      data: snapshot({
+        racers: [me(), bot],
+        rules: { suddenDeath: true, fog: null, language: null },
+      }),
     });
     expect(await screen.findByText('Rules: Sudden Death')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Sudden Death' })).toBeNull();

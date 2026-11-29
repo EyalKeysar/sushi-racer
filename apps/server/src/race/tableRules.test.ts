@@ -14,7 +14,7 @@ const guest = (n: number): Identity => ({
   sushi: 'tamago',
 });
 
-const FOG = { suddenDeath: false, fog: 'FOG' } as const;
+const FOG = { suddenDeath: false, fog: 'FOG', language: null } as const;
 
 describe('table rules', () => {
   let passages: PassageService;
@@ -100,7 +100,7 @@ describe('table rules', () => {
     finishAll();
     await saveRaceResults(recorder, room);
     m.rooms.rematch(guest(1), 's1');
-    m.rooms.setRules(guest(1), 's1', { suddenDeath: true, fog: 'MIST' });
+    m.rooms.setRules(guest(1), 's1', { suddenDeath: true, fog: 'MIST', language: null });
     m.rooms.start(guest(1), 's1');
     finishAll();
     await saveRaceResults(recorder, room);

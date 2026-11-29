@@ -32,7 +32,15 @@ describe('on a phone', () => {
       mockFetch({
         '/api/stats/live': { racesRunning: 0, racersOnline: 0 },
         '/api/passages/random': {
-          passage: { id: 'p', text: 'ab cd', title: 'T', author: 'A', year: 1900 },
+          passage: {
+            id: 'p',
+            text: 'ab cd',
+            title: 'T',
+            author: 'A',
+            year: 1900,
+            kind: 'prose',
+            language: null,
+          },
         },
       }),
     );

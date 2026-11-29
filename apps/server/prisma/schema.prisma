@@ -103,6 +103,9 @@ model RaceResult {
   progressChars Int
   rules         String   @default("")
   ranked        Boolean  @default(true)
+  /** 'prose' | 'code' */
+  textKind      String   @default("prose")
+  language      String?
   createdAt     DateTime @default(now())
 
   @@index([userId, createdAt])

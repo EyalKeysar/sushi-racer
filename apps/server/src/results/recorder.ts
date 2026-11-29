@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { RaceMode } from '@sushi/shared';
+import type { CodeLanguage, RaceMode, TextKind } from '@sushi/shared';
 import { log } from '../logger';
 
 /** One racer's row, as stored. */
@@ -14,6 +14,9 @@ export interface ResultRow {
   rules: string;
   /** whether it counts toward WPM statistics */
   ranked: boolean;
+  textKind: TextKind;
+  /** the code language, if it was code */
+  language: CodeLanguage | null;
   slot: number;
   place: number | null;
   finished: boolean;

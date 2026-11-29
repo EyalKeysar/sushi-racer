@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import {
-  accuracy as accuracyPct,
   DEFAULT_RULES,
   PRIVATE_MAX_RACERS,
   PUBLIC_MAX_RACERS,
@@ -9,6 +8,7 @@ import {
   round2,
   TICK_MS,
   timeLimitMs,
+  typedChars,
   wpm,
   type FinishPayload,
   type EliminatePayload,
@@ -25,6 +25,7 @@ import {
 import { GameError } from './errors';
 import { hooksFor } from './hooksFor';
 import * as members from './raceMembers';
+import * as input from './raceInput';
 import * as output from './raceOutput';
 import { compactSlots, humanRacerId, resetRacer } from './raceRacers';
 import type { RaceRule } from './rules';
@@ -145,14 +146,30 @@ export class Race {
     return first?.racerId ?? null;
   }
 
-  /** private lobby only: change the table rules (a rematch keeps them) */
-  setRules(rules: RaceRules) {
+  /**
+   * Private lobby only: change the table rules (a rematch keeps them). A new text (another kind or
+   * language) starts a new round.
+   */
+  setRules(rules: RaceRules, passage?: PassageDTO) {
     if (this.mode !== 'PRIVATE' || this.status !== 'WAITING') {
       throw new GameError('BAD_STATE', 'The race already started');
     }
     this.rules = { ...rules };
     this.hooks = hooksFor(this.rules);
+    if (passage) {
+      this.newRound(passage);
+      for (const r of this.racers) resetRacer(this, r);
+    }
     this.broadcastState();
+  }
+
+  private newRound(passage: PassageDTO) {
+    this.roundId = randomUUID();
+    this.passage = passage;
+    this.recentPassageIds = [passage.id, ...this.recentPassageIds].slice(
+      0,
+      RECENT_PASSAGES_TO_AVOID,
+    );
   }
 
   // ---------- spectators (private rooms + public spectating) ----------
@@ -176,12 +193,7 @@ export class Race {
   rematch(passage: PassageDTO): { promoted: Array<{ socketId: string; identity: Identity }> } {
     if (this.status !== 'FINISHED') throw new GameError('BAD_STATE', 'The race is not over yet');
     this.clearTimers();
-    this.roundId = randomUUID();
-    this.passage = passage;
-    this.recentPassageIds = [passage.id, ...this.recentPassageIds].slice(
-      0,
-      RECENT_PASSAGES_TO_AVOID,
-    );
+    this.newRound(passage);
     this.status = 'WAITING';
     this.goAt = null;
     this.endsAt = null;
@@ -260,7 +272,7 @@ export class Race {
     for (const r of this.racers) {
       if (!r.bot || r.status !== 'RACING') continue;
       r.progressChars = r.bot.progressAt(elapsed);
-      r.wpm = elapsed < 1000 ? 0 : round2(wpm(r.progressChars, elapsed));
+      r.wpm = elapsed < 1000 ? 0 : this.speed(r.progressChars, elapsed);
       if (this.hooks.some((hook) => hook.onBotProgress?.(this, r))) {
         changed = true;
         continue;
@@ -268,8 +280,8 @@ export class Race {
       if (r.progressChars >= this.L) {
         r.status = 'FINISHED';
         r.durationMs = r.bot.finishMs;
-        r.wpm = round2(wpm(this.L, r.bot.finishMs));
-        r.place = this.nextPlace++;
+        r.wpm = this.speed(this.L, r.bot.finishMs);
+        r.place = this.takePlace();
         changed = true;
       }
     }
@@ -298,38 +310,27 @@ export class Race {
   dnf(r: RacerState) {
     const elapsed = this.goAt === null ? 0 : this.now() - this.goAt;
     r.status = 'DNF';
-    r.wpm = round2(wpm(r.progressChars, elapsed));
+    r.wpm = this.speed(r.progressChars, elapsed);
+  }
+
+  /** WPM for reaching `progress` in `ms`; indentation in code is not typed */
+  speed(progress: number, ms: number) {
+    return round2(wpm(typedChars(this.passage, progress), ms));
+  }
+
+  /** the next finishing place */
+  takePlace() {
+    return this.nextPlace++;
   }
 
   // ---------- racer input ----------
 
   handleProgress(racerId: string, p: ProgressPayload) {
-    const r = this.racer(racerId);
-    if (!r || this.status !== 'RACING' || r.status !== 'RACING' || p.raceId !== this.raceId) return;
-    if (p.committed > p.progressChars || p.progressChars >= this.L) return;
-    r.committed = p.committed;
-    r.progressChars = p.progressChars;
-    const elapsed = this.now() - (this.goAt ?? this.now());
-    r.wpm = elapsed < 1000 ? 0 : round2(wpm(p.progressChars, elapsed));
+    input.handleProgress(this, racerId, p);
   }
 
   handleFinish(racerId: string, p: FinishPayload): FinishResultDTO {
-    const r = this.racer(racerId);
-    if (!r) throw new GameError('NOT_IN_RACE', 'You are not in this race');
-    if (this.status !== 'RACING' || r.status !== 'RACING' || p.raceId !== this.raceId) {
-      throw new GameError('BAD_STATE', 'Not racing');
-    }
-    const durationMs = Math.max(1, this.now() - (this.goAt ?? this.now()));
-    r.status = 'FINISHED';
-    r.progressChars = this.L;
-    r.committed = this.L;
-    r.durationMs = durationMs;
-    r.wpm = round2(wpm(this.L, durationMs));
-    r.accuracy = round2(accuracyPct(p.correctKeystrokes, p.totalKeystrokes));
-    r.place = this.nextPlace++;
-    this.broadcastState();
-    this.checkEnd();
-    return { place: r.place, wpm: r.wpm, accuracy: r.accuracy, durationMs };
+    return input.handleFinish(this, racerId, p);
   }
 
   /** Sudden Death: a racer's own report of their first wrong key */

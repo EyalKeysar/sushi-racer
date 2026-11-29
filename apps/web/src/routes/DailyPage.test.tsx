@@ -6,7 +6,15 @@ import { DailyCard, timeUntil } from '../components/daily/DailyCard';
 import { mockFetch, renderRoutes } from '../test/utils';
 import { DailyPage } from './DailyPage';
 
-const PASSAGE = { id: 'p1', text: 'ab cd', title: 'Test', author: 'Tester', year: 1900 };
+const PASSAGE = {
+  id: 'p1',
+  text: 'ab cd',
+  title: 'Test',
+  author: 'Tester',
+  year: 1900,
+  kind: 'prose',
+  language: null,
+};
 const BOARD = {
   date: '2026-11-29',
   rows: [{ rank: 1, username: 'mika', sushi: 'tamago', wpm: 80, accuracy: 99 }],

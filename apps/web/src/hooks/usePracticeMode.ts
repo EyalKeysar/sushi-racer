@@ -46,7 +46,11 @@ export function usePracticeMode() {
   const setFogLevel = useCallback((fog: FogLevel) => go('fog', fog), [go]);
 
   const rules: RaceRules = useMemo(
-    () => ({ suddenDeath: mode === 'sudden', fog: mode === 'fog' ? fogLevel : null }),
+    () => ({
+      suddenDeath: mode === 'sudden',
+      fog: mode === 'fog' ? fogLevel : null,
+      language: null,
+    }),
     [mode, fogLevel],
   );
 

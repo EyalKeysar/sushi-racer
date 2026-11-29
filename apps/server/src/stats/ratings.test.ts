@@ -30,7 +30,15 @@ describe('bot pacing (ARCH §12.3)', () => {
   it('paces bots around the mean rating of the humans in the race', () => {
     const race = new Race({
       mode: 'PRIVATE',
-      passage: { id: 'p', text: 'a few words here', title: 't', author: 'a', year: 1 },
+      passage: {
+        id: 'p',
+        text: 'a few words here',
+        title: 't',
+        author: 'a',
+        year: 1,
+        kind: 'prose',
+        language: null,
+      },
       timings: { countdownMs: 5000, lobbyFillMs: 8000 },
       emitter: { toSocket: () => {} },
       rng: mulberry32(3),

@@ -9,6 +9,8 @@ const PASSAGE: PassageDTO = {
   title: 'T',
   author: 'A',
   year: 2026,
+  kind: 'prose',
+  language: null,
 };
 
 const HUMAN: Identity = { kind: 'guest', id: 'g1', displayName: 'Guest 1', sushi: 'tamago' };

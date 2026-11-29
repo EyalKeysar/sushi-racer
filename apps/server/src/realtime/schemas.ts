@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FOG_LEVELS } from '@sushi/shared';
+import { CODE_LANGUAGES, FOG_LEVELS } from '@sushi/shared';
 
 const empty = z.object({}).passthrough();
 const count = z.number().int().min(0).max(100_000);
@@ -16,7 +16,11 @@ export const schemas = {
   'room:addBot': empty,
   'room:removeBot': z.object({ racerId: z.string().max(100) }),
   'room:start': empty,
-  'room:setRules': z.object({ suddenDeath: z.boolean(), fog: z.enum(FOG_LEVELS).nullable() }),
+  'room:setRules': z.object({
+    suddenDeath: z.boolean(),
+    fog: z.enum(FOG_LEVELS).nullable(),
+    language: z.enum(CODE_LANGUAGES).nullable().default(null),
+  }),
   'room:rematch': empty,
   'race:resync': z.object({ raceId: z.string().max(100), channelId: z.string().max(100) }),
   'race:progress': z.object({

@@ -60,5 +60,7 @@ export function resetRacer(race: Race, r: RacerState): void {
   r.accuracy = null;
   r.durationMs = null;
   r.place = null;
-  if (r.bot) r.bot = new Bot(race.passage.text, r.bot.targetWpm, race.rng);
+  if (r.bot) {
+    r.bot = new Bot(race.passage.text, r.bot.targetWpm, race.rng, race.passage.kind === 'code');
+  }
 }

@@ -17,9 +17,11 @@ const PASSAGE: PassageDTO = {
   title: 'T',
   author: 'A',
   year: 2026,
+  kind: 'prose',
+  language: null,
 };
 const L = PASSAGE.text.length;
-const SD = { suddenDeath: true, fog: null };
+const SD = { suddenDeath: true, fog: null, language: null };
 
 const guest = (n: number): Identity => ({
   kind: 'guest',

@@ -16,7 +16,7 @@ import { prisma } from '../src/db';
 import type { Deps } from '../src/deps';
 import { PassageService } from '../src/passages/passageService';
 import { createResultRecorder } from '../src/results/recorder';
-import { seedPassages } from '../src/scripts/seedPassages';
+import { seedPassages, seedSnippets } from '../src/scripts/seedPassages';
 import { createSettings } from '../src/settings/settings';
 
 let seeded = false;
@@ -25,6 +25,7 @@ let seeded = false;
 export async function makeDeps(env: Record<string, string> = {}): Promise<Deps> {
   if (!seeded) {
     await seedPassages(prisma);
+    await seedSnippets(prisma);
     seeded = true;
   }
   const config = loadConfig({ ...process.env, ...env });

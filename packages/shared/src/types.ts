@@ -10,8 +10,11 @@ export type FogLevel = 'MIST' | 'FOG' | 'WHITEOUT';
 export interface RaceRules {
   suddenDeath: boolean;
   fog: FogLevel | null;
+  /** Code Kitchen: type code in this language instead of prose */
+  language: CodeLanguage | null;
 }
 export type TextKind = 'prose' | 'code';
+export type CodeLanguage = 'python' | 'javascript' | 'c';
 /** the games that store a `GameResult` */
 export type GameKind = 'ENDLESS' | 'SUDDEN_DEATH' | 'SENSEI' | 'BOSS' | 'DEFENSE' | 'RAID' | 'RUN';
 
@@ -30,6 +33,9 @@ export interface PassageDTO {
   title: string;
   author: string;
   year: number;
+  kind: TextKind;
+  /** set for code passages */
+  language: CodeLanguage | null;
 }
 
 export interface RacerDTO {

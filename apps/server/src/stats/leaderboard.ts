@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import {
   AVG_BOARD_MIN_RACES,
+  type CodeLanguage,
   DEFAULT_SUSHI,
   isSushiKind,
   LEADERBOARD_SIZE,
@@ -52,13 +53,15 @@ async function compute(
   board: Board,
   period: Period,
   now: number,
+  language: CodeLanguage | undefined,
 ): Promise<Ranked[]> {
   const results = await prisma.raceResult.findMany({
     where: {
       userId: { not: null },
       isBot: false,
       finished: true,
-      ranked: true,
+      // a code board takes that language's results; the main board takes ranked ones
+      ...(language ? { textKind: 'code', language } : { ranked: true }),
       mode: { in: ['PUBLIC', 'PRIVATE'] },
       ...(period === 'week' ? { createdAt: { gte: new Date(now - WEEK_MS) } } : {}),
     },
@@ -108,11 +111,12 @@ export async function getLeaderboard(
   period: Period,
   viewerUserId: string | null,
   now = Date.now(),
+  language?: CodeLanguage,
 ): Promise<{ rows: LeaderboardRow[]; you: LeaderboardRow | null }> {
-  const key = `${board}:${period}`;
+  const key = `${board}:${period}:${language ?? 'prose'}`;
   let entry = cache.get(key);
   if (!entry || now - entry.at >= CACHE_MS) {
-    entry = { at: now, rows: await compute(prisma, board, period, now) };
+    entry = { at: now, rows: await compute(prisma, board, period, now, language) };
     cache.set(key, entry);
   }
   const you = viewerUserId ? entry.rows.find((r) => r.userId === viewerUserId) : undefined;

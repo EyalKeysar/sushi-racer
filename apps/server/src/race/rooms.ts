@@ -4,6 +4,7 @@ import {
   normalizeRoomCode,
   PRIVATE_IDLE_CLOSE_MS,
   PRIVATE_MIN_TO_START,
+  type CodeLanguage,
   type Identity,
   type RaceRules,
   type RaceSnapshot,
@@ -81,7 +82,18 @@ export class Rooms {
   }
 
   setRules(identity: Identity, socketId: string, rules: RaceRules) {
-    this.hostedLobby(identity, socketId).setRules(rules);
+    const race = this.hostedLobby(identity, socketId);
+    const sameText = rules.language === race.rules.language;
+    race.setRules(rules, sameText ? undefined : this.pickPassage(race, rules.language));
+  }
+
+  /** a text of the room's kind and language, avoiding the recent ones */
+  private pickPassage(race: Race, language: CodeLanguage | null) {
+    const filter = language ? ({ kind: 'code', language } as const) : {};
+    if (!this.passages.has(filter)) {
+      throw new GameError('BAD_STATE', 'There are no passages for that choice');
+    }
+    return toDTO(this.passages.random(race.recentPassageIds, Math.random, filter));
   }
 
   start(identity: Identity, socketId: string) {
@@ -94,8 +106,7 @@ export class Rooms {
 
   rematch(identity: Identity, socketId: string) {
     const race = this.hosted(identity, socketId);
-    const passage = toDTO(this.passages.random(race.recentPassageIds));
-    const { promoted } = race.rematch(passage);
+    const { promoted } = race.rematch(this.pickPassage(race, race.rules.language));
     const m = this.manager;
     // forget racers who were dropped because they had disconnected
     for (const [key, channelId] of m.racerIndex) {

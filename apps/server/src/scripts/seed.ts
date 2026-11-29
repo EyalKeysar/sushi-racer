@@ -1,12 +1,14 @@
 import { PrismaClient } from '@prisma/client';
-import { seedPassages } from './seedPassages';
+import { seedPassages, seedSnippets } from './seedPassages';
 
 const prisma = new PrismaClient();
 
-seedPassages(prisma)
-  .then((n) => {
-    console.log(`Seeded ${n} passages`);
-  })
+async function seed() {
+  console.log(`Seeded ${await seedPassages(prisma)} passages`);
+  console.log(`Seeded ${await seedSnippets(prisma)} code snippets`);
+}
+
+seed()
   .catch((err) => {
     console.error(err);
     process.exitCode = 1;

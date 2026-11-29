@@ -100,7 +100,7 @@ describe('admin API', () => {
       channelId: race.channelId,
       mode: 'PRIVATE',
       status: 'WAITING',
-      rules: { suddenDeath: false, fog: null },
+      rules: { suddenDeath: false, fog: null, language: null },
       spectators: 0,
     });
     expect(listed.racers).toHaveLength(2);

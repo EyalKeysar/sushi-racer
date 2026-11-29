@@ -18,7 +18,7 @@ const LIVE = {
       mode: 'PRIVATE',
       roomCode: 'ABC234',
       status: 'WAITING',
-      rules: { suddenDeath: true, fog: null },
+      rules: { suddenDeath: true, fog: null, language: null },
       spectators: 1,
       racers: [
         {

@@ -19,6 +19,8 @@ describe('GET /api/passages/random', () => {
       title: expect.any(String),
       author: expect.any(String),
       year: expect.any(Number),
+      kind: 'prose',
+      language: null,
     });
   });
 

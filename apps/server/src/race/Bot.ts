@@ -1,4 +1,4 @@
-import { segmentBoundaries, type Rng } from '@sushi/shared';
+import { rawIndex, segmentBoundaries, stripIndent, type Rng } from '@sushi/shared';
 
 /** ARCH §12.3 – bot WPM from the humans' average rating. */
 export function botTargetWpm(base: number, rng: Rng): number {
@@ -16,12 +16,17 @@ export class Bot {
   private readonly bounds: number[];
   readonly finishMs: number;
 
+  /** what the bot types: code without its indentation */
+  private readonly typed: string;
+
   constructor(
     readonly text: string,
     readonly targetWpm: number,
     rng: Rng,
+    private readonly code = false,
   ) {
-    this.bounds = segmentBoundaries(text);
+    this.typed = code ? stripIndent(text) : text;
+    this.bounds = segmentBoundaries(this.typed);
     const charsPerMs = (targetWpm * 5) / 60000;
     let t = 0;
     for (let i = 0; i < this.bounds.length - 1; i++) {
@@ -35,9 +40,14 @@ export class Bot {
     this.finishMs = Math.ceil(t);
   }
 
-  /** progressChars at msSinceGo */
+  /** progressChars (a position in the passage) at msSinceGo */
   progressAt(msSinceGo: number): number {
-    if (msSinceGo >= this.finishMs) return this.text.length;
+    const typed = this.typedAt(msSinceGo);
+    return this.code ? rawIndex(this.text, typed) : typed;
+  }
+
+  private typedAt(msSinceGo: number): number {
+    if (msSinceGo >= this.finishMs) return this.typed.length;
     if (msSinceGo <= 0) return 0;
     // binary search for the last segment that started at or before t
     let lo = 0;
@@ -53,6 +63,6 @@ export class Bot {
       1,
       Math.max(0, (msSinceGo - (this.segStart[lo] ?? 0)) / (this.segDur[lo] || 1)),
     );
-    return Math.min(this.text.length, start + Math.floor(frac * len));
+    return Math.min(this.typed.length, start + Math.floor(frac * len));
   }
 }

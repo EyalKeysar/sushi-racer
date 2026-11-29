@@ -5,7 +5,15 @@ import { PracticePage } from './PracticePage';
 import { mockFetch, renderWithProviders } from '../test/utils';
 import { MemoryRouter } from 'react-router';
 
-const PASSAGE = { id: 'p1', text: 'ab cd', title: 'Test', author: 'Tester', year: 1900 };
+const PASSAGE = {
+  id: 'p1',
+  text: 'ab cd',
+  title: 'Test',
+  author: 'Tester',
+  year: 1900,
+  kind: 'prose',
+  language: null,
+};
 
 describe('PracticePage', () => {
   afterEach(() => vi.unstubAllGlobals());

@@ -7,7 +7,8 @@ import type { Race } from './Race';
 export async function saveRaceResults(results: ResultRecorder, race: Race): Promise<void> {
   if (race.goAt === null) return;
   const rules = encodeRules(race.rules);
-  const ranked = isRanked(race.rules, 'prose');
+  const { kind: textKind, language } = race.passage;
+  const ranked = isRanked(race.rules, textKind);
   try {
     await results.recordRace({
       id: race.raceId,
@@ -26,6 +27,8 @@ export async function saveRaceResults(results: ResultRecorder, race: Race): Prom
         mode: race.mode,
         rules,
         ranked,
+        textKind,
+        language,
         slot: r.slot,
         place: r.status === 'FINISHED' ? r.place : null,
         finished: r.status === 'FINISHED',

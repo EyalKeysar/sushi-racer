@@ -56,7 +56,7 @@ export function addBot(race: Race, baseWpm = humanBaseWpm(race)): RacerState {
     sushi: race.rng.pick(SUSHI_KINDS),
     socketId: null,
   });
-  r.bot = new Bot(race.passage.text, target, race.rng);
+  r.bot = new Bot(race.passage.text, target, race.rng, race.passage.kind === 'code');
   race.racers.push(r);
   return r;
 }

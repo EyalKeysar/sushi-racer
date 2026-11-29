@@ -1,11 +1,17 @@
-import { FOG_LEVELS } from './constants';
+import { CODE_LANGUAGES, FOG_LEVELS } from './constants';
 import type { FogLevel, RaceRules, TextKind } from './types';
 
-export const DEFAULT_RULES: RaceRules = { suddenDeath: false, fog: null };
+export const DEFAULT_RULES: RaceRules = { suddenDeath: false, fog: null, language: null };
 
-/** The stored form of a rule set: '', 'SD', 'FOG:MIST' or 'SD,FOG:WHITEOUT'. */
+/** The stored form of a rule set: '', 'SD', 'FOG:MIST' or 'SD,FOG:WHITEOUT,CODE:python'. */
 export function encodeRules(r: RaceRules): string {
-  return [r.suddenDeath ? 'SD' : null, r.fog ? `FOG:${r.fog}` : null].filter(Boolean).join(',');
+  return [
+    r.suddenDeath ? 'SD' : null,
+    r.fog ? `FOG:${r.fog}` : null,
+    r.language ? `CODE:${r.language}` : null,
+  ]
+    .filter(Boolean)
+    .join(',');
 }
 
 const isFogLevel = (s: string): s is FogLevel => (FOG_LEVELS as readonly string[]).includes(s);
@@ -18,6 +24,9 @@ export function decodeRules(s: string): RaceRules {
     else if (part.startsWith('FOG:')) {
       const level = part.slice('FOG:'.length);
       if (isFogLevel(level)) rules.fog = level;
+    } else if (part.startsWith('CODE:')) {
+      const asked = part.slice('CODE:'.length);
+      rules.language = CODE_LANGUAGES.find((l) => l === asked) ?? rules.language;
     }
   }
   return rules;
