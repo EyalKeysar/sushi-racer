@@ -114,7 +114,7 @@ export function DefensePage() {
         </Card>
       ) : (
         <Game
-          key={run}
+          key={`game-${run}`}
           rating={rating ?? 40}
           layout={layout}
           onAgain={() => setRun((n) => n + 1)}
@@ -122,7 +122,7 @@ export function DefensePage() {
         />
       )}
 
-      <GameBoard key={saves} game="DEFENSE" scoreLabel="Waves" formatScore={waves} />
+      <GameBoard key={`board-${saves}`} game="DEFENSE" scoreLabel="Waves" formatScore={waves} />
     </div>
   );
 }
