@@ -16,6 +16,8 @@ import { emitAck, joinOrResume, rejoin, type RaceSessionKind, type Resumed } fro
 import { useElimination } from './useElimination';
 import { useEmotes, type Emotes } from './useEmotes';
 import { useSaveHistory } from './useSaveHistory';
+import { useTickHistory } from './useTickHistory';
+import type { TickSample } from '../lib/photoFinish';
 import { useRoomActions, type RoomActions } from './useRoomActions';
 
 export type { RaceSessionKind };
@@ -40,6 +42,8 @@ export interface RaceSession extends RoomActions {
   eliminated: boolean;
   leave: () => Promise<void>;
   emotes: Emotes;
+  /** the round's last ticks (photo finish) */
+  ticksOf: (raceId: string) => TickSample[];
 }
 
 /** Leave scheduled by the last unmounted session (see the join effect below). */
@@ -272,6 +276,7 @@ export function useRaceSession(opts: RaceSessionKind = { kind: 'public' }): Race
 
   const actions = useRoomActions();
   const emotes = useEmotes();
+  const ticksOf = useTickHistory();
 
-  return { state, engine, perfGo, canType, eliminated, leave, emotes, ...actions };
+  return { state, engine, perfGo, canType, eliminated, leave, emotes, ticksOf, ...actions };
 }

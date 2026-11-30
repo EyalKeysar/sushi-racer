@@ -15,6 +15,7 @@ import { burstConfetti, hop } from './confetti';
 import { CountdownOverlay } from './CountdownOverlay';
 import { RaceEmotes, useMutedEmotes } from './RaceEmotes';
 import { PassageView } from './PassageView';
+import { PhotoFinish } from './PhotoFinish';
 import { RaceResults } from './RaceResults';
 import { RaceStatusDetails } from './RaceStatusDetails';
 import { SignupPrompt } from './SignupPrompt';
@@ -236,6 +237,8 @@ export function RaceView({
           </p>
         </>
       )}
+
+      <PhotoFinish snapshot={snap} ticksOf={session.ticksOf} />
 
       <Dialog open={confirmLeave} onClose={() => setConfirmLeave(false)} title="Leave this race?">
         <p className="text-muted">You&apos;ll be marked DNF.</p>
