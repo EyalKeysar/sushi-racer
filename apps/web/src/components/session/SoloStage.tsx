@@ -29,6 +29,8 @@ export interface SoloStageProps {
   finishedSlot?: ReactNode;
   /** shown between the belt and the typing card (results, messages) */
   between?: ReactNode;
+  /** a second belt: a pacer this far along the text */
+  pacerChars?: number;
 }
 
 const RACER_STATUS: Record<SoloPhase, RacerStatus> = {
@@ -49,7 +51,7 @@ const TRACK_STATUS: Record<SoloPhase, RaceStatus> = {
 
 /** A solo run on one belt: the track with its countdown, then the typing card. */
 export function SoloStage(props: SoloStageProps) {
-  const { run, racer, placeholder, fog, kind, finishedSlot, between } = props;
+  const { run, racer, placeholder, fog, kind, finishedSlot, between, pacerChars } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const msLeft = useCountdown(run.phase === 'countdown' ? run.goAt : null);
   const elapsed = useElapsed(run.perfGo, run.phase === 'racing');
@@ -71,14 +73,27 @@ export function SoloStage(props: SoloStageProps) {
     eliminated: run.phase === 'failed' && racer.eliminated === true,
   });
 
+  const pacer =
+    pacerChars === undefined
+      ? null
+      : makeRacer({
+          racerId: 'pacer',
+          displayName: 'Pacer',
+          sushi: 'tuna-maki',
+          slot: 1,
+          isBot: true,
+          status: pacerChars >= engine.state.text.length ? 'FINISHED' : RACER_STATUS[run.phase],
+          progressChars: Math.floor(pacerChars),
+        });
+
   return (
     <>
       <Track
-        racers={[me]}
+        racers={pacer ? [me, pacer] : [me]}
         you="me"
         status={TRACK_STATUS[run.phase]}
         passageLength={engine.state.text.length}
-        maxRacers={1}
+        maxRacers={pacer ? 2 : 1}
         showEmptySlots={false}
         ownProgressChars={engine.progressChars}
         overlay={run.phase === 'countdown' ? <CountdownOverlay msLeft={msLeft} /> : null}

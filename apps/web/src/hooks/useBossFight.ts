@@ -29,6 +29,15 @@ const DEFAULT_RATING = 40;
 interface Scouting {
   items: string[];
   rating: number;
+  seed?: number;
+  hpMult?: number;
+  shieldMult?: number;
+}
+
+/** A fight set up by someone else (the Sushi Run): it posts no result of its own. */
+export interface BossSetup extends Omit<Scouting, 'items'> {
+  /** null: your own weak keys */
+  items: string[] | null;
 }
 
 /** the weak keys a word can actually contain, worst first */
@@ -36,10 +45,11 @@ const targets = (items: string[]) =>
   items.filter((item) => WORDS.some((w) => w.includes(item))).slice(0, TARGETS);
 
 const newBoss = (scouting: Scouting) =>
-  createBoss({ seed: Math.floor(Math.random() * 2 ** 32), ...scouting });
+  createBoss({ ...scouting, seed: scouting.seed ?? Math.floor(Math.random() * 2 ** 32) });
 
 /** One boss fight after another: scouting, countdown, the fight and the result. */
-export function useBossFight(countdownMs = PRACTICE_COUNTDOWN_MS) {
+/** `setup` must stay the same object for the life of the component. */
+export function useBossFight(countdownMs = PRACTICE_COUNTDOWN_MS, setup?: BossSetup) {
   const { identity } = useIdentity();
   const who = identity?.id;
   const username = identity?.kind === 'user' ? identity.displayName : null;
@@ -79,17 +89,18 @@ export function useBossFight(countdownMs = PRACTICE_COUNTDOWN_MS) {
     if (!who) return;
     let stale = false;
     const history = keyStore.load().catch(() => []);
-    const speed = username
-      ? apiGet<{ profile: ProfileDTO }>(`/api/users/${username}`)
-          .then(({ profile }) => profile.avgWpmAll)
-          .catch(() => null)
-      : Promise.resolve(null);
+    const speed =
+      username && !setup
+        ? apiGet<{ profile: ProfileDTO }>(`/api/users/${username}`)
+            .then(({ profile }) => profile.avgWpmAll)
+            .catch(() => null)
+        : Promise.resolve(null);
     void Promise.all([history, speed]).then(([items, avg]) => {
       if (stale) return;
-      const found = {
-        items: targets(weaknesses(items).map((w) => w.item)),
-        rating: avg ?? DEFAULT_RATING,
-      };
+      const weak = targets(weaknesses(items).map((w) => w.item));
+      const found: Scouting = setup
+        ? { ...setup, items: setup.items ?? weak }
+        : { items: weak, rating: avg ?? DEFAULT_RATING };
       setScouting(found);
       meet(found);
     });
@@ -97,7 +108,7 @@ export function useBossFight(countdownMs = PRACTICE_COUNTDOWN_MS) {
       stale = true;
     };
     // by id: changing your sushi must not restart a fight
-  }, [who, username, meet]);
+  }, [who, username, setup, meet]);
 
   /** how much of the text has already hit the boss */
   const struck = useRef(0);
@@ -191,7 +202,7 @@ export function useBossFight(countdownMs = PRACTICE_COUNTDOWN_MS) {
   const reported = useRef(0);
   useEffect(() => {
     const s = bossRef.current;
-    if (stage !== 'over' || !s || reported.current === fight) return;
+    if (setup || stage !== 'over' || !s || reported.current === fight) return;
     reported.current = fight;
     apiPost('/api/games/results', {
       game: 'BOSS',
@@ -201,7 +212,7 @@ export function useBossFight(countdownMs = PRACTICE_COUNTDOWN_MS) {
     })
       .then(() => setPosted('yes'))
       .catch(() => setPosted('failed'));
-  }, [stage, fight]);
+  }, [setup, stage, fight]);
 
   useSaveHistory(engine, stage === 'over', fight);
 

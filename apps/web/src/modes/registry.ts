@@ -55,6 +55,13 @@ export const MODES: readonly ModeDef[] = [
     group: 'solo',
   },
   {
+    id: 'run',
+    name: 'Sushi Run',
+    description: 'A campaign of encounters, relics and bosses.',
+    to: '/run',
+    group: 'solo',
+  },
+  {
     id: 'raid',
     name: 'Hungry Chef (co-op)',
     description: 'Feed the boss together, and rescue each other.',
