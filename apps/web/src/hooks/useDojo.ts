@@ -7,6 +7,7 @@ import {
   type KeyAggregate,
   type Weakness,
 } from '@sushi/shared';
+import { useIdentity } from '../context/IdentityContext';
 import { apiGet, apiPost } from '../lib/api';
 import { keyStore } from '../lib/keyStore';
 import { aggregateTyping } from '../lib/typingAnalysis';
@@ -59,10 +60,13 @@ export function useDojo() {
     }
   }, []);
 
+  // not before we know whose history to read
+  const who = useIdentity().identity?.id;
   useEffect(() => {
+    if (!who) return;
     void study();
     countLessons();
-  }, [study, countLessons]);
+  }, [who, study, countLessons]);
 
   const startPlacement = useCallback(() => setStage({ name: 'placement' }), []);
 

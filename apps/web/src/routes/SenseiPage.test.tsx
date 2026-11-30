@@ -1,5 +1,8 @@
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IdentityProvider } from '../context/IdentityContext';
+import { PrefsProvider } from '../context/PrefsContext';
+import { ToastProvider } from '../components/ui/Toast';
 import { mockFetch, renderRoutes } from '../test/utils';
 import { SenseiPage } from './SenseiPage';
 
@@ -71,6 +74,35 @@ describe('SenseiPage', () => {
     expect(screen.getByRole('button', { name: 'Start a one-minute drill' })).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('sr.keyStats')!).length).toBeGreaterThan(5);
     expect(posts).toHaveLength(0); // a placement is not a lesson
+  });
+
+  it('reads an account’s history from the server, even on a fresh page load', async () => {
+    const asked: string[] = [];
+    const reply = mockFetch({
+      'GET /api/me': {
+        identity: { kind: 'user', id: 'u1', displayName: 'mika', sushi: 'tamago' },
+      },
+      'GET /api/keystats': { items: HISTORY },
+      'GET /api/games/SENSEI/mine': { count: 0, best: null },
+    });
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      asked.push(String(input));
+      return reply(input, init);
+    });
+    // who you are is not known when the page first draws
+    render(
+      <PrefsProvider>
+        <IdentityProvider autoConnect={false}>
+          <ToastProvider>
+            <SenseiPage />
+          </ToastProvider>
+        </IdentityProvider>
+      </PrefsProvider>,
+    );
+    await wait(0);
+    await wait(0);
+    expect(asked).toContain('/api/keystats');
+    expect(screen.getByRole('table', { name: 'Your weak spots' })).toBeInTheDocument();
   });
 
   it('reports weak spots and runs a drill that posts one result', async () => {

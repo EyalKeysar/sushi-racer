@@ -70,10 +70,10 @@ export function IdentityProvider({
 
   // typing history and runs go to the server for accounts, and stay here for guests
   const account = identity?.kind === 'user';
-  useEffect(() => {
-    keyStore.setSignedIn(account);
-    runStore.setSignedIn(account);
-  }, [account]);
+  // set while rendering, not in an effect: pages read their history in effects of their own,
+  // and a child's effects run before its parent's
+  keyStore.setSignedIn(account);
+  runStore.setSignedIn(account);
 
   const refresh = useCallback(async () => {
     try {
