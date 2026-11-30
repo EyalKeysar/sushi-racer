@@ -1,6 +1,7 @@
 import http from 'node:http';
 import type { Express } from 'express';
 import { createApp } from './app';
+import type { RaidManager } from './coop/RaidManager';
 import type { Deps } from './deps';
 import type { RaceManager } from './race/RaceManager';
 import { createRealtime, type SrServer } from './realtime/io';
@@ -14,11 +15,12 @@ export function createServer(deps: Deps): {
   app: Express;
   io: SrServer;
   manager: RaceManager;
+  raids: RaidManager;
 } {
   let handle: http.RequestListener = (_req, res) => res.writeHead(503).end();
   const server = http.createServer((req, res) => handle(req, res));
-  const { io, manager } = createRealtime(server, deps);
+  const { io, manager, raids } = createRealtime(server, deps);
   const app = createApp(deps, { io, manager });
   handle = app;
-  return { server, app, io, manager };
+  return { server, app, io, manager, raids };
 }

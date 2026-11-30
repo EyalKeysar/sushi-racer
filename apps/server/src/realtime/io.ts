@@ -6,6 +6,8 @@ import {
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@sushi/shared';
+import { RaidManager } from '../coop/RaidManager';
+import { saveRaid } from '../coop/saveRaid';
 import type { Deps } from '../deps';
 import { resolveIdentity } from '../auth/identity';
 import { RaceManager } from '../race/RaceManager';
@@ -14,7 +16,7 @@ import { createRatings } from '../stats/ratings';
 import { log } from '../logger';
 import type { RaceEmitter } from '../race/types';
 import { registerHandlers, type SocketData } from './handlers';
-import { announceUnlocks } from './unlocks';
+import { announceUnlocks, tellUnlocks } from './unlocks';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 type InterServer = {};
@@ -24,6 +26,7 @@ export type SrSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterS
 export interface Realtime {
   io: SrServer;
   manager: RaceManager;
+  raids: RaidManager;
 }
 
 /** ARCH §10 – Socket.IO server on the same origin, authenticated by the identity cookies. */
@@ -55,6 +58,12 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     emotesAllowed: async () => (await deps.settings.get()).emotesEnabled,
   });
 
+  const raids = new RaidManager({
+    emitter,
+    ratingOf: (identity) => ratings.get(identity),
+    onEnd: (outcome) => void saveRaid(deps, outcome, (userId, ids) => tellUnlocks(io, userId, ids)),
+  });
+
   io.use((socket, next) => {
     const cookies = parse(socket.request.headers.cookie ?? '');
     resolveIdentity(deps.prisma, cookies)
@@ -71,10 +80,10 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     ratings.refresh(socket.data.identity).catch((err: unknown) => {
       log.warn('Could not load rating', { err: String(err) });
     });
-    registerHandlers(socket, manager, deps);
+    registerHandlers(socket, manager, raids, deps);
     const notice = manager.currentNotice();
     if (notice) socket.emit('server:notice', notice);
   });
   announceUnlocks(io, deps);
-  return { io, manager };
+  return { io, manager, raids };
 }

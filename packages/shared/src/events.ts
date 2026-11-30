@@ -4,6 +4,7 @@ import type {
   RaceRules,
   RaceSnapshot,
   RaceTickDTO,
+  RaidSnapshot,
   ServerNotice,
 } from './types';
 
@@ -49,6 +50,14 @@ export interface ClientToServerEvents {
   'race:eliminate': (p: EliminatePayload, ack: Ack<null>) => void;
   'race:resync': (p: { raceId: string; channelId: string }, ack: Ack<RaceSnapshot>) => void;
   'race:emote': (p: { emoteId: string }, ack: Ack<null>) => void;
+  'raid:create': (p: Empty, ack: Ack<{ code: string }>) => void;
+  'raid:join': (p: { code: string }, ack: Ack<RaidSnapshot>) => void;
+  'raid:start': (p: Empty, ack: Ack<null>) => void;
+  /** a word of your own text, by its length */
+  'raid:word': (p: { raidId: string; length: number }) => void;
+  'raid:task': (p: { raidId: string; taskId: string }, ack: Ack<null>) => void;
+  'raid:leave': (p: Empty, ack: Ack<null>) => void;
+  'raid:rematch': (p: Empty, ack: Ack<null>) => void;
 }
 
 export interface ServerToClientEvents {
@@ -57,6 +66,8 @@ export interface ServerToClientEvents {
   'race:error': (e: { code: ErrorCode; message: string }) => void;
   'server:notice': (n: ServerNotice | null) => void;
   'race:emote': (p: { racerId: string; emoteId: string }) => void;
+  'raid:state': (s: RaidSnapshot) => void;
+  'raid:error': (e: { code: ErrorCode; message: string }) => void;
   /** achievement ids you just earned in a race */
   'achievement:unlocked': (p: { ids: string[] }) => void;
 }

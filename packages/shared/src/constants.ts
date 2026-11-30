@@ -116,6 +116,29 @@ export const FOG_WHITEOUT_PREVIEW_MS = 5000;
 export const TEXT_CHUNK_MIN_CHARS = 600;
 export const TEXT_REFILL_BELOW = 200;
 
+/** the co-op raid against the Hungry Chef */
+export const RAID_MAX_PLAYERS = 6;
+export const RAID_HEARTS = 3;
+export const RAID_RATING_MIN = 15;
+export const RAID_RATING_MAX = 150;
+/** the chef's health is this many minutes of the whole team's typing */
+export const RAID_HP_MINUTES = 2;
+export const RAID_TIME_LIMIT_MS = 360_000;
+export const RAID_TICK_MS = 250;
+/** time between attacks, by phase */
+export const RAID_ATTACK_EVERY_MS: readonly [number, number, number] = [14_000, 11_000, 9000];
+export const RAID_TASK_LETTERS: readonly [number, number] = [5, 8];
+export const RAID_SHIELD_BASE_MS = 6000;
+export const RAID_SHIELD_PER_LETTER_MS = 400;
+export const RAID_STEAM_MS = 6000;
+export const RAID_GRAB_MS = 10_000;
+export const RAID_FEAST_MS = 12_000;
+export const RAID_FEAST_WORDS = 2;
+export const RAID_REVIVE_WORDS = 2;
+export const RAID_DISCONNECT_GRACE_MS = 30_000;
+export const RAID_CHUNK_CHARS = 200;
+export const RAID_WORD_MAX = 20;
+
 /** Endless Belt: the chopsticks' speed, head start (characters) and how far they can fall back */
 export const ENDLESS_START_WPM = 15;
 export const ENDLESS_RAMP_WPM_PER_S = 0.5;

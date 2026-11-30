@@ -267,6 +267,52 @@ export interface StudioPassagesDTO {
   passages: StudioPassage[];
 }
 
+export type RaidStatus = 'LOBBY' | 'FIGHT' | 'WON' | 'LOST';
+/** what the chef does */
+export type RaidAttack = 'SHIELD' | 'STEAM' | 'GRAB' | 'FEAST';
+
+export interface RaidPlayer {
+  playerId: string;
+  displayName: string;
+  sushi: SushiKind;
+  isHost: boolean;
+  connected: boolean;
+  hearts: number;
+  downed: boolean;
+  /** grabbed by the chef, or disconnected */
+  frozen: boolean;
+  damage: number;
+  saves: number;
+  revives: number;
+  cosmetics?: Loadout;
+}
+
+export interface RaidTask {
+  id: string;
+  kind: 'SHIELD' | 'RESCUE' | 'FEAST' | 'REVIVE';
+  /** a playerId, or null for any other standing player */
+  assignee: string | null;
+  target: string;
+  word: string;
+  endsAt: number | null;
+}
+
+export interface RaidSnapshot {
+  raidId: string;
+  code: string;
+  status: RaidStatus;
+  hp: number;
+  maxHp: number;
+  phase: 1 | 2 | 3;
+  players: RaidPlayer[];
+  tasks: RaidTask[];
+  steamUntil: number | null;
+  endsAt: number | null;
+  seed: number;
+  you: string | null;
+  serverNow: number;
+}
+
 export type ErrorCode =
   | 'VALIDATION'
   | 'UNAUTHENTICATED'

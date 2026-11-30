@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CODE_LANGUAGES, FOG_LEVELS } from '@sushi/shared';
+import { CODE_LANGUAGES, FOG_LEVELS, RAID_WORD_MAX } from '@sushi/shared';
 
 const empty = z.object({}).passthrough();
 const count = z.number().int().min(0).max(100_000);
@@ -23,6 +23,16 @@ export const schemas = {
   }),
   'room:rematch': empty,
   'race:emote': z.object({ emoteId: z.string().max(40) }),
+  'raid:create': empty,
+  'raid:join': z.object({ code: z.string().max(20) }),
+  'raid:start': empty,
+  'raid:word': z.object({
+    raidId: z.string().max(100),
+    length: z.number().int().min(1).max(RAID_WORD_MAX),
+  }),
+  'raid:task': z.object({ raidId: z.string().max(100), taskId: z.string().max(40) }),
+  'raid:leave': empty,
+  'raid:rematch': empty,
   'race:resync': z.object({ raceId: z.string().max(100), channelId: z.string().max(100) }),
   'race:progress': z.object({
     raceId: z.string().max(100),

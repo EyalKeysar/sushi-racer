@@ -11,6 +11,7 @@ import type {
 import { createServer } from '../src/server';
 import type { SrServer } from '../src/realtime/io';
 import type { RaceManager } from '../src/race/RaceManager';
+import type { RaidManager } from '../src/coop/RaidManager';
 import { loadConfig } from '../src/config';
 import { prisma } from '../src/db';
 import type { Deps } from '../src/deps';
@@ -45,6 +46,7 @@ export interface TestServer {
   app: Express;
   io: SrServer;
   manager: RaceManager;
+  raids: RaidManager;
   deps: Deps;
   /** GET /api/me with no cookie → a fresh guest; returns its cookie header + identity */
   newGuest(): Promise<{ cookie: string; identity: Identity }>;
@@ -54,7 +56,7 @@ export interface TestServer {
 /** Real HTTP + Socket.IO server on a random port. */
 export async function createTestServer(env: Record<string, string> = {}): Promise<TestServer> {
   const deps = await makeDeps(env);
-  const { server, app, io, manager } = createServer(deps);
+  const { server, app, io, manager, raids } = createServer(deps);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   return {
@@ -62,6 +64,7 @@ export async function createTestServer(env: Record<string, string> = {}): Promis
     app,
     io,
     manager,
+    raids,
     deps,
     async newGuest() {
       const res = await request(app).get('/api/me');
@@ -69,6 +72,7 @@ export async function createTestServer(env: Record<string, string> = {}): Promis
     },
     close: () =>
       new Promise<void>((resolve) => {
+        raids.dispose();
         void io.close();
         server.close(() => resolve());
       }),
