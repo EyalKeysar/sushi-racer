@@ -62,7 +62,7 @@ function Studio() {
       <h1 tabIndex={-1} className="font-display text-[1.75rem] leading-9 font-semibold">
         Passage studio
       </h1>
-      <ImportForm key={round} busy={busy === 'preview'} onPreview={preview} />
+      <ImportForm key={`import-${round}`} busy={busy === 'preview'} onPreview={preview} />
       {drafts && (
         <>
           <section aria-labelledby="studio-review" className="flex flex-col gap-3">
@@ -89,7 +89,7 @@ function Studio() {
           )}
         </>
       )}
-      <MyPassages key={round} />
+      <MyPassages key={`mine-${round}`} />
     </div>
   );
 }
