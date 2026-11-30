@@ -12,6 +12,7 @@ import { apiGet, apiPatch, apiPost } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { syncClock } from '../lib/clock';
 import { keyStore } from '../lib/keyStore';
+import { runStore } from '../lib/runStore';
 
 export type SocketStatus = 'connecting' | 'connected' | 'disconnected';
 
@@ -67,9 +68,12 @@ export function IdentityProvider({
     autoConnect ? 'connecting' : 'connected',
   );
 
-  // typing history goes to the server for accounts, and stays here for guests
+  // typing history and runs go to the server for accounts, and stay here for guests
   const account = identity?.kind === 'user';
-  useEffect(() => keyStore.setSignedIn(account), [account]);
+  useEffect(() => {
+    keyStore.setSignedIn(account);
+    runStore.setSignedIn(account);
+  }, [account]);
 
   const refresh = useCallback(async () => {
     try {
@@ -159,7 +163,9 @@ export function IdentityProvider({
       const res = await apiPost<{ identity: Identity }>('/api/auth/signup', input);
       await adopt(res.identity);
       keyStore.setSignedIn(true);
+      runStore.setSignedIn(true);
       await keyStore.uploadLocal();
+      await runStore.uploadLocal();
     },
     [adopt],
   );

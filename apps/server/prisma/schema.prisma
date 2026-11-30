@@ -26,6 +26,7 @@ model User {
   keyStats      KeyStat[]
   themes        Theme[]
   unlocks       Unlock[]
+  savedRun      SavedRun?
 }
 
 model Session {
@@ -146,6 +147,14 @@ model KeyStat {
   updatedAt DateTime @updatedAt
 
   @@id([userId, item])
+}
+
+/** the Sushi Run an account has not finished (JSON of RunState) */
+model SavedRun {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  state     String
+  updatedAt DateTime @updatedAt
 }
 
 /** an achievement an account has earned */

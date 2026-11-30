@@ -26,6 +26,7 @@ import { studioRouter } from './http/routes/studio';
 import { statsRouter } from './http/routes/stats';
 import { themesRouter } from './http/routes/themes';
 import { achievementsRouter } from './http/routes/achievements';
+import { runRouter } from './http/routes/run';
 import type { RaceManager } from './race/RaceManager';
 import type { SrServer } from './realtime/io';
 
@@ -75,6 +76,7 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   api.use(keystatsRouter(deps));
   api.use(themesRouter(deps));
   api.use(achievementsRouter(deps));
+  api.use(runRouter(deps));
   api.use('/admin', requireAdmin(deps), adminRouter(deps, live));
   api.use('/studio', requireStudio(deps), studioRouter(deps));
   api.use(statsRouter(live?.manager ?? null));

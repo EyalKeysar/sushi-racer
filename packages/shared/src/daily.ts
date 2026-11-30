@@ -27,6 +27,9 @@ function fnv1a(s: string): number {
   return hash;
 }
 
+/** The seed of the day's Sushi Run: the same for everyone. */
+export const dailyRunSeed = (day: string) => fnv1a(`run:${day}`);
+
 /** The day's passage from the pool (active passage ids, sorted). */
 export function pickDaily(day: string, sortedIds: readonly string[]): string {
   const id = sortedIds[fnv1a(day) % sortedIds.length];

@@ -5,3 +5,4 @@ export { MYSTERIES, SAUCE_PRICE, type Mystery, type MysteryChoice } from './even
 export * from './encounter';
 export { canBuy, curses, SHOP_HEAL, shopPrice } from './shop';
 export * from './reducer';
+export * from './parse';
