@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   along,
+  clearance,
   LAYOUT_IDS,
   LAYOUTS,
   MAP_H,
@@ -36,6 +37,8 @@ describe('the belts', () => {
         expect(x).toBeLessThan(MAP_W);
         expect(y).toBeGreaterThan(0);
         expect(y).toBeLessThan(MAP_H);
+        // not sitting on the belt
+        expect(clearance(LAYOUTS[id].points, x, y)).toBeGreaterThan(35);
       }
     }
   });

@@ -88,13 +88,36 @@ export function stretch(points: readonly Point[], from: number, to: number): str
   return samples.join(' ');
 }
 
-const BESIDE = 46;
+/** how far from its spot a tower may stand, nearest first */
+const BESIDE = [50, 62, 76, 90];
+/** a tower this far from every part of the belt does not touch it */
+const CLEAR = 48;
+const EDGE = 26;
 
-/** Where a tower stands: next to its spot on the belt, on a side that is inside the picture. */
+/** the distance from a point to the nearest part of the belt */
+export function clearance(points: readonly Point[], x: number, y: number): number {
+  return Math.min(
+    ...points.slice(1).map((b, i) => {
+      const a = points[i] as Point;
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const along = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1);
+      const t = Math.max(0, Math.min(1, along));
+      return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
+    }),
+  );
+}
+
+/**
+ * Where a tower stands: beside its spot on the belt, inside the picture, as near as it can be
+ * without sitting on the belt (corners and bends bring other stretches close).
+ */
 export function towerPlace(points: readonly Point[], position: number) {
   const { x, y, dx, dy } = along(points, position / 100);
-  const side = (sign: number) => ({ x: x - dy * BESIDE * sign, y: y + dx * BESIDE * sign });
-  const first = side(1);
-  const fits = first.x > 20 && first.x < MAP_W - 20 && first.y > 20 && first.y < MAP_H - 20;
-  return fits ? first : side(-1);
+  const places = BESIDE.flatMap((d) =>
+    [1, -1].map((sign) => ({ x: x - dy * d * sign, y: y + dx * d * sign })),
+  ).filter((p) => p.x >= EDGE && p.x <= MAP_W - EDGE && p.y >= EDGE && p.y <= MAP_H - EDGE);
+  const room = places.map((p) => clearance(points, p.x, p.y));
+  const first = room.findIndex((r) => r >= CLEAR);
+  const best = first === -1 ? room.indexOf(Math.max(...room)) : first;
+  return places[best] ?? { x, y };
 }
