@@ -27,4 +27,5 @@ export * from './cosmetics';
 export * from './emotes';
 export * from './defense';
 export * from './coop';
+export * from './run';
 export * from './validation';
