@@ -25,4 +25,5 @@ export * from './theme';
 export * from './achievements';
 export * from './cosmetics';
 export * from './emotes';
+export * from './defense';
 export * from './validation';
