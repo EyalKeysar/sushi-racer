@@ -6,6 +6,8 @@ export interface ModeDef {
   description: string;
   to: string;
   group: ModeGroup;
+  /** the page also offers to join by code: where a code leads */
+  join?: { basePath: string; label: string };
 }
 
 /** Every way to play, listed on the Play page in this order. Adding a mode means one entry here. */
@@ -51,6 +53,14 @@ export const MODES: readonly ModeDef[] = [
     description: 'Serve the customers by typing, and build towers.',
     to: '/defense',
     group: 'solo',
+  },
+  {
+    id: 'raid',
+    name: 'Hungry Chef (co-op)',
+    description: 'Feed the boss together, and rescue each other.',
+    to: '/raid',
+    group: 'coop',
+    join: { basePath: '/raid', label: 'Have a raid code?' },
   },
   {
     id: 'sensei',

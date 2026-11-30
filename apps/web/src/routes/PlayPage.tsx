@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { JoinByCode } from '../components/raid/JoinByCode';
 import { Card } from '../components/ui/Card';
 import { MODES, type ModeDef, type ModeGroup } from '../modes/registry';
 
@@ -26,13 +27,14 @@ export function PlayPage({ modes = MODES }: { modes?: readonly ModeDef[] }) {
             </h2>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {inGroup.map((m) => (
-                <li key={m.id}>
-                  <Link to={m.to} className="block h-full rounded-lg">
+                <li key={m.id} className="flex flex-col gap-2">
+                  <Link to={m.to} className="block flex-1 rounded-lg">
                     <Card className="flex h-full flex-col gap-1 hover:bg-surface-2">
                       <span className="font-display text-lg font-semibold">{m.name}</span>
                       <span className="text-muted">{m.description}</span>
                     </Card>
                   </Link>
+                  {m.join && <JoinByCode {...m.join} />}
                 </li>
               ))}
             </ul>

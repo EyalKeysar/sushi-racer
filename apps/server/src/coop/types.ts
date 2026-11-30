@@ -19,9 +19,11 @@ export interface Seat {
   saves: number;
   revives: number;
   everDowned: boolean;
+  /** for the emote cooldown */
+  lastEmoteAt: number | null;
 }
 
-type RaidEvent = 'raid:state' | 'raid:error';
+type RaidEvent = 'raid:state' | 'raid:error' | 'race:emote';
 
 /** How a Raid talks to the outside world. */
 export interface RaidEmitter {

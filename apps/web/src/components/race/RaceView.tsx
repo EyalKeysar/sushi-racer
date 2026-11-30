@@ -159,7 +159,14 @@ export function RaceView({
           overlay={status === 'COUNTDOWN' ? <CountdownOverlay msLeft={goLeft} /> : null}
         />
       </div>
-      <RaceEmotes snapshot={snap} emotes={session.emotes} muted={muted} onMuted={setMuted} />
+      <RaceEmotes
+        seated={!!snap.you}
+        over={status === 'FINISHED'}
+        names={Object.fromEntries(snap.racers.map((r) => [r.racerId, r.displayName]))}
+        emotes={session.emotes}
+        muted={muted}
+        onMuted={setMuted}
+      />
       {snap.spectatorCount > 0 && (
         <p className="text-sm text-muted">Watching: {snap.spectatorCount}</p>
       )}

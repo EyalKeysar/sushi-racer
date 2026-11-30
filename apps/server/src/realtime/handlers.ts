@@ -33,7 +33,7 @@ export function registerHandlers(
   );
   registerRaceHandlers(socket, manager);
   registerRoomHandlers(socket, manager);
-  registerEmoteHandlers(socket, manager, deps);
+  registerEmoteHandlers(socket, manager, raids, deps);
   registerRaidHandlers(socket, raids);
   socket.on('disconnect', () => {
     manager.disconnect(socket.id);

@@ -23,7 +23,8 @@ describe('PlayPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Play' })).toBeInTheDocument();
     for (const mode of MODES) {
       const section = screen.getByRole('region', { name: TITLES[mode.group] });
-      const link = within(section).getByRole('link', { name: new RegExp(`^${mode.name}`) });
+      const name = mode.name.replace(/[()]/g, '\\$&');
+      const link = within(section).getByRole('link', { name: new RegExp(`^${name}`) });
       expect(link).toHaveAttribute('href', mode.to);
       expect(link).toHaveTextContent(mode.description);
     }

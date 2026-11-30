@@ -51,6 +51,14 @@ describe('raids over sockets', () => {
     await expect.poll(() => friend.latest().status).toBe('FIGHT');
     const { raidId, maxHp } = friend.latest();
 
+    const heard: unknown[] = [];
+    host.c.on('race:emote', (e) => heard.push(e));
+    expect((await emitAck(friend.c, 'race:emote', { emoteId: 'hi' })).ok).toBe(true);
+    expect(await emitAck(friend.c, 'race:emote', { emoteId: 'gg' })).toMatchObject({
+      error: { code: 'RATE_LIMITED' },
+    });
+    await expect.poll(() => heard).toEqual([{ racerId: `g:${guest.identity.id}`, emoteId: 'hi' }]);
+
     friend.c.emit('raid:word', { raidId, length: 99 }); // too long: dropped
     friend.c.emit('raid:word', { raidId, length: 5 });
     await expect.poll(() => host.latest().hp).toBe(maxHp - 5);

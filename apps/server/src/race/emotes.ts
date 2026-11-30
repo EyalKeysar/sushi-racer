@@ -16,13 +16,17 @@ function broadcastEmote(race: Race, racerId: string, emoteId: string) {
   }
 }
 
-/** A racer's emote, at most one per cooldown. The caller has checked that they may use it. */
-export function sendEmote(race: Race, r: RacerState, emoteId: string) {
-  const now = race.now();
-  if (r.lastEmoteAt !== null && now - r.lastEmoteAt < EMOTE_COOLDOWN_MS) {
+/** Notes an emote now, or refuses it if the last one was only a moment ago. */
+export function takeEmoteTurn(sender: { lastEmoteAt: number | null }, now: number) {
+  if (sender.lastEmoteAt !== null && now - sender.lastEmoteAt < EMOTE_COOLDOWN_MS) {
     throw new GameError('RATE_LIMITED', 'Slow down a little.');
   }
-  r.lastEmoteAt = now;
+  sender.lastEmoteAt = now;
+}
+
+/** A racer's emote, at most one per cooldown. The caller has checked that they may use it. */
+export function sendEmote(race: Race, r: RacerState, emoteId: string) {
+  takeEmoteTurn(r, race.now());
   broadcastEmote(race, r.racerId, emoteId);
 }
 

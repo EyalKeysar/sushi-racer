@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { emoteById, type RaceSnapshot } from '@sushi/shared';
+import { emoteById } from '@sushi/shared';
 import type { Emotes } from '../../hooks/useEmotes';
 import { EmoteBar } from './EmoteBar';
 
@@ -15,26 +15,28 @@ export function useMutedEmotes() {
 }
 
 export interface RaceEmotesProps {
-  snapshot: RaceSnapshot;
+  /** you sit at this table, so you may send */
+  seated: boolean;
+  /** the typing is over, so emotes may be read out */
+  over: boolean;
+  /** sender id → name */
+  names: Record<string, string>;
   emotes: Emotes;
   muted: boolean;
   onMuted: (muted: boolean) => void;
 }
 
-/** The emote bar under the track (racers only) and what screen readers hear. */
-export function RaceEmotes({ snapshot, emotes, muted, onMuted }: RaceEmotesProps) {
+/** The emote bar (for those at the table) and what screen readers hear. */
+export function RaceEmotes({ seated, over, names, emotes, muted, onMuted }: RaceEmotesProps) {
   const { latest } = emotes;
-  const from = snapshot.racers.find((r) => r.racerId === latest?.racerId);
+  const from = latest ? names[latest.racerId] : undefined;
   const said = latest && emoteById(latest.emoteId);
-  // read out only once the race is over, so nothing talks over your typing
-  const announce =
-    !muted && snapshot.status === 'FINISHED' && from && said
-      ? `${from.displayName}: ${said.text}`
-      : '';
+  // read out only once the typing is over, so nothing talks over you
+  const announce = !muted && over && from && said ? `${from}: ${said.text}` : '';
 
   return (
     <>
-      {snapshot.you && <EmoteBar muted={muted} onMuted={onMuted} />}
+      {seated && <EmoteBar muted={muted} onMuted={onMuted} />}
       <p aria-live="polite" className="sr-only" data-testid="emote-announcer">
         {announce}
       </p>

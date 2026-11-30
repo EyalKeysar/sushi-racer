@@ -15,6 +15,7 @@ import {
   type Rng,
 } from '@sushi/shared';
 import { identityKey } from '../auth/identity';
+import { takeEmoteTurn } from '../race/emotes';
 import { GameError } from '../race/errors';
 import {
   clearTasksOf,
@@ -138,6 +139,7 @@ export class Raid {
       saves: 0,
       revives: 0,
       everDowned: false,
+      lastEmoteAt: null,
     };
   }
 
@@ -214,6 +216,17 @@ export class Raid {
     completeTask(this, seat, taskId);
     settleAttack(this);
     this.broadcast();
+  }
+
+  /** a player's emote, shown to the whole table */
+  emote(playerId: string, emoteId: string) {
+    const seat = this.seat(playerId);
+    if (!seat) return;
+    takeEmoteTurn(seat, this.now());
+    for (const s of this.seats) {
+      if (!s.socketId || !s.connected) continue;
+      this.opts.emitter.toSocket(s.socketId, 'race:emote', { racerId: playerId, emoteId });
+    }
   }
 
   private tick() {

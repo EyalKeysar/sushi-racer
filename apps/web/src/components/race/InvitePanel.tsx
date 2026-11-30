@@ -18,8 +18,8 @@ function CopyButton({ label, copy }: { label: string; copy: () => Promise<boolea
 }
 
 /** DESIGN §4.7 – shareable link and code. */
-export function InvitePanel({ code }: { code: string }) {
-  const link = `${window.location.origin}/r/${code}`;
+export function InvitePanel({ code, basePath = '/r' }: { code: string; basePath?: string }) {
+  const link = `${window.location.origin}${basePath}/${code}`;
   const linkRef = useRef<HTMLInputElement>(null);
   return (
     <Card className="flex flex-col gap-4">
@@ -48,7 +48,8 @@ export function InvitePanel({ code }: { code: string }) {
         <CopyButton label="Copy code" copy={() => copyText(code)} />
       </div>
       <p className="text-sm text-muted">
-        Friends on the same network can open the link or type the code on the home page.
+        Friends on the same network can open the link or type the code{' '}
+        {basePath === '/r' ? 'on the home page' : 'on the Play page'}.
       </p>
     </Card>
   );

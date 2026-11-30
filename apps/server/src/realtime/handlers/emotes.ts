@@ -1,4 +1,5 @@
 import { canEmote, emoteAchievement, emoteById, type Identity } from '@sushi/shared';
+import type { RaidManager } from '../../coop/RaidManager';
 import type { Deps } from '../../deps';
 import { GameError } from '../../race/errors';
 import type { RaceManager } from '../../race/RaceManager';
@@ -30,13 +31,21 @@ async function checkEmote(deps: Deps, who: Identity, emoteId: string) {
   }
 }
 
-export function registerEmoteHandlers(socket: SrSocket, manager: RaceManager, deps: Deps) {
+/** Emotes go to the table this socket sits at: a raid, or a race. */
+export function registerEmoteHandlers(
+  socket: SrSocket,
+  manager: RaceManager,
+  raids: RaidManager,
+  deps: Deps,
+) {
   const identity = socket.data.identity;
   socket.on(
     'race:emote',
     wrap(schemas['race:emote'], async (p) => {
       await checkEmote(deps, identity, p.emoteId);
-      manager.emote(socket.id, p.emoteId);
+      const raid = raids.seatOf(socket.id);
+      if (raid) raid.raid.emote(raid.seat.playerId, p.emoteId);
+      else manager.emote(socket.id, p.emoteId);
       return null;
     }),
   );
