@@ -46,6 +46,13 @@ export const MODES: readonly ModeDef[] = [
     group: 'solo',
   },
   {
+    id: 'defense',
+    name: 'Belt Defense',
+    description: 'Serve the customers by typing, and build towers.',
+    to: '/defense',
+    group: 'solo',
+  },
+  {
     id: 'sensei',
     name: "Sensei's Dojo",
     description: 'A coach finds your weak keys and drills them.',
