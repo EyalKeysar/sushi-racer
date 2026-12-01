@@ -280,6 +280,23 @@
 }
 
 @layer base {
+  /* browsers colour their own progress bars; ours follow the theme */
+  progress {
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: var(--sr-surface-2);
+  }
+  progress::-webkit-progress-bar {
+    background: var(--sr-surface-2);
+  }
+  progress::-webkit-progress-value {
+    background: var(--sr-primary);
+  }
+  progress::-moz-progress-bar {
+    background: var(--sr-primary);
+  }
   body {
     @apply bg-bg text-text font-sans antialiased;
   }
