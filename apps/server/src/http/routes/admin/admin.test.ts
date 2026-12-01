@@ -173,9 +173,13 @@ describe('admin API', () => {
     expect(notice!.expiresAt - Date.now()).toBeGreaterThan(4 * 60_000);
     expect((await get('/api/admin/live')).body.notice).toEqual(notice);
 
-    const late = await connectClient(ts.url, cookie);
+    // the server sends the notice on arrival, so listen before the connection opens
+    let greeting!: Promise<ServerNotice | null>;
+    const late = await connectClient(ts.url, cookie, (s) => {
+      greeting = got(s);
+    });
     clients.push(late);
-    expect(await got(late)).toEqual(notice);
+    expect(await greeting).toEqual(notice);
 
     const cleared = got(early);
     await post('/api/admin/notice/clear');

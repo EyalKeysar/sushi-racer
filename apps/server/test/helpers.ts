@@ -81,8 +81,15 @@ export async function createTestServer(env: Record<string, string> = {}): Promis
 
 export type TestClient = ClientSocket<ServerToClientEvents, ClientToServerEvents>;
 
-/** Connect a socket.io client with the given cookie; resolves once connected. */
-export function connectClient(url: string, cookie: string): Promise<TestClient> {
+/**
+ * Connect a socket.io client with the given cookie; resolves once connected.
+ * `listen` runs before the connection opens: use it for events the server sends on arrival.
+ */
+export function connectClient(
+  url: string,
+  cookie: string,
+  listen?: (s: TestClient) => void,
+): Promise<TestClient> {
   return new Promise((resolve, reject) => {
     const s: TestClient = ioClient(url, {
       path: '/socket.io',
@@ -91,6 +98,7 @@ export function connectClient(url: string, cookie: string): Promise<TestClient> 
       reconnection: false,
       forceNew: true,
     });
+    listen?.(s);
     s.once('connect', () => resolve(s));
     s.once('connect_error', (err) => {
       s.close();
