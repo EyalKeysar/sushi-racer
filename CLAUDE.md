@@ -11,8 +11,9 @@ Specs (the source of truth, read only the sections your task references):
 - `docs/PRD.md`: features, formulas, timings, edge cases
 - `docs/DESIGN.md`: tokens, screens, components, sushi SVGs, animations, a11y
 - `docs/ARCHITECTURE.md`: layout, schema, REST, Socket.IO events, state machine, input handling and results, deployment
-- `docs/TASKS.md`: ordered task list
-- `docs/HANDOFF.md`: current state, established code patterns and Windows/Prisma pitfalls. **Read it before your first task.**
+- `docs/HANDOFF.md`: current state, order of work, agent orchestration, when to stop and ask. **Read it first.**
+- `docs/FEATURE_PLAN.md` and `docs/wave2/*.md`: **the current task list** and its specification; for new features they override the documents above
+- `docs/TASKS.md`: the first build (finished apart from T33). Do not take work from it
 - `docs/RESEARCH.md`: background only
 - `docs/passages.json`: race passages (copied to `apps/server/prisma/passages.json`)
 
@@ -40,7 +41,7 @@ Specs (the source of truth, read only the sections your task references):
 | DB deploy + seed                    | `npm run db:deploy`                                                                                         |
 | E2E                                 | `npx playwright install chromium` (once), then `npm run e2e`                                                |
 
-"Standard checks" = `npm run lint && npm run typecheck && npm test`.
+"Standard checks" = the commands in `docs/FEATURE_PLAN.md` §4 (after task P01: `npm run check`).
 The dev machine is Windows (PowerShell). Use cross-platform npm scripts. Never write `rm -rf` or `export` in npm scripts. Use Node APIs or packages instead.
 
 ## Coding conventions
@@ -50,7 +51,7 @@ The dev machine is Windows (PowerShell). Use cross-platform npm scripts. Never w
 - Use the exact names from the docs: file paths, event names, constants, CSS tokens, error codes, UI strings.
 - Server: validate every request body and socket payload with zod. Throw `HttpError` (REST) or `GameError` (sockets) with an `ErrorCode`. Never leak stack traces to clients. Log with `logger.ts`, never `console.log` directly.
 - Race logic stays in `apps/server/src/race/` and must not import Socket.IO. It talks through the `RaceEmitter` interface so it stays unit-testable with fake timers.
-- Web: function components and hooks only. Style with Tailwind utility classes mapped to design tokens (`bg-surface`, `text-muted`, …). No hard-coded hex colours except inside sushi SVGs and the DESIGN-specified medal colours. Use no new UI or chart libraries.
+- Web: function components and hooks only. Style with Tailwind utility classes mapped to design tokens (`bg-surface`, `text-muted`, …). No hard-coded hex colours except inside original SVG art (sushi, scenery, cosmetics), theme and cosmetic data files, and the DESIGN-specified medal colours. Use no new UI or chart libraries.
 - Accessibility is part of "done": labels, focus rings, keyboard operation, reduced-motion handling (DESIGN §9).
 - Tests sit next to the code (`*.test.ts(x)`), except server integration helpers in `apps/server/test/`. Every task adds or updates tests for what it builds.
 - Keep files focused (aim for < 300 lines). Add a dependency only if the task or ARCHITECTURE §2 lists it.
@@ -59,14 +60,16 @@ The dev machine is Windows (PowerShell). Use cross-platform npm scripts. Never w
 
 ## Workflow (follow exactly)
 
-1. Read `docs/TASKS.md` and find the **first** task whose heading starts with `[ ]`.
-2. Do **only** that task. Do not start the next one or "improve" unrelated code.
-3. Read only the doc sections the task references, plus this file.
-4. Implement it, keeping the app runnable. Don't change the architecture or design. If a spec seems wrong, contradictory or is missing something you need, **stop and tell the user** (what, where, your suggested fix) instead of improvising.
+1. Follow `docs/FEATURE_PLAN.md` §2: take the **first** task whose heading starts with `## [ ]`, in the file order it lists.
+2. Do **only** that task. Do not start the next one or "improve" unrelated code. An orchestrating session runs several tasks in a row only when the user asks.
+3. Read only what the task references, plus this file, `docs/HANDOFF.md` and the plan.
+4. Implement it, keeping the app runnable. Change the architecture or design only as the task says. If a spec seems wrong, contradictory or is missing something you need, **stop and tell the user** (what, where, your suggested fix) instead of improvising.
 5. Run the task's verification commands and fix any failures. If something still fails and you can't fix it within the task's scope, stop and report the failure. Do not check the task off.
-6. Check the task off in `docs/TASKS.md` by changing `## [ ] Txx` to `## [x] Txx`. Change nothing else in the docs.
-7. Commit all changes with the message `<TaskID>: <title>`, e.g. `T07: Sushi SVG characters and logo`.
+6. Check the task off in its plan file by changing `## [ ]` to `## [x]`. In the docs, change only that and `docs/wave2/NOTES.md`.
+7. Commit with the message `<TaskID>: <title>`, staging only the files you changed. Push only when asked.
 8. Stop and give a 3-line summary: what you built · verification result · anything the user must do manually (or "nothing").
+
+When you work as an implementer or reviewer agent under an orchestrator, `docs/HANDOFF.md` §6 limits what you do (for example, implementers never commit).
 
 ## Gotchas
 

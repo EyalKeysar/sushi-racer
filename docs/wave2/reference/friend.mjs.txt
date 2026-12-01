@@ -1,0 +1,32 @@
+// Manual-test helper: a second player in a private room. Copy to a temporary folder as friend.mjs,
+// then run from the repository root: node <that folder>/friend.mjs <ROOMCODE>
+import { createRequire } from 'node:module';
+const require = createRequire(`${process.cwd()}/apps/server/package.json`);
+const { io } = require('socket.io-client');
+
+const code = process.argv[2];
+const base = process.argv[3] ?? 'http://localhost:3000';
+const me = await fetch(`${base}/api/me`);
+const cookie = me.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+const s = io(base, { transports: ['websocket'], extraHeaders: { cookie } });
+let typed = null;
+s.on('race:state', (st) => {
+  console.log(st.status, st.racers.map((r) => `${r.displayName}:${r.status}:${r.place}`).join(' '));
+  if (st.status !== 'RACING' || typed === st.raceId || !st.you) return;
+  typed = st.raceId;
+  let n = 0;
+  const L = st.passage.text.length;
+  const t = setInterval(() => {
+    n += 3;
+    if (n >= L) {
+      clearInterval(t);
+      s.emit('race:finish', { raceId: st.raceId, totalKeystrokes: L, correctKeystrokes: L }, (r) =>
+        console.log('finish', JSON.stringify(r)),
+      );
+    } else s.emit('race:progress', { raceId: st.raceId, committed: 0, progressChars: Math.min(n, st.passage.text.indexOf(' ') + 1) });
+  }, 150);
+});
+s.on('connect', () =>
+  s.emit('room:join', { code }, (r) => console.log('join', r.ok ? r.data.you : r.error.code)),
+);
+setTimeout(() => process.exit(0), 120_000);

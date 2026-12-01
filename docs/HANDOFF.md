@@ -1,100 +1,275 @@
-# Handoff – Sushi Racer (written 2026-11-28)
+# Handoff – Sushi Racer (written 2026-11-29)
 
-Read this **once, before your first task**, together with `CLAUDE.md`. It records the state of the code, the patterns already in place, and lessons learned. The specs (`PRD.md`, `DESIGN.md`, `ARCHITECTURE.md`, `TASKS.md`) stay the source of truth. Where this file says the code differs from them, the code is right.
+You are taking over Sushi Racer to build **8 infrastructure tasks and then 18 new features (35
+tasks)**. This document tells you the state of the project, the order of work, how to run agents,
+and when to stop. Read all of it once, then keep §4–§6 at hand.
 
-## 1. Where things stand
+## 1. Start here
 
-- **Done and committed:** T01–T23, plus **T22a** (typing report: speed heatmap + keyboard, DESIGN §4.12, added at the owner's request).
-- **In progress:** **T24 – Private rooms (server)**. A checkpoint commit (`T24 (part 1)`) contains the `Race`-side support only. See §5 for exactly what's left. Do not check T24 off until §5 is complete.
-- **Not started:** T25–T33.
-- **Tests:** ~150 (shared 45, server 41, web 64). Lint, typecheck and build are green.
-- **Verified by hand in a real browser:** practice, public race vs bots, results + typing report, reload mid-race (resumes at the same word), home page.
+**Start prompt** (the owner pastes this):
 
-## 2. Running things (Windows, PowerShell)
+> You are the orchestrator for Sushi Racer. Read docs/HANDOFF.md, then CLAUDE.md, then
+> docs/FEATURE_PLAN.md. Do the pre-flight checks in HANDOFF §5. Then complete ONE task from the
+> plan using the agent workflow in HANDOFF §6, and report. Do not push. Stop and ask me whenever
+> HANDOFF §9 says to.
+
+To let it run further, the owner changes "ONE task" to "tasks one after another until the end of
+phase N" (or similar).
+
+**Reading order**
+
+| Document | What it gives you | When |
+| -------- | ----------------- | ---- |
+| this file | state, order, orchestration | every session |
+| `CLAUDE.md` | stack, commands, coding conventions | every session |
+| `docs/FEATURE_PLAN.md` | workflow, rules, recipes, traps | every session |
+| `docs/wave2/<phase>.md` | the specification of your task | the "Before you start" part and your task only |
+| `docs/wave2/NOTES.md` | what earlier sessions changed or learned | every session |
+| `docs/PRD.md`, `DESIGN.md`, `ARCHITECTURE.md` | how the existing app is meant to work | only the section you need |
+| `docs/TASKS.md` | the first build (finished) | do not take work from it |
+
+## 2. What exists today
+
+A working, offline, on-prem multiplayer typing race: practice, public races with bots, private
+rooms, guests and local accounts, profiles, leaderboard, a typing report after each race (speed
+heatmap, speed graph, keyboard errors), light and dark themes, mobile spectating.
+
+| Fact | State on 2026-11-29 |
+| ---- | ------------------- |
+| Last code commit | `d4af205` on `main` (the plan and this handoff were written after it) |
+| Remote | `origin` = `https://github.com/EyalKeysar/sushi-racer.git`, **public** |
+| Unit and integration tests | 228 pass: 45 shared, 77 server, 106 web |
+| Format and typecheck | pass |
+| Lint | passes with 1 warning (fixed in P01) |
+| End-to-end test | `e2e/race.spec.ts` passes with the installed Edge. The official Chromium run (TASKS T33) was never done: it needs a download the owner has not approved |
+| Docker files | present, never tested (Docker is not installed) |
+| Offline Windows zip | built once by hand; the script moves into the repository in F14 |
+
+Local things that are **not** in git; leave them alone:
+
+- `trailer/` – a large video of the owner's. Never commit, move or delete it.
+- `release/` – the built offline zip (ignored).
+- `apps/server/.env` and `apps/server/prisma/sushi.db` – the owner's settings and data, including
+  a test account. Never reset, delete or overwrite them.
+
+## 3. Order of work
+
+Strictly in this order. Each task's **Depends on** line assumes it.
+
+| Phase | File | Tasks in order | Extra care |
+| ----- | ---- | -------------- | ---------- |
+| 0 Infrastructure | `0-foundations.md` | P01 check command · P02 end-to-end tests · P03 CI · P04 result saving · P05 race rules · P06 solo run · P07 mode list · P08 server factory | **High** for P04–P08: refactors |
+| 1 Modes | `1-modes.md` | F01 rules · F02 Sudden Death · F03 Fog · F04 Daily · F05 text engines · F06 Endless Belt | High: F01, F05 |
+| 2 Admin, content | `2-admin-content.md` | F07 roles · F08 admin API · F09 studio API · F10 admin screens · F11 studio screens · F12 code engine · F13 code screens · F14 offline zip | High: F07, F08 (permissions), F12 (typing engine) |
+| 3 Training | `3-training.md` | F15 history · F16 coach · F17 dojo · F18 X-ray · F19 boss rules · F20 boss screen | – |
+| 4 Looks, rewards | `4-looks-rewards.md` | F21 themes · F22 scenery · F23 theme studio · F24 achievements · F25 wardrobe · F26 emotes · F27 photo finish | High: F23 (untrusted input) |
+| 5 Big games | `5-big-games.md` | F28 defense rules · F29 defense screen · F30 raid server · F31 raid screen · F32 run rules · F33 run saves · F34 run screens · F35 release | High: F30, F34 |
+
+**Checkpoints.** After P08, F06, F14, F20, F27 and F35, stop: run the full verification in §8,
+summarise what players will notice, list anything untested, and wait for the owner.
+
+**Size.** The tasks are meant for one agent session each. If an implementer cannot finish one,
+split it into two parts yourself (rules and server first, screens second), commit each with
+`<ID> (part 1)`, and only check the task off when all of it is done.
+
+## 4. Environment
+
+Windows 10, PowerShell, Node 22.23.5, npm 10. Run commands from the repository root.
 
 ```powershell
-npm install
-npm run db:deploy          # once: migrate + seed apps/server/prisma/sushi.db
-npm run dev                # web :5173 (proxies /api and /socket.io) + api :3000
+npm run dev
 ```
-- `apps/server/.env` exists (copied from `.env.example`, gitignored).
-- **Build while the dev server runs fails on Windows** (`EPERM … query_engine-windows.dll.node`): the running API locks Prisma's engine. Stop the dev server, then run `npm run build`.
-- `.claude/launch.json` has two entries, `api` (port 3000) and `web` (port 5173), for the Claude desktop preview pane. They are separate because the preview launcher injects `PORT`, which would otherwise put the API on Vite's port.
-- Node 22.23 was installed with winget. If `node` isn't found in a fresh shell, refresh PATH: `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`.
 
-## 3. Lessons learned (avoid these traps)
+- Web on port 5173 (proxies to the API), API on 3000, end-to-end server on 3100.
+- In the Claude desktop app, start servers with the preview tool using `.claude/launch.json`
+  (`api` and `web`), not from a shell.
+- `node` not found in a new shell:
+  `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
+- **Stop the dev servers before `npm run build`, `npm run e2e:edge` or `prisma migrate dev`.**
+  The running API locks Prisma's engine file (`EPERM … query_engine-windows.dll.node`).
+- Before P02 there is no `e2e:edge` script; the existing test can be run with a temporary config
+  that sets `channel: 'msedge'`.
 
-1. **Never edit docs with PowerShell `Get-Content`/`Set-Content`.** Windows PowerShell 5.1 reads UTF-8 as ANSI and garbles `§`, `—`, `→`. Use the Edit tool, or `node -e` for scripted changes (e.g. checking a task off).
-2. **Prisma refuses destructive commands from AI agents** (`db push --force-reset`, `migrate reset`). Don't try to override it. Tests already use a fresh temp SQLite file per run plus `prisma migrate deploy` (see `apps/server/vitest.config.ts`, `test/globalSetup.ts`). For schema changes, use `npx prisma migrate dev --name <name>` inside `apps/server`; it is non-destructive on additive changes.
-3. **The first `npm install -w <new workspace> pkg` may not save `dependencies`.** Check `package.json` afterwards and repeat the install if they're missing.
-4. **Keep exactly one Vite version** (6.x). Vitest can pull Vite 7 into the root and break web typecheck. The fix was adding `vite@^6` as a root devDependency. Check with `npm ls vite`.
-5. **React StrictMode double-mounts effects in dev.** `useRaceSession` defers `race:leave` with `setTimeout(0)` and cancels it on remount (`pendingLeave` ref). Keep that pattern for any socket hook that joins/leaves, or a dev reload will DNF you.
-6. **Run Prettier before lint:** `npx prettier --write . --log-level warn`, then the standard checks. Prettier is part of "done".
-7. Typing in tests: use `@testing-library/user-event`. The input relies on a native `beforeinput` listener, which user-event triggers correctly.
+**Known traps** (beyond FEATURE_PLAN §7)
 
-## 4. Patterns already in place (reuse them)
+1. Never edit files with PowerShell `Get-Content`/`Set-Content`: UTF-8 text gets garbled. Use the
+   editing tool or a Node script.
+2. Prisma refuses destructive commands from AI agents. Never work around it. Tests create a fresh
+   database each run.
+3. `npm install -w <workspace> <pkg>` may not record the dependency. (No task should need one.)
+4. Keep a single Vite major version (6). Check with `npm ls vite` if web types break.
+5. `docs/` is excluded from Prettier. Do not reformat the plan.
+6. A public race whose only human finishes ends at once and bots become DNF. That is intended.
 
-### Server (`apps/server/src`)
-- `deps.ts` – `Deps { config, prisma, passages }` is passed to every route factory (`xxxRouter(deps)`).
-- `app.ts` – `createApp(deps)` returns the Express app with `app.liveStats.source` (late-bound to the RaceManager for `/api/stats/live`). Mount new routers inside the `api` router **after** `identityMiddleware`. `req.identity` is always set.
-- `http/errors.ts` – throw `new HttpError(status, code, message, fields?)` or `notFound()`. Zod errors become 400 VALIDATION with `fields` automatically.
-- `http/cookies.ts` – `setGuestCookie` / `setSessionCookie` / clear helpers (use them in T26).
-- `auth/identity.ts` – `resolveIdentity` (cookies → Identity). **`resolveSessionUser` is a stub returning null; T26 replaces it.** `identityKey()` = `u:<id>` / `g:<id>` = the human racerId.
-- `realtime/io.ts` – `createRealtime(server, deps)` returns `{ io, manager }` (this replaced ARCH's `createIo`). The emitter sends to a socket id with `io.to(socketId).emit`.
-- `realtime/handlers.ts` – register events with `socket.on('event', wrap(schemas['event'], (p) => ...))`. `wrap` validates with zod and turns `GameError` into `{ok:false,error}`. Add every payload schema to `realtime/schemas.ts`.
-- `race/Race.ts` – the state machine (no Socket.IO). Main API: `addHuman`, `addBot(baseWpm)`, `removeRacer`, `replaceBotWith`, `leave`, `markDisconnected`, `startCountdown`, `handleProgress`, `handleFinish`, `snapshot(racerId|null)`, `broadcastState`, `finish`, `dispose`. Private-room part 1: `creatorKey`, `queued`, `idleTimer`, `hostRacerId()`, `addSpectator(socketId, queuedIdentity?)`, `removeSpectator`, `rematch(passage)`. The 30 s disconnect grace is checked in `tick()`.
-- `race/RaceManager.ts` – registry plus matchmaking: `joinPublic`, `progress`, `finish`, `leave`, `disconnect` (5 s lobby grace via timeout), `resync`, `stats`, `deleteRace`, `raceOf(identityKey)`. Maps: `racesByChannel`, `racerIndex` (identityKey→channel), `socketIndex` (socketId→channel).
-- `race/persist.ts` – `saveRaceResults(prisma, race)`, called from `onFinished`.
-- Tests: `test/helpers.ts` has `makeDeps(env)`, `createTestServer(env)` (real HTTP + sockets on a random port; `srv.newGuest()`, `srv.manager`), `connectClient(url, cookie)`, `emitAck(socket, event, payload)`, `cookieHeader()`. Race unit tests use `vi.useFakeTimers({ now })` and a recording emitter (see `Race.test.ts`, `RaceManager.test.ts`).
+**Patterns already in place** (reuse them)
 
-### Web (`apps/web/src`)
-- `lib/api.ts` – `apiGet/apiPost/apiPatch`, which throw `ApiError {status, code, message, fields}`.
-- `lib/socket.ts` – `getSocket()` singleton; `setSocketForTests(fake)`.
-- `lib/clock.ts` – `serverNow()`, `toLocalTime(serverMs)`.
-- `lib/raceStorage.ts` – sessionStorage for the current race and the engine snapshot.
-- `lib/typingAnalysis.ts` – typing report maths.
-- `context/IdentityContext.tsx` – `useIdentity()` gives `identity`, `socketStatus`, `refresh`, `setSushi`, `reconnectSocket` (**call `reconnectSocket()` after login/logout/signup in T27**).
-- `context/PrefsContext.tsx` – `usePrefs()` and `useTheme()` (the latter doesn't need the provider).
-- `hooks/useRaceSession.ts` – currently only `{ kind: 'public' }`. **T25 adds `{ kind: 'room', code, spectator }` and `{ kind: 'spectate' }`**: switch the join call (`room:join` / `race:spectate` instead of `queue:join`) and allow resume for PRIVATE too (`joinOrResume` currently only resumes `mode === 'PUBLIC'`). Expose `start/rematch/addBot/removeBot` per ARCH §15.3.
-- `routes/RacePage.tsx` – layout to copy for `RoomPage` (status line, Track, TypingPanel, RaceResults, leave dialog, REPLACED toast, confetti).
-- UI kit in `components/ui` (Button + `buttonClasses()` for links, Card, Badge/PlaceBadge, Dialog, Tabs, Toast/useToast, StatTile, TextField, Spinner).
-- Tests: `test/utils.tsx` has `renderWithProviders`, `renderRoutes`, `mockFetch({ 'GET /api/x': body | fn })`, `TEST_GUEST`. `test/fakeSocket.ts` has `createFakeSocket()` with `respond(event, fn)` and `serverEmit(event, payload)`. `test/fixtures.ts` has `makeRacer`.
+- Server: `Deps` is passed to route factories; throw `HttpError` or `GameError`; every socket
+  payload has a zod schema in `realtime/schemas.ts`; race code talks through `RaceEmitter`.
+- Server tests: `test/helpers.ts` (`makeDeps`, `createTestServer`, `connectClient`, `emitAck`),
+  `test/fixtures.ts` (`createUser`, `createResult`); fake timers for races.
+- Web: `lib/api.ts`, `lib/socket.ts` (`setSocketForTests`), `lib/clock.ts`, UI kit in
+  `components/ui`, tests with `renderRoutes`, `mockFetch`, `createFakeSocket`.
 
-## 5. T24 – what is left
+## 5. Pre-flight (start of every session)
 
-Already done (part 1): `race/roomCode.ts` (`generateRoomCode(taken)`), and in `Race`: `creatorKey`, `queued`, `idleTimer`, `hostRacerId()`, `addSpectator`, `removeSpectator`, `rematch(passage)`.
+1. `git status` – the only untracked or modified items should be ones you can explain
+   (`trailer/` is expected). Unexplained changes: stop and ask; they may be the owner's work.
+2. `git log --oneline -5` – find the last finished task and compare with the checkboxes.
+3. Read `docs/wave2/NOTES.md`.
+4. Run the checks (`npm run check` after P01; before it, the four commands in FEATURE_PLAN §4).
+   If they fail before you change anything, stop and report.
+5. Identify your task: the first `## [ ]` heading in the order of §3.
 
-To do, all in `RaceManager.ts` + `realtime/handlers.ts` + `realtime/schemas.ts` + tests. If `RaceManager.ts` goes past ~300 lines, move the room methods to `race/rooms.ts`.
-1. `roomsByCode = new Map<string, Race>()`.
-2. `createRoom(identity)` → new PRIVATE `Race` (same options as `createPublic`, plus `roomCode: generateRoomCode(c => roomsByCode.has(c))`, and `onFinished` persists **without** deleting the room). Set `race.creatorKey = humanRacerId(identity)` and register the room. Return `{ code }`. The creator becomes a racer only when they `room:join`.
-3. `joinRoom(identity, socketId, code, spectator?)`: unknown code → `GameError('ROOM_NOT_FOUND', 'Room not found.')`. If the identity is already a racer here → reattach (reuse the private `reattach`). If `spectator` → `race.addSpectator(socketId)`. Else if (WAITING, or COUNTDOWN with `goAt - now > LATE_JOIN_CUTOFF_MS`) and there is room → leave any other race first, `addHuman`, then set `racerIndex`. Else if full → `ROOM_FULL`. Else (RACING/FINISHED) → `addSpectator(socketId, identity)` (queued for the next round). Always set `socketIndex` and return the snapshot (`snapshot(null)` for spectators).
-4. Host-only actions (`NOT_HOST` unless `race.hostRacerId() === humanRacerId(identity)`):
-   - `addBot` (WAITING, else `BAD_STATE`; at 10 → `ROOM_FULL`; `race.addBot(); race.broadcastState()`)
-   - `removeBot(racerId)` (must be a bot in this room)
-   - `start` (WAITING and ≥ `PRIVATE_MIN_TO_START` racers, else `BAD_STATE` "Need at least 2 racers"; then `race.startCountdown()`)
-   - `rematch` (`race.rematch(toDTO(passages.random()))`, then for each promoted entry set `racerIndex`)
-5. `spectatePublic(socketId)`: newest PUBLIC race in COUNTDOWN/RACING → `addSpectator`, set `socketIndex`, return `snapshot(null)`. None → `GameError('NO_RACES', 'No races running right now.')`.
-6. `leave()` / `disconnect()`: if the socket is a spectator of the race (`race.spectators.has(socketId)`), call `removeSpectator`. After any join/leave/disconnect/resync in a PRIVATE room, run `checkIdle(race)`: if no connected humans and no spectators, start `race.idleTimer = setTimeout(() => closeRoom(race), PRIVATE_IDLE_CLOSE_MS)`; otherwise clear it.
-7. `closeRoom`: emit `race:error { code: 'ROOM_CLOSED', message: 'This room closed after 30 minutes of inactivity.' }` to every racer/spectator socket, then `deleteRace` and remove it from `roomsByCode`.
-8. Handlers + zod schemas for `room:create`, `room:join` (`code` must pass `isValidRoomCode` after `normalizeRoomCode`), `room:addBot`, `room:removeBot`, `room:start`, `room:rematch`, `race:spectate`.
-9. Tests listed in TASKS.md T24 (use fake timers for the 30-minute idle close).
+## 6. Agent orchestration
 
-## 6. Known rough edges (not bugs in the spec sense, but worth knowing)
+### Roles
 
-- When a public race has one human and that human finishes, the race ends at once and unfinished bots become DNF. This is per PRD §7, so leave it unless the owner asks.
-- `/api/stats/live` copy reads "1 racers online" (no pluralisation). Fix it if you touch `HomePage`.
-- If `/api/me` fails (API down), `/race` sits on "Finding a table…" because the socket never connects. A friendly error would be nice (T31/T32 polish).
-- `npm audit` reports advisories in Vitest 3's own dependencies. They only affect the test tool, not the app. Leave them.
-- In `HomePage`, the "Race friends" and "Sign up" buttons are disabled placeholders. T25 enables "Race friends" and T27/T29 the account parts.
+| Role | Who | May edit files | Job |
+| ---- | --- | -------------- | --- |
+| **Orchestrator** | the main session (you) | plan checkbox, NOTES, small fixes | pick the task, brief agents, verify, commit, report |
+| **Implementer** | one fresh agent per task | yes | build the task and its tests |
+| **Reviewer** | a fresh agent, never the implementer | **no** | compare the change with the specification |
+| **Explorer** | optional, read-only | no | answer "where is X?" for large searches |
 
-## 7. Doc deviations already made (code is right)
+If you have no agent tool, play the roles yourself in sequence, and do the review as a separate
+pass after rereading the task.
 
-- `ErrorCode` includes `ROOM_CLOSED` (ARCH §5.2 updated).
-- Test DB setup (ARCH §16.2 updated): temp file per run, never a destructive reset.
-- `createIo` → `createRealtime` returning `{ io, manager }`. `createApp` returns `app.liveStats`.
-- DESIGN §4.12 / TASKS T22a: typing report.
-- `Race` has no `lastSeq`/`suspicion`/`resumeFrom` fields (no anti-cheat).
+### The loop for one task
 
-## 8. Prompt to give the next model (one task per session)
+1. **Brief the implementer** (template below). Wait for it. Do not edit files while it works.
+2. **Check its claims yourself.** `git status`, `git diff --stat`, run the checks and the task's
+   Verify commands. An agent saying "tests pass" is not evidence.
+3. **Send a reviewer** (template below).
+4. **Fix.** Give the findings to the same implementer (it has the context), or to a new agent with
+   the findings. At most **two** fix rounds; then stop and ask the owner.
+5. **Try it in a browser** when the task has screens (§7). You do this, not the implementer.
+6. **Finish:** check the box, add to NOTES.md, stage the changed files by name, commit
+   `<ID>: <title>`.
+7. **Report** (§10). Continue only if the owner asked for more than one task. Between tasks,
+   start with fresh context where you can; everything needed is in the repository.
 
-> You are the developer for Sushi Racer. Follow CLAUDE.md. Read docs/HANDOFF.md first (only sections 3–5 and anything relevant to your task). Open docs/TASKS.md and implement ONLY the next unchecked task (T24 is partially done; HANDOFF §5 lists exactly what is left). Read only the doc sections that task references. Don't change the architecture or design; if a spec seems wrong or is missing something, stop and tell me instead of improvising. When finished: run the task's verification commands and fix any failures, check the task off in TASKS.md, commit, and give me a 3-line summary.
+### Rules for running agents
+
+- **One writer at a time.** Tasks share the database schema, shared types, constants, the router
+  and the mode list, and two migrations made in parallel conflict. Do not implement tasks in
+  parallel.
+- Parallel is fine for read-only work: reviewers with different focuses (high-care tasks: one for
+  the specification, one for tests and edge cases), or explorers.
+- Do not use separate git worktrees by default: a new worktree has no `node_modules`, `.env` or
+  database. They also only see committed files.
+- Every agent starts with no memory. Its brief must name the task ID, the files to read and what
+  to return. Never write "as discussed" or "based on the findings".
+- Agents never push, download, install packages, delete data or change git configuration.
+- Run agents in the foreground, or wait for their completion notice. Never guess their result.
+- Model choice is the owner's. If you may choose, use your strongest model for reviews of
+  high-care tasks.
+
+### Brief: implementer
+
+```text
+Implement exactly one task of Sushi Racer: <ID> – <title>.
+Repository root: <path>. Windows, PowerShell.
+Read first: CLAUDE.md; docs/FEATURE_PLAN.md (all); docs/HANDOFF.md §4; docs/wave2/NOTES.md;
+the "Before you start" section and the <ID> section of docs/wave2/<file>. Read every file the
+task lists before changing it.
+Rules: names written in code in the plan are exact. Offline only, no anti-cheat, no new
+dependencies. Do not build anything from other tasks. If the specification is missing something
+or contradicts the code, stop and report it instead of inventing.
+Write the tests the task lists. Run the checks in FEATURE_PLAN §4 and the task's Verify commands.
+Do NOT commit, push, tick the plan, or start dev servers.
+Reply with: files changed; each check command and its result (paste failing output); tests added;
+anything you did differently from the plan and why; open questions.
+```
+
+### Brief: reviewer
+
+```text
+Review the uncommitted changes in <path> against task <ID> in docs/wave2/<file>.
+Do not edit any file. Read CLAUDE.md, docs/FEATURE_PLAN.md §3 and the task, then `git diff` and
+every new file.
+Report only real problems, most serious first, each with file:line, what is wrong, and an input or
+sequence that shows it. Check in particular:
+1. every requirement of the task is present, with exact names, numbers and UI strings;
+2. nothing from other tasks, no new dependency, no external URL, no anti-cheat;
+3. server input validation and permission checks;
+4. accessibility: labels, keyboard use, focus, reduced motion;
+5. timers and listeners cleaned up; socket pages keep the deferred leave;
+6. migrations keep existing data;
+7. tests would fail if the feature broke; no existing assertion was weakened or removed;
+8. for refactors (P04–P08): behaviour is unchanged.
+If there are none, say "No problems found" and list what you checked.
+```
+
+### Brief: fix
+
+```text
+A review of task <ID> found these problems: <paste findings>.
+Fix only these. If one is wrong, explain why with evidence instead of changing code.
+Rerun the checks and report as before.
+```
+
+### Judging the results
+
+- Verify each finding before acting; reviewers can be wrong.
+- Be suspicious of: weakened or deleted assertions, `eslint-disable`, `any`, skipped tests,
+  copied constants, a file excluded from a check, "temporary" workarounds. Undo or justify each.
+- `git diff` must contain only files the task plausibly touches.
+
+## 7. Trying it in a browser
+
+- Start `api` and `web` (preview tool, or `npm run dev`), open `http://localhost:5173`.
+- Use test accounts you create for the purpose on this local app. Do not use the owner's accounts.
+- Two players: open a room, then either use a second browser profile, or copy
+  `docs/wave2/reference/friend.mjs.txt` to a temporary folder as `friend.mjs` and run
+  `node <folder>/friend.mjs <ROOMCODE>` from the repository root.
+- Check: the happy path; keyboard only; reduced motion; light and dark (all worlds after F21);
+  a 375 px wide window; the browser console and server log for errors.
+- For admin tasks, promote your test account with `admin:promote` and check that a normal account
+  cannot see the pages.
+- Stop the dev servers afterwards.
+- Say exactly what you did and did not try.
+
+## 8. Checkpoint verification
+
+1. `npm run check`, `npm run build`, `npm run e2e:edge`.
+2. Upgrade test: copy a database from before the phase to a temporary file, run
+   `npm run db:deploy` with `DATABASE_URL` pointing at the copy, and check old accounts and
+   results. Never experiment on the owner's database.
+3. A browser pass over every new screen (§7).
+4. `git log` shows one commit per task and the boxes match.
+5. Report to the owner and wait.
+
+## 9. Stop and ask the owner when
+
+- the specification is missing something, contradicts the code, or looks wrong;
+- you would need a new dependency, any download, or an internet service;
+- you would delete or reset data, or run a destructive command;
+- you want to push, publish, or change repository or machine settings (pushing is also what
+  starts the CI added in P03);
+- an existing test assertion would have to change in a refactor task;
+- two fix rounds did not resolve a problem, or checks fail for reasons outside the task;
+- there are changes in the working folder you did not make.
+
+Ask in one message: what happened, where, the options, your recommendation.
+
+## 10. Reporting
+
+After each task, three lines:
+
+```text
+<ID> <title>: <what was built>
+Verified: <commands and results; what was tried in the browser; what was not>
+You need to: <manual step, question, or "nothing">
+```
+
+Append to `docs/wave2/NOTES.md` only what a later session needs: deviations the owner approved,
+new traps, files that moved. A few lines per task; no diary.
+
+## 11. The owner's standing wishes
+
+- Everything runs **on-prem with no internet**. This outranks convenience.
+- **No anti-cheat.**
+- English only.
+- Competition features, dictation and the "Infinity" text generator are out of scope.
+- Commit messages follow the plan; add whatever attribution lines your own tool requires.
+- The repository is public: never commit personal data, local paths, databases or `.env` files.

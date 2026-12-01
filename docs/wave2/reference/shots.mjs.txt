@@ -1,0 +1,211 @@
+// Takes README screenshots from a production build running on a throwaway database with demo data.
+// Usage: node shots.mjs <repoRoot>   (images go to ./out next to this script)
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repo = path.resolve(process.argv[2]);
+const server = path.join(repo, 'apps', 'server');
+const out = path.join(here, 'out');
+const require = createRequire(path.join(server, 'package.json'));
+const { chromium } = require('@playwright/test');
+const { PrismaClient } = require('@prisma/client');
+
+const db = path.join(here, 'shots.db').replaceAll('\\', '/');
+for (const suffix of ['', '-wal', '-shm']) fs.rmSync(db + suffix, { force: true });
+fs.mkdirSync(out, { recursive: true });
+const port = 3097;
+const base = `http://localhost:${port}`;
+const env = {
+  ...process.env,
+  DATABASE_URL: `file:${db}`,
+  NODE_ENV: 'production',
+  PORT: String(port),
+  SR_FIXED_PASSAGE_ID: 'barrie-peter-pan-1',
+  SR_COUNTDOWN_MS: '3000',
+  SR_LOBBY_FILL_MS: '2500',
+};
+const node = (args) => {
+  const r = spawnSync(process.execPath, args, { cwd: server, env, stdio: 'inherit' });
+  if (r.status !== 0) throw new Error(`failed: ${args.join(' ')}`);
+};
+node([path.join(repo, 'node_modules/prisma/build/index.js'), 'migrate', 'deploy']);
+node([path.join(repo, 'node_modules/tsx/dist/cli.mjs'), 'src/scripts/seed.ts']);
+
+const app = spawn(process.execPath, ['dist/index.js'], { cwd: server, env, stdio: 'inherit' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const prisma = new PrismaClient({ datasourceUrl: `file:${db}` });
+let browser;
+
+// deterministic pseudo-random numbers, so reruns look alike
+let seed = 7;
+const rand = () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+
+/** made-up past races for one user */
+async function history(user, baseWpm, count) {
+  const passages = await prisma.passage.findMany({ select: { id: true, charCount: true } });
+  for (let i = 0; i < count; i += 1) {
+    const passage = passages[Math.floor(rand() * passages.length)];
+    const wpm = Math.round((baseWpm + (i / count - 0.5) * 9 + (rand() - 0.5) * 11) * 100) / 100;
+    const accuracy = Math.round((92.5 + rand() * 6.5) * 100) / 100;
+    const durationMs = Math.round((passage.charCount / 5 / wpm) * 60000);
+    const at = new Date(Date.now() - (count - i) * 9 * 3600 * 1000 - rand() * 3600 * 1000);
+    const place = 1 + Math.floor(rand() * 4);
+    await prisma.race.create({
+      data: {
+        id: randomUUID(),
+        mode: 'PUBLIC',
+        passageId: passage.id,
+        racerCount: 5,
+        startedAt: at,
+        endedAt: new Date(at.getTime() + durationMs),
+        results: {
+          create: {
+            userId: user.id,
+            displayName: user.username,
+            sushi: user.sushi,
+            mode: 'PUBLIC',
+            slot: 0,
+            place,
+            finished: true,
+            wpm,
+            accuracy,
+            durationMs,
+            progressChars: passage.charCount,
+            createdAt: at,
+          },
+        },
+      },
+    });
+  }
+}
+
+try {
+  for (let i = 0; ; i += 1) {
+    try {
+      if ((await fetch(`${base}/api/health`)).ok) break;
+    } catch {
+      /* starting */
+    }
+    if (i > 60) throw new Error('server did not start');
+    await sleep(500);
+  }
+
+  const players = [
+    ['wasabi_wren', 'kappa-maki', 96],
+    ['tuna_turbo', 'tuna-maki', 88],
+    ['maki_master', 'ikura-gunkan', 81],
+    ['nori_ninja', 'unagi-nigiri', 74],
+    ['rice_rocket', 'tamago', 63],
+    ['ginger_snap', 'inari', 55],
+    ['soy_sprinter', 'salmon-nigiri', 47],
+  ];
+  for (const [username, sushi, wpm] of players) {
+    const user = await prisma.user.create({
+      data: { username, usernameLower: username, sushi, passwordHash: 'demo-no-login' },
+    });
+    await history(user, wpm, 14);
+  }
+
+  browser = await chromium.launch({ channel: 'msedge' });
+  const context = await browser.newContext({
+    baseURL: base,
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1.5,
+    colorScheme: 'dark',
+  });
+  const signup = await context.request.post('/api/auth/signup', {
+    data: {
+      username: 'sushi_fan',
+      password: randomBytes(12).toString('hex'),
+      sushi: 'ebi-nigiri',
+    },
+  });
+  if (!signup.ok()) throw new Error(`signup ${signup.status()}`);
+  await history(await prisma.user.findUnique({ where: { usernameLower: 'sushi_fan' } }), 68, 22);
+
+  const page = await context.newPage();
+  const shot = async (name, options = {}) => {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: path.join(out, `${name}.png`), animations: 'allow', ...options });
+    console.log('shot', name);
+  };
+
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await sleep(1200);
+  await shot('home', { fullPage: true });
+
+  await page.goto('/race');
+  const input = page.getByRole('textbox', { name: 'Type the passage here' });
+  await input.waitFor();
+  await page.waitForFunction(
+    () => !document.querySelector('input[aria-label="Type the passage here"], textarea')?.disabled,
+  );
+  for (let i = 0; i < 100 && !(await input.isEditable()); i += 1) await sleep(100);
+  await input.focus();
+  const text = (await page.locator('p[aria-label="Passage to type"]').textContent()) ?? '';
+  const words = text.split(' ');
+  // each word gets its own pace, so the speed heatmap has fast and slow spots
+  let typed = 0;
+  let shotTaken = false;
+  for (let w = 0; w < words.length; w += 1) {
+    const hard = words[w].length > 7 ? 1.7 : 1;
+    const pace = 150 * hard * (0.6 + rand() * 0.9);
+    const word = words[w] + (w < words.length - 1 ? ' ' : '');
+    for (let c = 0; c < word.length; c += 1) {
+      if (rand() < 0.035 && /[a-z]/.test(word[c])) {
+        await page.keyboard.type(word[c] === 'e' ? 'r' : 'e');
+        await sleep(pace);
+        await page.keyboard.press('Backspace');
+        await sleep(pace);
+      }
+      await page.keyboard.type(word[c]);
+      typed += 1;
+      await sleep(pace * (0.7 + rand() * 0.6));
+      if (!shotTaken && typed > text.length * 0.55 && c === 1) {
+        await shot('race');
+        shotTaken = true;
+      }
+    }
+  }
+
+  await page.getByRole('heading', { name: /Results$/ }).waitFor({ timeout: 90_000 });
+  await page.waitForFunction(
+    () => !/still racing|waiting for/i.test(document.body.innerText),
+    undefined,
+    { timeout: 90_000 },
+  );
+  await sleep(2500);
+  await shot('results-full', { fullPage: true });
+  // positions of the headings, used to choose the crops
+  console.log(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('h1, h2, h3, table')].map((e) => {
+        const r = e.getBoundingClientRect();
+        return `${e.tagName} ${Math.round(r.top + scrollY)} ${Math.round(r.height)} ${e.textContent.slice(0, 40)}`;
+      }),
+    ),
+  );
+
+  await page.goto('/leaderboard');
+  await page.getByRole('table').waitFor();
+  await sleep(1000);
+  await shot('leaderboard', { fullPage: true });
+
+  await page.goto('/u/sushi_fan');
+  await page.waitForLoadState('networkidle');
+  await sleep(1200);
+  await shot('profile', { fullPage: true });
+} finally {
+  await browser?.close();
+  await prisma.$disconnect();
+  app.kill();
+}
