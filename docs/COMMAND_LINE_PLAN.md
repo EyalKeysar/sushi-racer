@@ -222,14 +222,15 @@ No `pause` or `resume` commands: opening the command line pauses, closing it res
 
 **Tests:** quoting, flags, ranking order, completion of the 1st and 2nd word, did-you-mean.
 
-## [ ] K03 – Registry and page commands
+## [x] K03 – Registry and page commands
 
 **Goal:** Global commands and page commands in one list, with availability.
 
 **Files:** new `web/src/commands/{registry.ts,CommandsContext.tsx,useCommands.ts}`.
 
 - `CommandsProvider` (inside `AppShell`) holds the global list and the page lists.
-- `useCommands(commands, deps)` adds a page's commands while it is mounted; the latest page wins
+- `useCommands(commands)` adds a page's commands while it is mounted (always the latest list, so
+  no dependency array); the latest page wins
   on a name clash, so `new` on Practice and on the Passage studio never meet.
 - `run(line)` parses, checks `available`, asks `confirm` questions, awaits `run`, and returns the
   result. Errors thrown by `run` become messages, never crashes.
