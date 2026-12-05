@@ -18,13 +18,24 @@ export const PRACTICE_MODES: { value: PracticeMode; label: string }[] = [
   { value: 'code', label: 'Code Kitchen' },
 ];
 
-const DEFAULT_FOG: FogLevel = 'MIST';
+export const DEFAULT_FOG: FogLevel = 'MIST';
 
-interface Choice {
+export interface PracticeChoice {
   mode: PracticeMode;
   fog: FogLevel;
   language: CodeLanguage;
   difficulty: number | null;
+}
+type Choice = PracticeChoice;
+
+/** The address's query for a practice variant; also used by the `play` command. */
+export function practiceSearch(next: PracticeChoice): Record<string, string> {
+  const query: Record<string, string> = {};
+  if (next.mode !== 'classic') query.mode = next.mode;
+  if (next.mode === 'fog') query.fog = next.fog.toLowerCase();
+  if (next.mode === 'code') query.language = next.language;
+  if (next.difficulty !== null) query.difficulty = String(next.difficulty);
+  return query;
 }
 
 /** The practice variant, kept in the address (`?mode=fog&fog=whiteout`, `?mode=code&…`). */
@@ -41,14 +52,7 @@ export function usePracticeMode() {
 
   /** writes the address; the chosen difficulty survives a change of mode */
   const write = useCallback(
-    (next: Choice) => {
-      const query: Record<string, string> = {};
-      if (next.mode !== 'classic') query.mode = next.mode;
-      if (next.mode === 'fog') query.fog = next.fog.toLowerCase();
-      if (next.mode === 'code') query.language = next.language;
-      if (next.difficulty !== null) query.difficulty = String(next.difficulty);
-      setParams(query, { replace: true });
-    },
+    (next: Choice) => setParams(practiceSearch(next), { replace: true }),
     [setParams],
   );
   const choose = useCallback(

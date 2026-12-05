@@ -11,7 +11,8 @@ import { nextPath } from '../lib/nextPath';
 export function LoginPage() {
   const { identity, login } = useIdentity();
   const [search] = useSearchParams();
-  const [username, setUsername] = useState('');
+  // `login <name>` on the command line fills it in; the password is only ever typed here
+  const [username, setUsername] = useState(() => search.get('username') ?? '');
   const [password, setPassword] = useState('');
   const [touched, setTouched] = useState({ username: false, password: false });
   const [error, setError] = useState<string | null>(null);

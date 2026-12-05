@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router';
 import { CommandsProvider } from '../../commands/CommandsContext';
+import { useGlobalCommands } from '../../commands/global/useGlobalCommands';
 import { useFocusHeadingOnRouteChange } from '../../hooks/useFocusHeadingOnRouteChange';
 import { Scenery } from '../scenery/Scenery';
 import { CommandLine } from '../command/CommandLine';
@@ -11,8 +12,9 @@ import { UnlockToasts } from './UnlockToasts';
 
 export function AppShell() {
   useFocusHeadingOnRouteChange(useLocation().pathname);
+  const global = useGlobalCommands();
   return (
-    <CommandsProvider>
+    <CommandsProvider global={global}>
       <div className="flex min-h-screen flex-col">
         <SkipLink />
         <Scenery />

@@ -24,6 +24,20 @@ async function fill(username: string, password: string, confirm: string) {
 describe('signup and login', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('fills in the name the command line gave, and nothing else', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    renderRoutes(routes, '/signup?username=sushi_fan');
+    expect(screen.getByLabelText('Username')).toHaveValue('sushi_fan');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+  });
+
+  it('fills in the name on the log-in page too', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    renderRoutes(routes, '/login?username=sushi_fan');
+    expect(screen.getByLabelText('Username')).toHaveValue('sushi_fan');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+  });
+
   it('shows client-side validation messages and sends nothing', async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);

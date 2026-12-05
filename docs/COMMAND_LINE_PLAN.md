@@ -275,7 +275,7 @@ usePracticeSession,useDojo,useTimedDrill,useSoloRun}.ts`, and the screens that s
 **Tests:** per game, open → paused and clock frozen; close → countdown, then the clock carries on;
 WPM after a long pause equals WPM without one.
 
-## [ ] K06 – Global commands
+## [x] K06 – Global commands
 
 **Goal:** Everything in §3's first table.
 

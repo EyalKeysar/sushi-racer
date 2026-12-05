@@ -43,7 +43,12 @@ export function signupErrors(
 export function SignupPage() {
   const { identity, signup } = useIdentity();
   const [search] = useSearchParams();
-  const [values, setValues] = useState({ username: '', password: '', confirm: '' });
+  // `signup <name>` on the command line fills it in
+  const [values, setValues] = useState(() => ({
+    username: search.get('username') ?? '',
+    password: '',
+    confirm: '',
+  }));
   const [picked, setPicked] = useState<SushiKind | null>(null);
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [error, setError] = useState<string | null>(null);

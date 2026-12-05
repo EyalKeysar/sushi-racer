@@ -124,7 +124,9 @@ describe('the command line', () => {
     expect(said('Unknown command "wvae". Did you mean "wave"?')).toBeInTheDocument();
     await userEvent.type(panel()!, 'help{Enter}');
     expect(
-      said(/On this page: wave – Wave at the chef wipe – Wipe the counter Help:/),
+      said(
+        /^On this page: wave – Wave at the chef wipe – Wipe the counter Play: play – .* Go: go – .* Looks: .* Help: help – /,
+      ),
     ).toBeInTheDocument();
     expect(panel()).toHaveFocus();
 
@@ -149,6 +151,27 @@ describe('the command line', () => {
       'wvae',
       'wav left',
     ]);
+  });
+
+  it('runs the global commands from any page', async () => {
+    const { router } = open([
+      { path: '/', element: <TestPage /> },
+      { path: '/boss', element: <h1>Boss</h1> },
+      { path: '/practice', element: <h1>Practice</h1> },
+    ]);
+    ctrlK();
+    await userEvent.type(panel()!, 'play boss{Enter}');
+    expect(router.state.location.pathname).toBe('/boss');
+    expect(panel()).toBeNull();
+    ctrlK();
+    await userEvent.type(panel()!, 'play practice --fog whiteout{Enter}');
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      '/practice?mode=fog&fog=whiteout',
+    );
+    ctrlK();
+    await userEvent.type(panel()!, 'motion off{Enter}');
+    expect(await screen.findByText('Reduced motion on.')).toBeInTheDocument();
+    expect(document.documentElement).toHaveClass('reduce-motion');
   });
 
   it('says when a shared race goes on behind it', () => {
