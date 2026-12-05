@@ -34,7 +34,11 @@ export interface CommandContext {
   admin: boolean;
 }
 
-export type CommandResult = { message?: string; error?: string } | void;
+/**
+ * A command that succeeds closes the command line (its message becomes a toast), unless it asks
+ * to `stay` open, as `help` does. An error always stays.
+ */
+export type CommandResult = { message?: string; error?: string; stay?: boolean } | void;
 
 export interface Command {
   id: string;

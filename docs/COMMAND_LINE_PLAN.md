@@ -238,7 +238,7 @@ No `pause` or `resume` commands: opening the command line pauses, closing it res
 **Tests:** page commands appear and disappear with the page; unavailable commands are hidden from
 suggestions and refused with a reason (`Sign in to use profile.`).
 
-## [ ] K04 – The command line panel
+## [x] K04 – The command line panel
 
 **Goal:** The centred panel (§1, §2.5).
 

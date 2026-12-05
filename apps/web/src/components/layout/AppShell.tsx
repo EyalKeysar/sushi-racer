@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router';
 import { CommandsProvider } from '../../commands/CommandsContext';
 import { useFocusHeadingOnRouteChange } from '../../hooks/useFocusHeadingOnRouteChange';
 import { Scenery } from '../scenery/Scenery';
+import { CommandLine } from '../command/CommandLine';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { NoticeBanner } from './NoticeBanner';
@@ -26,6 +27,7 @@ export function AppShell() {
           <Outlet />
         </main>
         <Footer />
+        <CommandLine />
       </div>
     </CommandsProvider>
   );

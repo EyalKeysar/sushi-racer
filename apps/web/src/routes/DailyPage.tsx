@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { DEFAULT_SUSHI, type DailyStatusDTO } from '@sushi/shared';
+import { useCommandLineBlocked } from '../commands/commandLineStore';
 import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
 import { useDailyRun } from '../hooks/useDailyRun';
@@ -20,6 +21,11 @@ export function DailyPage({ countdownMs }: { countdownMs?: number }) {
   const daily = useDailyRun(countdownMs);
   const { run, passage, save, startError } = daily;
   const data = status.data;
+  // one try a day: nothing may interrupt it
+  useCommandLineBlocked(
+    'Not during the Daily Special',
+    !!passage && (run.phase === 'countdown' || run.phase === 'racing'),
+  );
 
   // refresh the status once the result is stored, or after a refused start
   const reload = status.reload;

@@ -5,6 +5,7 @@ import { Logo } from '../sushi/LogoIcon';
 import { AccountMenu } from './AccountMenu';
 import { WorldPicker } from './WorldPicker';
 import { keysTaken } from '../../lib/keyboard';
+import { CommandLineButton } from '../command/CommandLineButton';
 
 const NAV = [
   { to: '/race', label: 'Race' },
@@ -98,6 +99,7 @@ export function Header({ logo, account }: HeaderProps) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1 sm:gap-2 md:ml-0 md:gap-1 lg:gap-2">
+          <CommandLineButton />
           <ThemeToggle />
           <WorldPicker />
           {account ?? <AccountMenu />}

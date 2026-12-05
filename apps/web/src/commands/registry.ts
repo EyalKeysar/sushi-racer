@@ -3,7 +3,7 @@ import type { Args, Command, CommandContext } from './types';
 
 /** What running a line led to: a result, or a question to answer first. */
 export type Outcome =
-  | { kind: 'done'; command?: Command; message?: string; error?: string }
+  | { kind: 'done'; command?: Command; message?: string; error?: string; stay?: boolean }
   | { kind: 'confirm'; command: Command; question: string; go: () => Promise<Outcome> };
 
 /** true, or why the command does not work here ("" when it should stay hidden) */
