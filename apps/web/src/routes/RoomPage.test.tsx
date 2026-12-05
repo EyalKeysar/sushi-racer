@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RacerDTO, RaceSnapshot } from '@sushi/shared';
+import { takeKeys } from '../lib/keyboard';
 import { setSocketForTests } from '../lib/socket';
 import { createFakeSocket } from '../test/fakeSocket';
 import { makeRacer } from '../test/fixtures';
@@ -192,6 +193,26 @@ describe('RoomPage', () => {
 
     act(() => fake.serverEmit('race:state', finished(false)));
     expect(screen.getByRole('button', { name: 'Waiting for host…' })).toBeDisabled();
+  });
+
+  it('brings back the typing focus on any key, but not while the keys are taken', async () => {
+    open({
+      ok: true,
+      data: snapshot({
+        status: 'RACING',
+        goAt: Date.now() - 1000,
+        racers: [me({ isHost: true, status: 'RACING' }), { ...bot, status: 'RACING' }],
+      }),
+    });
+    const input = await screen.findByRole('textbox', { name: 'Type the passage here' });
+    await waitFor(() => expect(input).toHaveFocus());
+    act(() => input.blur());
+    const release = takeKeys('test');
+    act(() => void fireEvent.keyDown(document.body, { key: 'a' }));
+    expect(input).not.toHaveFocus();
+    release();
+    act(() => void fireEvent.keyDown(document.body, { key: 'a' }));
+    expect(input).toHaveFocus();
   });
 
   it('shows queued spectators the passage without an input', async () => {

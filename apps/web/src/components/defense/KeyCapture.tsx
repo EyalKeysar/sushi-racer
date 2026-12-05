@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { keysTaken } from '../../lib/keyboard';
 
 export interface KeyCaptureProps {
   onChar: (char: string) => void;
@@ -29,7 +30,7 @@ export function KeyCapture({ onChar, onEscape, onBackspace, hint }: KeyCapturePr
       }
     };
     const onWindowKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+      if (keysTaken() || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
       if ((e.target as Element | null)?.closest?.('input, button, a, select, dialog')) return;
       el.focus();
       if (e.key === 'Escape') handlers.current.onEscape();

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RaidSnapshot, RaidTask } from '@sushi/shared';
+import { keysTaken } from '../lib/keyboard';
 
 /** What you can do about the tasks on the table. */
 export function raidTasks(snap: RaidSnapshot) {
@@ -36,7 +37,7 @@ export function useRaidTasks(snap: RaidSnapshot) {
   useEffect(() => {
     if (!able) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (keysTaken() || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         // out of a rescue you opened, or into choosing one

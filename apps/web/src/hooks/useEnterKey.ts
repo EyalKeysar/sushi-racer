@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { keysTaken } from '../lib/keyboard';
 
 /**
  * Calls `onEnter` for Enter anywhere on the page except on buttons, links and selects, which
@@ -8,7 +9,7 @@ import { useEffect } from 'react';
 export function useEnterKey(onEnter: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.repeat) return;
+      if (e.key !== 'Enter' || e.repeat || keysTaken()) return;
       if ((e.target as Element | null)?.closest?.('button, a, select')) return;
       e.preventDefault();
       onEnter();

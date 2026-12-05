@@ -9,6 +9,7 @@ import {
 import { useIdentity } from '../../context/IdentityContext';
 import { emitAck } from '../../hooks/raceJoin';
 import { useApi } from '../../hooks/useApi';
+import { keysTaken } from '../../lib/keyboard';
 import { useToast } from '../ui/Toast';
 
 const BUTTON = 'rounded-md border border-border bg-surface px-2 py-1 text-sm hover:bg-surface-2';
@@ -48,7 +49,7 @@ export function EmoteBar({ muted, onMuted }: EmoteBarProps) {
     if (off) return;
     const onKey = (e: KeyboardEvent) => {
       // AltGr reports Ctrl as well, and is typing
-      if (!e.altKey || e.ctrlKey) return;
+      if (keysTaken() || !e.altKey || e.ctrlKey) return;
       const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
       const emote = digit && Number(digit) <= EMOTE_SHORTCUTS ? EMOTES[Number(digit) - 1] : null;
       if (!emote) return;

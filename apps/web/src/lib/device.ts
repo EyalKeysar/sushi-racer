@@ -23,7 +23,10 @@ function onKeydown(e: KeyboardEvent) {
   for (const notify of listeners) notify();
 }
 
-/** For useSyncExternalStore; the keydown listener lives as long as someone is subscribed. */
+/**
+ * For useSyncExternalStore; the keydown listener lives as long as someone is subscribed.
+ * It ignores `keysTaken()` on purpose: any key still proves there is a physical keyboard.
+ */
 export function subscribeSpectator(notify: () => void): () => void {
   if (listeners.size === 0) window.addEventListener('keydown', onKeydown);
   listeners.add(notify);

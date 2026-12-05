@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+import { takeKeys } from '../lib/keyboard';
 import userEvent from '@testing-library/user-event';
 import { PracticePage } from './PracticePage';
 import { mockFetch, renderWithProviders } from '../test/utils';
@@ -44,6 +45,25 @@ describe('PracticePage', () => {
     expect(screen.getByText('Fresh off the belt!')).toBeInTheDocument();
     expect(screen.getByText('Test — Tester (1900)')).toBeInTheDocument();
     expect(await screen.findByText('Saved to your profile ✓')).toBeInTheDocument();
+  });
+
+  it('takes a new passage on Esc, but not while the keys are taken', async () => {
+    const random = vi.fn(() => ({ passage: PASSAGE }));
+    vi.stubGlobal('fetch', mockFetch({ 'GET /api/passages/random': random }));
+    renderWithProviders(
+      <MemoryRouter>
+        <PracticePage countdownMs={50} />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('textbox', { name: 'Type the passage here' });
+    const asked = random.mock.calls.length;
+    const release = takeKeys('test');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(random.mock.calls.length).toBe(asked);
+    release();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await vi.waitFor(() => expect(random.mock.calls.length).toBe(asked + 1));
   });
 
   it('shows an error with retry when the passage cannot load', async () => {

@@ -4,6 +4,7 @@ import { usePrefs } from '../../context/PrefsContext';
 import { Logo } from '../sushi/LogoIcon';
 import { AccountMenu } from './AccountMenu';
 import { WorldPicker } from './WorldPicker';
+import { keysTaken } from '../../lib/keyboard';
 
 const NAV = [
   { to: '/race', label: 'Race' },
@@ -74,7 +75,9 @@ export function Header({ logo, account }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !keysTaken()) setMenuOpen(false);
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [menuOpen]);

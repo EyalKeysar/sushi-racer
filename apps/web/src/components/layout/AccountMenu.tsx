@@ -9,6 +9,7 @@ import { Button, buttonClasses } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { useToast } from '../ui/Toast';
 import { useStudioAccess } from '../../hooks/useStudioAccess';
+import { keysTaken } from '../../lib/keyboard';
 
 const ITEM = 'block w-full rounded-sm px-3 py-2 text-left text-sm hover:bg-surface-2';
 
@@ -34,7 +35,7 @@ export function AccountMenu() {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || keysTaken()) return;
       setOpen(false);
       trigger.current?.focus();
     };

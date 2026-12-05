@@ -21,6 +21,7 @@ import { RaceStatusDetails } from './RaceStatusDetails';
 import { SignupPrompt } from './SignupPrompt';
 import { Track } from './Track';
 import { TypingPanel } from './TypingPanel';
+import { keysTaken } from '../../lib/keyboard';
 
 export interface RaceViewProps {
   session: RaceSession;
@@ -80,7 +81,9 @@ export function RaceView({
   // any key refocuses the input while racing (DESIGN §4.4 unfocused state)
   useEffect(() => {
     if (!canType || focused) return;
-    const onKey = () => inputRef.current?.focus();
+    const onKey = () => {
+      if (!keysTaken()) inputRef.current?.focus();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [canType, focused]);

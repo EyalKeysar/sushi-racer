@@ -22,6 +22,7 @@ import { FingerGuide, FingerGuideToggle, useFingerGuide } from '../components/xr
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
+import { keysTaken } from '../lib/keyboard';
 
 /** DESIGN §4.6 – solo practice on one belt; spectator devices only read (DESIGN §8). */
 export function PracticePage({ countdownMs }: { countdownMs?: number }) {
@@ -69,7 +70,7 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
   const newText = s.newText;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !keysTaken()) {
         e.preventDefault();
         newText();
       }
