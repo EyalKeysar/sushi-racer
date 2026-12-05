@@ -23,6 +23,8 @@ import { Track } from './Track';
 import { TypingPanel } from './TypingPanel';
 import { keysTaken } from '../../lib/keyboard';
 import { useCommandLineNote } from '../../commands/commandLineStore';
+import { action } from '../../commands/page';
+import { useCommands } from '../../commands/useCommands';
 
 export interface RaceViewProps {
   session: RaceSession;
@@ -39,6 +41,8 @@ export interface RaceViewProps {
   /** number of lanes to draw while WAITING (empty ones dashed) */
   lobbyLanes: number;
   resultActions: ReactNode;
+  /** the results' "go again", for the command line; absent when you cannot */
+  onAgain?: () => void;
   onRemoveBot?: (racerId: string) => void;
 }
 
@@ -55,6 +59,7 @@ export function RaceView({
   waitingNote,
   lobbyLanes,
   resultActions,
+  onAgain,
   onRemoveBot,
 }: RaceViewProps) {
   const { state, engine, perfGo, canType, leave } = session;
@@ -78,6 +83,13 @@ export function RaceView({
     status === 'RACING' && !!me && !engine.state.finished && me.status === 'RACING' && !eaten;
   const reached = Math.max(me?.progressChars ?? 0, engine.progressChars);
   const eatenPct = Math.floor(progressPct(reached, snap.passage.text.length));
+
+  useCommands([
+    action(['leave'], 'Leave this race', () => doLeave(), {
+      confirm: () => (midRace ? "Leave this race? You'll be marked DNF. Type y to confirm." : null),
+    }),
+    ...(status === 'FINISHED' && onAgain ? [action(['again'], 'Race again', onAgain)] : []),
+  ]);
 
   useEffect(() => {
     if (canType) inputRef.current?.focus();

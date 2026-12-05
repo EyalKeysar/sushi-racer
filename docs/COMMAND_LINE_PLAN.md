@@ -291,7 +291,7 @@ WPM after a long pause equals WPM without one.
 **Tests:** each command's effect (address, preference, toast), and that `play` offers every `MODES`
 entry.
 
-## [ ] K07 – Page commands, part 1: playing
+## [x] K07 – Page commands, part 1: playing
 
 **Goal:** Every game screen can be started, controlled and left from the keyboard.
 

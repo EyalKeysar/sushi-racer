@@ -103,6 +103,7 @@ function PublicRace({ spectator, onRaceAgain }: { spectator: boolean; onRaceAgai
       waitingTimer={`Starting in ${Math.ceil(fillLeft / 1000)}s`}
       waitingNote={<p className="text-sm text-muted">Tip: {tip}</p>}
       lobbyLanes={snap.maxRacers}
+      onAgain={onRaceAgain}
       resultActions={
         <>
           <Button onClick={onRaceAgain}>{spectator ? 'Watch another race' : 'Race again'}</Button>

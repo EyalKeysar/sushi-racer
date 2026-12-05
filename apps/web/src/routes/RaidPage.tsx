@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { normalizeRoomCode, type ErrorCode } from '@sushi/shared';
 import { useCommandLineNote } from '../commands/commandLineStore';
+import { action } from '../commands/page';
+import { useCommands } from '../commands/useCommands';
 import { ConnectionBanner } from '../components/layout/ConnectionBanner';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { RaceEmotes, useMutedEmotes } from '../components/race/RaceEmotes';
@@ -38,6 +40,18 @@ function Table({ code }: { code: string }) {
   const navigate = useNavigate();
   const toast = useToast();
   useCommandLineNote(RACE_GOES_ON, snap?.status === 'FIGHT');
+  const host = !!snap?.players.find((p) => p.playerId === snap.you)?.isHost;
+  const ended = snap?.status === 'WON' || snap?.status === 'LOST';
+  useCommands([
+    action(['leave'], 'Leave this raid', () => navigate('/play'), {
+      confirm: () =>
+        snap?.status === 'FIGHT' ? 'Leave the raid? Your team fights on. Type y to confirm.' : null,
+    }),
+    ...(host && snap?.status === 'LOBBY'
+      ? [action(['start'], 'Start the raid', session.start)]
+      : []),
+    ...(host && ended ? [action(['again'], 'Raid again', session.rematch)] : []),
+  ]);
 
   // another tab took over this seat
   const errorCode = error?.code;

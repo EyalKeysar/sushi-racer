@@ -113,6 +113,7 @@ function PrivateRoom({
       }
       lobbyLanes={Math.min(snap.maxRacers, snap.racers.length + 1)}
       onRemoveBot={isHost ? (racerId) => run(() => session.removeBot(racerId))() : undefined}
+      onAgain={isHost ? run(session.rematch) : undefined}
       resultActions={
         <>
           {isHost ? (

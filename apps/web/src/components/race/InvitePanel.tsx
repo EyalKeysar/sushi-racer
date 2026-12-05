@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useCommands } from '../../commands/useCommands';
 import { copyText } from '../../lib/clipboard';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -21,6 +22,27 @@ function CopyButton({ label, copy }: { label: string; copy: () => Promise<boolea
 export function InvitePanel({ code, basePath = '/r' }: { code: string; basePath?: string }) {
   const link = `${window.location.origin}${basePath}/${code}`;
   const linkRef = useRef<HTMLInputElement>(null);
+  useCommands([
+    {
+      id: 'copy',
+      words: ['copy'],
+      summary: 'Copy the invitation link or code',
+      group: 'page',
+      args: [
+        {
+          name: 'what',
+          kind: 'choice',
+          choices: () => [{ value: 'link' }, { value: 'code' }],
+        },
+      ],
+      run: async ({ what }) => {
+        const text = what === 'code' ? code : link;
+        return (await copyText(text))
+          ? { message: what === 'code' ? 'Code copied.' : 'Link copied.' }
+          : { error: `Could not copy here. The ${String(what)} is ${text}` };
+      },
+    },
+  ]);
   return (
     <Card className="flex flex-col gap-4">
       <h2 className="font-display text-xl font-semibold">Invite friends</h2>

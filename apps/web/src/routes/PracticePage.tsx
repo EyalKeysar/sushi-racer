@@ -23,6 +23,8 @@ import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { keysTaken } from '../lib/keyboard';
+import { practiceCommands } from '../commands/pages/practice';
+import { useCommands } from '../commands/useCommands';
 
 /** DESIGN §4.6 – solo practice on one belt; spectator devices only read (DESIGN §8). */
 export function PracticePage({ countdownMs }: { countdownMs?: number }) {
@@ -65,6 +67,9 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
   const [guide, setGuide] = useFingerGuide();
   const elapsed = useElapsed(s.perfGo, s.phase === 'racing');
   const finishedMs = s.result?.durationMs ?? null;
+  useCommands(
+    practiceCommands({ ...practice, phase: s.phase, newText: s.newText, retry: s.retry, setGuide }),
+  );
 
   // Esc → new passage
   const newText = s.newText;

@@ -13,6 +13,8 @@ import {
 import { savePhoto } from '../../lib/photoImage';
 import { Sushi } from '../sushi/Sushi';
 import { Button } from '../ui/Button';
+import { action } from '../../commands/page';
+import { useCommands } from '../../commands/useCommands';
 import { Dialog } from '../ui/Dialog';
 
 /** The replay clock: server time, slowed down; null once it has played out. */
@@ -60,6 +62,12 @@ function Finish({ data, onClose }: { data: PhotoData; onClose: () => void }) {
       setFailed(true);
     }
   }
+  useCommands([
+    {
+      ...action(['save'], 'Save the photo', save),
+      args: [{ name: 'what', kind: 'choice', choices: () => [{ value: 'photo' }] }],
+    },
+  ]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -123,11 +131,15 @@ export function PhotoFinish({
   ticksOf: (raceId: string) => TickSample[];
 }) {
   const [data, setData] = useState<PhotoData | null>(null);
+  /** this round's photo, to open again after it was closed */
+  const [taken, setTaken] = useState<PhotoData | null>(null);
   const shown = useRef<string | null>(null);
+  useCommands(taken && !data ? [action(['photo'], 'The photo finish', () => setData(taken))] : []);
 
   useEffect(() => {
     if (snapshot.status !== 'FINISHED') {
       setData(null); // a new round has begun
+      setTaken(null);
       return;
     }
     if (shown.current === snapshot.raceId) return;
@@ -135,6 +147,7 @@ export function PhotoFinish({
     if (!found) return;
     shown.current = snapshot.raceId;
     setData(found);
+    setTaken(found);
   }, [snapshot, ticksOf]);
 
   if (!data) return null;

@@ -1,3 +1,4 @@
+import { command, WithCommands } from '../test/commands';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IdentityProvider } from '../context/IdentityContext';
@@ -57,6 +58,33 @@ describe('SenseiPage', () => {
     renderRoutes([{ path: '/sensei', element: <SenseiPage countdownMs={1000} /> }], '/sensei');
     await wait(0);
   }
+
+  it('starts and stops the placement from the command line', async () => {
+    renderRoutes(
+      [
+        {
+          path: '/sensei',
+          element: (
+            <WithCommands>
+              <SenseiPage countdownMs={1000} />
+            </WithCommands>
+          ),
+        },
+        { path: '/play', element: <p>Play</p> },
+      ],
+      '/sensei',
+    );
+    await wait(0);
+    await command('start');
+    expect(screen.getByLabelText('Time left')).toHaveTextContent('2:00');
+    await wait(1000);
+    type('a');
+    await command('quit');
+    await wait(0);
+    expect(screen.getByRole('button', { name: 'Start the placement' })).toBeInTheDocument();
+    await command('quit');
+    expect(screen.getByText('Play')).toBeInTheDocument();
+  });
 
   it('starts a new player with a two-minute placement, then reports', async () => {
     await open();

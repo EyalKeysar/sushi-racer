@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RELICS, type RunState } from '@sushi/shared';
+import { action } from '../../commands/page';
+import { useCommands } from '../../commands/useCommands';
 import { NODE_NAMES } from '../../components/run/nodeNames';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -16,6 +18,10 @@ export function RunSummary({ run, onRetry, onBack }: RunSummaryProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const [copied, setCopied] = useState(false);
+  useCommands([
+    action(['again'], 'Retry this seed', onRetry),
+    action(['quit'], 'Back to the start', onBack),
+  ]);
 
   return (
     <Card className="flex flex-col items-start gap-4">

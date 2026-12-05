@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { chaserWpm, DEFAULT_SUSHI, type GameBoardRow } from '@sushi/shared';
+import { action, quitCommand } from '../commands/page';
+import { useCommands } from '../commands/useCommands';
+
 import { useIdentity } from '../context/IdentityContext';
 import { useCountdown } from '../hooks/useCountdown';
 import { useEndless } from '../hooks/useEndless';
@@ -26,6 +29,12 @@ export function EndlessPage({ countdownMs }: { countdownMs?: number }) {
   const spectator = useSpectatorDevice();
   const { identity } = useIdentity();
   const game = useEndless(countdownMs);
+  useCommands([
+    ...(game.phase === 'idle' && !spectator
+      ? [action(['start'], 'Start the belt', game.start)]
+      : []),
+    quitCommand,
+  ]);
   const { phase, chaser, engine } = game;
   const inputRef = useRef<HTMLInputElement>(null);
   const msLeft = useCountdown(phase === 'countdown' ? game.goAt : null);

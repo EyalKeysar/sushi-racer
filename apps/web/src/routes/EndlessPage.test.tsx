@@ -5,6 +5,7 @@ import {
   openCommandLine,
   resetCommandLineForTests,
 } from '../commands/commandLineStore';
+import { command, WithCommands } from '../test/commands';
 import { mockFetch, renderRoutes } from '../test/utils';
 import { EndlessPage } from './EndlessPage';
 
@@ -120,6 +121,32 @@ describe('EndlessPage', () => {
     await wait(2000);
     expect(screen.getByLabelText('Elapsed time')).toHaveTextContent('0:07');
     expect(posts).toHaveLength(0);
+  });
+
+  it('starts and quits from the command line', async () => {
+    renderRoutes(
+      [
+        {
+          path: '/endless',
+          element: (
+            <WithCommands>
+              <EndlessPage countdownMs={1000} />
+            </WithCommands>
+          ),
+        },
+        { path: '/play', element: <p>Play</p> },
+      ],
+      '/endless',
+    );
+    await wait(0);
+    await command('start');
+    await wait(0);
+    expect(screen.getByRole('status')).toHaveTextContent('Race starts in');
+    await wait(1000);
+    typeText('ab ');
+    expect(input()).not.toHaveAttribute('readonly');
+    await command('quit');
+    expect(screen.getByText('Play')).toBeInTheDocument();
   });
 
   it('pauses while the command line is open, the same way', async () => {

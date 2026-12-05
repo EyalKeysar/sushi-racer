@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { RaidSnapshot, RaidTask } from '@sushi/shared';
+import { numbered } from '../commands/page';
+import { useCommands } from '../commands/useCommands';
 import { keysTaken } from '../lib/keyboard';
 
 /** What you can do about the tasks on the table. */
@@ -56,6 +58,35 @@ export function useRaidTasks(snap: RaidSnapshot) {
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   });
+
+  // the command line's way to Escape and a number
+  const names = new Map(snap.players.map((p) => [p.playerId, p.displayName]));
+  useCommands(
+    able && offered
+      ? [
+          {
+            id: 'rescue',
+            words: ['rescue'],
+            summary: "Help a teammate: type their task's word (Esc, then its number)",
+            group: 'page',
+            args: [
+              {
+                name: 'task',
+                kind: 'choice',
+                choices: () =>
+                  numbered(helping.map((t) => `Rescue ${names.get(t.target) ?? 'a teammate'}`)),
+              },
+            ],
+            run: ({ task }) => {
+              const chosenTask = helping[Number(task) - 1];
+              if (!chosenTask) return;
+              setChosen(chosenTask.id);
+              setChoosing(false);
+            },
+          },
+        ]
+      : [],
+  );
 
   return { me, mine, helping, current, choosing };
 }

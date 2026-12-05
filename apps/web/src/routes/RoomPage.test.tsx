@@ -1,3 +1,4 @@
+import { command, WithCommands } from '../test/commands';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -98,6 +99,51 @@ describe('RoomPage', () => {
     expect(sent('room:removeBot')[0]?.payload).toEqual({ racerId: 'b:1' });
     await userEvent.click(start);
     expect(sent('room:start')).toHaveLength(1);
+  });
+
+  it('lets the host run the table from the command line', async () => {
+    fake.respond('room:join', () => ({ ok: true, data: snapshot() }));
+    renderRoutes(
+      [
+        { path: '/', element: <p>home</p> },
+        {
+          path: '/r/:code',
+          element: (
+            <WithCommands>
+              <RoomPage />
+            </WithCommands>
+          ),
+        },
+      ],
+      '/r/abc234',
+    );
+    await screen.findByText('Your table is ready.');
+    expect(await command('start')).toBe('Need at least 2 racers.');
+    await command('bot');
+    expect(sent('room:addBot')).toHaveLength(1);
+    await command('rules fog whiteout');
+    expect(sent('room:setRules').map((e) => e.payload)).toEqual([
+      { suddenDeath: false, fog: 'WHITEOUT', language: null },
+    ]);
+    expect(await command('rules sudden whiteout')).toBe('Sudden Death is on or off.');
+
+    act(() => fake.serverEmit('race:state', snapshot({ racers: [me({ isHost: true }), bot] })));
+    await command('start');
+    expect(sent('room:start')).toHaveLength(1);
+    act(() =>
+      fake.serverEmit(
+        'race:state',
+        snapshot({
+          status: 'FINISHED',
+          goAt: Date.now() - 5000,
+          racers: [me({ isHost: true, status: 'FINISHED', place: 1, wpm: 50 }), bot],
+        }),
+      ),
+    );
+    await command('again');
+    expect(sent('room:rematch')).toHaveLength(1);
+    await command('leave');
+    expect(await screen.findByText('home')).toBeInTheDocument();
   });
 
   it('shows guests the waiting line and no host controls', async () => {

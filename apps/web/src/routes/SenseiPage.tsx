@@ -1,5 +1,8 @@
 import { useCallback } from 'react';
 import { buildDrill, DRILL_MS, placementText, WORDS, type Rng } from '@sushi/shared';
+import { action, quitCommand } from '../commands/page';
+import type { Command } from '../commands/types';
+import { useCommands } from '../commands/useCommands';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { Drill } from '../components/sensei/Drill';
 import { SenseiAvatar, type SenseiMood } from '../components/sensei/SenseiAvatar';
@@ -36,11 +39,28 @@ function speech(stage: DojoStage): { mood: SenseiMood; line: string } {
 }
 
 /** /sensei – the coach. */
+/** start a placement or a drill, stop one, or go back to the report */
+function senseiCommands(dojo: ReturnType<typeof useDojo>, spectator: boolean): Command[] {
+  const stage: DojoStage = dojo.stage;
+  if (stage.name === 'placement' || stage.name === 'drill') {
+    return [action(['quit'], 'Stop and go back to the report', () => dojo.study())];
+  }
+  if (stage.name === 'done') {
+    return [action(['again'], 'Back to the report', () => dojo.study()), quitCommand];
+  }
+  if (stage.name !== 'report' || spectator) return [quitCommand];
+  const start = stage.needed
+    ? action(['start'], 'Start the placement', dojo.startPlacement)
+    : action(['start'], 'Start a one-minute drill', () => dojo.startDrill(stage.weak));
+  return [start, quitCommand];
+}
+
 export function SenseiPage({ countdownMs }: { countdownMs?: number }) {
   const spectator = useSpectatorDevice();
   const dojo = useDojo();
   const { stage, finishPlacement, finishDrill } = dojo;
   const { mood, line } = speech(stage);
+  useCommands(senseiCommands(dojo, spectator));
 
   const targets = stage.name === 'drill' ? stage.targets : null;
   const endDrill = useCallback(

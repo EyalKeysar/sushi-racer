@@ -102,12 +102,31 @@ export function useDefense(options: DefenseOptions) {
     const id = next.completedId;
     if (action.type !== 'insert' || id === null) return;
     if (gameRef.current.phase === 'WAVE') change((s) => serveWord(s, id));
-    else if (id === 'ready') change(startWave);
+    else if (id === 'ready') ready();
     else {
       setArmed(id as TowerKind);
       sync(); // the word can be typed again
     }
   };
+
+  /** builds (or raises) a tower on spot 1–6 between waves; says how it went */
+  const build = useCallback(
+    (tower: TowerKind, spotNumber: number): string => {
+      const spot = (spotNumber - 1) as DefenseSpot;
+      const before = gameRef.current;
+      change((s) => buildTower(s, tower, spot));
+      const said =
+        gameRef.current === before
+          ? `You can't build ${tower} on spot ${spotNumber}.`
+          : `${tower} built on spot ${spotNumber}.`;
+      setAnnouncement(said);
+      if (gameRef.current !== before) setArmed(null);
+      return said;
+    },
+    [change, setArmed],
+  );
+
+  const ready = useCallback(() => change(startWave), [change]);
 
   const type = useCallback(
     (char: string) => {
@@ -115,21 +134,12 @@ export function useDefense(options: DefenseOptions) {
       // between waves the numbers place the armed tower
       if (gameRef.current.phase === 'BUILD' && /^[1-6]$/.test(char)) {
         const armed = armedRef.current;
-        if (!armed) return;
-        const spot = (Number(char) - 1) as DefenseSpot;
-        const before = gameRef.current;
-        change((s) => buildTower(s, armed, spot));
-        if (gameRef.current === before) {
-          setAnnouncement(`You can't build ${armed} on spot ${char}.`);
-        } else {
-          setAnnouncement(`${armed} built on spot ${char}.`);
-          setArmed(null);
-        }
+        if (armed) build(armed, Number(char));
         return;
       }
       dispatch({ type: 'insert', char });
     },
-    [paused, change, dispatch, setArmed],
+    [paused, build, dispatch],
   );
 
   const escape = useCallback(() => {
@@ -176,6 +186,8 @@ export function useDefense(options: DefenseOptions) {
     targets: typing.state,
     playedMs: () => Math.round(playedMs.current),
     type,
+    build,
+    ready,
     escape,
     release,
     resume: () => setPaused(false),

@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { dailyRunSeed, encounterFor, localDay } from '@sushi/shared';
+import { dailyRunSeed, encounterFor, localDay, reachable } from '@sushi/shared';
+import { action, quitCommand } from '../../commands/page';
+import type { Command } from '../../commands/types';
+import { useCommands } from '../../commands/useCommands';
+import { NODE_NAMES } from '../../components/run/nodeNames';
 import { SpectatorBanner } from '../../components/layout/SpectatorBanner';
 import { OutcomeCard } from '../../components/run/OutcomeCard';
 import { RunStatus } from '../../components/run/RunStatus';
@@ -28,6 +32,38 @@ function Start({ game, onPlay }: { game: Run; onPlay: () => void }) {
     onPlay();
   };
   const ask = (seed: number) => (saved ? setReplacing(seed) : begin(seed));
+  const seeds = { new: randomSeed, daily: () => dailyRunSeed(localDay(new Date())) };
+  useCommands([
+    {
+      id: 'start',
+      words: ['start'],
+      summary: 'Continue your run, or begin a new or daily one',
+      group: 'page',
+      args: [
+        {
+          name: 'run',
+          kind: 'choice',
+          optional: true,
+          choices: () => [
+            ...(saved ? [{ value: 'continue', summary: 'Continue run' }] : []),
+            { value: 'new', summary: 'New run' },
+            { value: 'daily', summary: "Today's run" },
+          ],
+        },
+      ],
+      available: () => game.ready || 'The run is still loading.',
+      confirm: ({ run }) =>
+        saved && run !== undefined && run !== 'continue'
+          ? 'Your current run is thrown away. Type y to confirm.'
+          : null,
+      run: ({ run }) => {
+        if (run === 'new' || run === 'daily') begin(seeds[run]());
+        else if (saved) onPlay();
+        else begin(randomSeed());
+      },
+    },
+    quitCommand,
+  ]);
 
   return (
     <Card className="flex flex-col items-start gap-3">
@@ -72,6 +108,36 @@ function Start({ game, onPlay }: { game: Run; onPlay: () => void }) {
   );
 }
 
+/** `node <n>` picks one of the open nodes on this floor, as the map's buttons do */
+function mapCommands(game: Run, onBack: () => void): Command[] {
+  const run = game.run!;
+  const nodes = run.map[run.act - 1]?.[run.floor - 1] ?? [];
+  const open = new Set(reachable(run));
+  return [
+    {
+      id: 'node',
+      words: ['node'],
+      summary: 'Go to a node on this floor (1 is the leftmost)',
+      group: 'page',
+      args: [
+        {
+          name: 'node',
+          kind: 'choice',
+          choices: () =>
+            nodes
+              .map((kind, i) => ({ value: String(i + 1), summary: NODE_NAMES[kind], i }))
+              .filter((c) => open.has(c.i)),
+        },
+      ],
+      run: ({ node }) => void game.dispatch({ type: 'choose-node', node: Number(node) - 1 }),
+    },
+    action(['quit'], 'Save the run and leave', onBack),
+    action(['abandon'], 'Give up this run', () => game.dispatch({ type: 'abandon' }), {
+      confirm: () => 'Give up this run? Type y to confirm.',
+    }),
+  ];
+}
+
 /** The screen the run is at. */
 function Playing({
   game,
@@ -84,6 +150,9 @@ function Playing({
 }) {
   const { run, outcome, dispatch } = game;
   const [giveUp, setGiveUp] = useState(false);
+  useCommands(
+    run?.status === 'ACTIVE' && run.phase === 'MAP' && !outcome ? mapCommands(game, onBack) : [],
+  );
   if (!run) return null;
   if (outcome) return <OutcomeCard outcome={outcome} onContinue={game.dismissOutcome} />;
   if (run.status !== 'ACTIVE') {

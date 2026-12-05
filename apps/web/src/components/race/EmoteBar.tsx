@@ -9,6 +9,7 @@ import {
 import { useIdentity } from '../../context/IdentityContext';
 import { emitAck } from '../../hooks/raceJoin';
 import { useApi } from '../../hooks/useApi';
+import { useCommands } from '../../commands/useCommands';
 import { keysTaken } from '../../lib/keyboard';
 import { useToast } from '../ui/Toast';
 
@@ -59,6 +60,33 @@ export function EmoteBar({ muted, onMuted }: EmoteBarProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [off, send]);
+
+  useCommands(
+    off
+      ? []
+      : [
+          {
+            id: 'emote',
+            words: ['emote'],
+            summary: 'Send an emote (Alt+1…8)',
+            group: 'page',
+            args: [
+              {
+                name: 'emote',
+                kind: 'choice',
+                choices: () => [
+                  ...available.map((e, i) => ({ value: String(i + 1), summary: e.text })),
+                  ...available.map((e) => ({ value: e.id, summary: e.text })),
+                ],
+              },
+            ],
+            run: async ({ emote }) => {
+              const chosen = available[Number(emote) - 1] ?? available.find((e) => e.id === emote);
+              if (chosen) await send(chosen.id);
+            },
+          },
+        ],
+  );
 
   if (off) return null;
   return (

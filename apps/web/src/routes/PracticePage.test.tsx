@@ -8,7 +8,8 @@ import {
 import { takeKeys } from '../lib/keyboard';
 import userEvent from '@testing-library/user-event';
 import { PracticePage } from './PracticePage';
-import { mockFetch, renderWithProviders } from '../test/utils';
+import { command, WithCommands } from '../test/commands';
+import { mockFetch, renderRoutes, renderWithProviders } from '../test/utils';
 import { MemoryRouter } from 'react-router';
 
 const PASSAGE = {
@@ -25,6 +26,40 @@ describe('PracticePage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetCommandLineForTests();
+  });
+
+  it('is set up and played again from the command line', async () => {
+    const random = vi.fn(() => ({ passage: PASSAGE }));
+    vi.stubGlobal('fetch', mockFetch({ 'GET /api/passages/random': random }));
+    const { router } = renderRoutes(
+      [
+        {
+          path: '/practice',
+          element: (
+            <WithCommands>
+              <PracticePage countdownMs={50} />
+            </WithCommands>
+          ),
+        },
+      ],
+      '/practice',
+    );
+    await screen.findByRole('textbox', { name: 'Type the passage here' });
+    await command('mode fog');
+    await command('fog whiteout');
+    await command('difficulty 3');
+    expect(router.state.location.search).toBe('?mode=fog&fog=whiteout&difficulty=3');
+    await command('mode classic');
+    await command('guide on');
+    expect(screen.getByRole('checkbox', { name: 'Finger guide' })).toBeChecked();
+    // each change of mode rolled a new passage
+    const input = await screen.findByRole('textbox', { name: 'Type the passage here' });
+    await vi.waitFor(() => expect(input).not.toHaveAttribute('readonly'), { timeout: 2000 });
+    await userEvent.type(input, 'ab cd');
+    expect(await screen.findByRole('button', { name: 'Practice again' })).toBeInTheDocument();
+    const asked = random.mock.calls.length;
+    await command('again');
+    await vi.waitFor(() => expect(random.mock.calls.length).toBe(asked + 1));
   });
 
   it('pauses while the command line is open, then counts down again', async () => {

@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { TOWER_KINDS, type TowerKind } from '@sushi/shared';
+import { action, numbered, quitCommand } from '../commands/page';
+import { useCommands } from '../commands/useCommands';
+
 import { DefensePlay } from '../components/defense/DefensePlay';
 import { DefenseResult } from '../components/defense/DefenseResult';
 import { LAYOUT_IDS, LAYOUTS, type LayoutId } from '../components/defense/maps';
@@ -19,6 +23,8 @@ function storedLayout(): LayoutId {
   return LAYOUT_IDS.find((id) => id === stored) ?? 'zigzag';
 }
 
+const SPOTS = [1, 2, 3, 4, 5, 6].map((n) => `Spot ${n}`);
+
 /** One game, from the first building phase to the result. */
 function Game(props: {
   rating: number;
@@ -34,6 +40,32 @@ function Game(props: {
   const playedMs = defense.playedMs;
   const saved = useRef(props.onSaved);
   saved.current = props.onSaved;
+  const building = !done && game.phase === 'BUILD';
+  useCommands(
+    building
+      ? [
+          action(['start'], 'Start the next wave (or type ready)', defense.ready),
+          {
+            id: 'build',
+            words: ['build'],
+            summary: 'Build or raise a tower on a spot',
+            group: 'page',
+            args: [
+              {
+                name: 'tower',
+                kind: 'choice',
+                choices: () => TOWER_KINDS.map((value) => ({ value })),
+              },
+              { name: 'spot', kind: 'choice', choices: () => numbered(SPOTS) },
+            ],
+            run: ({ tower, spot }) => {
+              const said = defense.build(tower as TowerKind, Number(spot));
+              return said.startsWith('You can') ? { error: said } : { message: said };
+            },
+          },
+        ]
+      : [],
+  );
 
   // one result per game
   useEffect(() => {
@@ -72,6 +104,12 @@ export function DefensePage() {
   /** 0 before the first game; each new game gets its own number */
   const [run, setRun] = useState(0);
   const [saves, setSaves] = useState(0);
+  useCommands([
+    ...(run === 0 && !spectator && rating !== null
+      ? [action(['start'], 'Open the shop', () => setRun(1))]
+      : []),
+    quitCommand,
+  ]);
 
   return (
     <div className="flex flex-col gap-6">

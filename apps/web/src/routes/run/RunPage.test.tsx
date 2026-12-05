@@ -1,3 +1,4 @@
+import { command, WithCommands } from '../../test/commands';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -87,6 +88,46 @@ describe('Sushi Run', () => {
   const nodes = () =>
     within(screen.getByRole('group', { name: /^Act \d map$/ })).getAllByRole('button');
   const openNodes = () => nodes().filter((n) => n.getAttribute('aria-disabled') === 'false');
+
+  it('is played from the command line', async () => {
+    keep(runOf('RACE', { freshness: 90 }));
+    renderRoutes(
+      [
+        {
+          path: '/run',
+          element: (
+            <WithCommands>
+              <RunPage countdownMs={500} />
+            </WithCommands>
+          ),
+        },
+        { path: '/play', element: <p>Play</p> },
+      ],
+      '/run',
+    );
+    await wait(0);
+    await command('start');
+    await command('node 1');
+    await wait(0);
+    expect(stored()!.phase).toBe('ENCOUNTER');
+    await wait(600);
+    type(TEXT);
+    await wait(50);
+    expect(screen.getByRole('heading', { name: 'Race: won' })).toBeInTheDocument();
+    await command('next');
+    expect(stored()).toMatchObject({ floor: 2, phase: 'MAP' });
+    await command('quit'); // saves and leaves the map
+    expect(screen.getByRole('button', { name: 'Continue run' })).toBeInTheDocument();
+
+    const before = stored()!.seed;
+    await command('start new'); // after a y: the saved run is thrown away
+    expect(stored()!.seed).not.toBe(before);
+    await command('abandon');
+    expect(screen.getByRole('heading', { name: 'The run is over.' })).toBeInTheDocument();
+    await command('quit');
+    await command('quit');
+    expect(screen.getByText('Play')).toBeInTheDocument();
+  });
 
   it('starts today’s run and lets you click only what you can reach', async () => {
     await open();

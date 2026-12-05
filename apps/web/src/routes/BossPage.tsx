@@ -1,3 +1,5 @@
+import { action, quitCommand } from '../commands/page';
+import { useCommands } from '../commands/useCommands';
 import { BossPlay } from '../components/boss/BossPlay';
 import { BossResult } from '../components/boss/BossResult';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
@@ -9,6 +11,10 @@ export function BossPage({ countdownMs }: { countdownMs?: number }) {
   const spectator = useSpectatorDevice();
   const game = useBossFight(countdownMs);
   const { stage, boss, engine } = game;
+  useCommands([
+    ...(stage === 'ready' && !spectator ? [action(['start'], 'Fight the boss', game.start)] : []),
+    quitCommand,
+  ]);
 
   return (
     <div className="flex flex-col gap-6">

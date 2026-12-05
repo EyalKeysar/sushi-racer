@@ -15,6 +15,7 @@ import {
   openCommandLine,
   resetCommandLineForTests,
 } from '../commands/commandLineStore';
+import { command, WithCommands } from '../test/commands';
 import { mockFetch, renderRoutes } from '../test/utils';
 import { DefensePage } from './DefensePage';
 
@@ -92,6 +93,34 @@ describe('DefensePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open the shop' }));
     await wait(0);
   }
+
+  it('builds and starts waves from the command line, no pointer needed', async () => {
+    renderRoutes(
+      [
+        {
+          path: '/defense',
+          element: (
+            <WithCommands>
+              <DefensePage />
+            </WithCommands>
+          ),
+        },
+        { path: '/play', element: <p>Play</p> },
+      ],
+      '/defense',
+    );
+    await wait(0);
+    await command('start');
+    expect(keyboard()).toBeInTheDocument();
+    await command('build wasabi 3');
+    expect(hud('Coins 10')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Spot 3: wasabi level 1' })).toBeInTheDocument();
+    expect(await command('build wasabi 3')).toBe("You can't build wasabi on spot 3.");
+    await command('start');
+    expect(screen.getByTestId('defense-news')).toHaveTextContent('Wave 1 started.');
+    await command('quit');
+    expect(screen.getByText('Play')).toBeInTheDocument();
+  });
 
   it('builds by typing a tower name and then a spot number', async () => {
     await open();
