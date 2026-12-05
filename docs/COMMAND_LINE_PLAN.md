@@ -206,7 +206,7 @@ No `pause` or `resume` commands: opening the command line pauses, closing it res
 
 **Tests:** for each listener, a key while taken does nothing and works again once released.
 
-## [ ] K02 – Parser and matcher
+## [x] K02 – Parser and matcher
 
 **Goal:** Turn a line of text into a command and arguments, rank suggestions, and complete.
 
