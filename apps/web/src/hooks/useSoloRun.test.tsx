@@ -1,12 +1,17 @@
 import { StrictMode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  closeCommandLine,
+  openCommandLine,
+  resetCommandLineForTests,
+} from '../commands/commandLineStore';
 import { useSoloRun, type SoloRunOptions } from './useSoloRun';
 
 const TEXT = 'ab cd';
 
-function setup(onFinish?: SoloRunOptions['onFinish']) {
-  const hook = renderHook(() => useSoloRun({ countdownMs: 1000, onFinish }), {
+function setup(onFinish?: SoloRunOptions['onFinish'], pausable = false) {
+  const hook = renderHook(() => useSoloRun({ countdownMs: 1000, onFinish, pausable }), {
     wrapper: StrictMode,
   });
   const run = () => hook.result.current;
@@ -21,7 +26,10 @@ function setup(onFinish?: SoloRunOptions['onFinish']) {
 
 describe('useSoloRun', () => {
   beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    resetCommandLineForTests();
+  });
 
   it('starts idle and locked', () => {
     const { run, type } = setup();
@@ -99,5 +107,58 @@ describe('useSoloRun', () => {
     expect(vi.getTimerCount()).toBe(1);
     hook.unmount();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  describe('pausing', () => {
+    const line = (open: boolean) => act(() => void (open ? openCommandLine() : closeCommandLine()));
+
+    it('stops while the command line is open and leaves the paused time out', () => {
+      const onFinish = vi.fn();
+      const { run, start, wait, type } = setup(onFinish, true);
+      start();
+      wait(1000);
+      wait(1000);
+      type('ab');
+      line(true);
+      expect(run().phase).toBe('paused');
+      type(' c');
+      expect(run().engine.progressChars).toBe(2);
+      wait(60_000);
+
+      line(false);
+      expect(run().phase).toBe('countdown');
+      expect(run().goAt).toBe(Date.now() + 1000);
+      wait(1000);
+      expect(run().phase).toBe('racing');
+      wait(1000);
+      type(' cd');
+      // two seconds of typing, as if there had been no pause
+      expect(run().result).toMatchObject({ durationMs: 2000 });
+      expect(run().result!.wpm).toBeCloseTo(30);
+      expect(onFinish).toHaveBeenCalledOnce();
+    });
+
+    it('holds the countdown too, and starts it again on return', () => {
+      const { run, start, wait } = setup(undefined, true);
+      start();
+      wait(500);
+      line(true);
+      expect(run().phase).toBe('paused');
+      wait(5000);
+      expect(run().phase).toBe('paused');
+      line(false);
+      wait(999);
+      expect(run().phase).toBe('countdown');
+      wait(1);
+      expect(run().phase).toBe('racing');
+    });
+
+    it('keeps going when the run cannot pause (the daily try)', () => {
+      const { run, start, wait } = setup();
+      start();
+      wait(1000);
+      line(true);
+      expect(run().phase).toBe('racing');
+    });
   });
 });

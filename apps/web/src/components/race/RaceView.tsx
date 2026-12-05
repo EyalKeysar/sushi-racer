@@ -22,6 +22,7 @@ import { SignupPrompt } from './SignupPrompt';
 import { Track } from './Track';
 import { TypingPanel } from './TypingPanel';
 import { keysTaken } from '../../lib/keyboard';
+import { useCommandLineNote } from '../../commands/commandLineStore';
 
 export interface RaceViewProps {
   session: RaceSession;
@@ -40,6 +41,8 @@ export interface RaceViewProps {
   resultActions: ReactNode;
   onRemoveBot?: (racerId: string) => void;
 }
+
+export const RACE_GOES_ON = 'The race is still going.';
 
 /** DESIGN §4.2–4.5 – the race screen shared by public races and private rooms. */
 export function RaceView({
@@ -67,6 +70,8 @@ export function RaceView({
   const me = snap.racers.find((r) => r.racerId === snap.you);
   const goLeft = useCountdown(status === 'COUNTDOWN' && snap.goAt ? toLocalTime(snap.goAt) : null);
   const elapsed = useElapsed(perfGo, status === 'RACING');
+  // others share the clock, so the command line cannot stop it
+  useCommandLineNote(RACE_GOES_ON, status === 'COUNTDOWN' || status === 'RACING');
   const finishedMs = state.myResult?.durationMs ?? null;
   const eaten = session.eliminated || !!me?.eliminated;
   const midRace =

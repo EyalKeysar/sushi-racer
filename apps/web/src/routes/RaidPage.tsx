@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { normalizeRoomCode, type ErrorCode } from '@sushi/shared';
+import { useCommandLineNote } from '../commands/commandLineStore';
 import { ConnectionBanner } from '../components/layout/ConnectionBanner';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { RaceEmotes, useMutedEmotes } from '../components/race/RaceEmotes';
+import { RACE_GOES_ON } from '../components/race/RaceView';
 import { RaidFight } from '../components/raid/RaidFight';
 import { RaidLobby } from '../components/raid/RaidLobby';
 import { RaidResult } from '../components/raid/RaidResult';
@@ -35,6 +37,7 @@ function Table({ code }: { code: string }) {
   const [muted, setMuted] = useMutedEmotes();
   const navigate = useNavigate();
   const toast = useToast();
+  useCommandLineNote(RACE_GOES_ON, snap?.status === 'FIGHT');
 
   // another tab took over this seat
   const errorCode = error?.code;

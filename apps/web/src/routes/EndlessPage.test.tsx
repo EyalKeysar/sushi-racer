@@ -1,5 +1,10 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  closeCommandLine,
+  openCommandLine,
+  resetCommandLineForTests,
+} from '../commands/commandLineStore';
 import { mockFetch, renderRoutes } from '../test/utils';
 import { EndlessPage } from './EndlessPage';
 
@@ -32,6 +37,7 @@ describe('EndlessPage', () => {
   });
   afterEach(() => {
     cleanup();
+    resetCommandLineForTests();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     localStorage.clear();
@@ -114,6 +120,22 @@ describe('EndlessPage', () => {
     await wait(2000);
     expect(screen.getByLabelText('Elapsed time')).toHaveTextContent('0:07');
     expect(posts).toHaveLength(0);
+  });
+
+  it('pauses while the command line is open, the same way', async () => {
+    await start();
+    await wait(1000);
+    await wait(5000);
+    act(() => void openCommandLine());
+    expect(screen.getByRole('status')).toHaveTextContent('Paused');
+    await wait(60_000);
+    expect(screen.getByLabelText('Elapsed time')).toHaveTextContent('0:05');
+
+    act(() => closeCommandLine());
+    expect(screen.getByRole('status')).toHaveTextContent('Race starts in');
+    await wait(1000);
+    await wait(2000);
+    expect(screen.getByLabelText('Elapsed time')).toHaveTextContent('0:07');
   });
 
   it('shows a meter instead of the belt with reduced motion', async () => {

@@ -15,6 +15,7 @@ import {
 import { useIdentity } from '../context/IdentityContext';
 import { apiGet, apiPost } from '../lib/api';
 import { keyStore } from '../lib/keyStore';
+import { usePauseSignal } from './usePauseSignal';
 import { useSaveHistory } from './useSaveHistory';
 import { useTypingEngine } from './useTypingEngine';
 
@@ -179,19 +180,16 @@ export function useBossFight(countdownMs = PRACTICE_COUNTDOWN_MS, setup?: BossSe
     return () => clearInterval(t);
   }, [stage, change]);
 
-  // a hidden tab pauses; coming back counts down again
+  // a hidden tab or the command line pauses; coming back counts down again
+  const pause = usePauseSignal();
   useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        setStage((s) => (s === 'fight' || s === 'countdown' ? 'paused' : s));
-      } else if (stage === 'paused') {
-        setGoAt(Date.now() + countdownMs);
-        setStage('countdown');
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [stage, countdownMs]);
+    if (pause) {
+      setStage((s) => (s === 'fight' || s === 'countdown' ? 'paused' : s));
+    } else if (stage === 'paused') {
+      setGoAt(Date.now() + countdownMs);
+      setStage('countdown');
+    }
+  }, [pause, stage, countdownMs]);
 
   const block = useCallback(
     (attackId: number) => change((s) => blockAttack(s, attackId)),

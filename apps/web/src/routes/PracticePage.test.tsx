@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import {
+  closeCommandLine,
+  openCommandLine,
+  resetCommandLineForTests,
+} from '../commands/commandLineStore';
 import { takeKeys } from '../lib/keyboard';
 import userEvent from '@testing-library/user-event';
 import { PracticePage } from './PracticePage';
@@ -17,7 +22,29 @@ const PASSAGE = {
 };
 
 describe('PracticePage', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetCommandLineForTests();
+  });
+
+  it('pauses while the command line is open, then counts down again', async () => {
+    vi.stubGlobal('fetch', mockFetch({ 'GET /api/passages/random': { passage: PASSAGE } }));
+    renderWithProviders(
+      <MemoryRouter>
+        <PracticePage countdownMs={50} />
+      </MemoryRouter>,
+    );
+    const input = await screen.findByRole('textbox', { name: 'Type the passage here' });
+    await vi.waitFor(() => expect(input).not.toHaveAttribute('readonly'), { timeout: 2000 });
+    act(() => void openCommandLine());
+    expect(screen.getByText('Paused')).toBeInTheDocument();
+    expect(input).toHaveAttribute('readonly');
+
+    act(() => closeCommandLine());
+    expect(screen.queryByText('Paused')).toBeNull();
+    expect(input).toHaveAttribute('readonly');
+    await vi.waitFor(() => expect(input).not.toHaveAttribute('readonly'), { timeout: 2000 });
+  });
 
   it('plays a full practice race and shows results', async () => {
     vi.stubGlobal(

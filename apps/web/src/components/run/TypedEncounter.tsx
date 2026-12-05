@@ -41,7 +41,7 @@ function rule(encounter: TypedKind): string {
 /** A node you type through: against a pacer, a clock, or your own mistakes. */
 export function TypedEncounter({ encounter, onDone, countdownMs = 3000 }: TypedEncounterProps) {
   const { identity } = useIdentity();
-  const solo = useSoloRun({ countdownMs });
+  const solo = useSoloRun({ countdownMs, pausable: true });
   const { phase, engine, start, fail, result } = solo;
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);

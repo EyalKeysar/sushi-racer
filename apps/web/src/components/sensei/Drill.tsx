@@ -8,6 +8,7 @@ import { PassageText } from '../race/PassageText';
 import { TypingInput } from '../race/TypingInput';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { PausedOverlay } from '../ui/PausedOverlay';
 import { FingerGuide, FingerGuideToggle, useFingerGuide } from '../xray/FingerGuide';
 
 export interface DrillProps extends TimedDrillOptions {
@@ -62,6 +63,7 @@ export function Drill({ title, onDone, onQuit, ...options }: DrillProps) {
           placeholder={phase === 'countdown' ? 'Get ready…' : undefined}
         />
         {phase === 'countdown' && <CountdownOverlay msLeft={msLeft} />}
+        {phase === 'paused' && <PausedOverlay />}
       </Card>
       {guide && <FingerGuide next={engine.state.text[engine.progressChars]} />}
     </div>

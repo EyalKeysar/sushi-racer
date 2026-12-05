@@ -7,6 +7,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 let open = false;
 const blockers = new Map<symbol, string>();
+const notes = new Map<symbol, string>();
 const listeners = new Set<() => void>();
 
 const notify = () => {
@@ -64,9 +65,33 @@ export function useCommandLineBlocked(reason: string, active = true) {
   }, [reason, active]);
 }
 
+/** what the open command line should mention about the page behind it, or null */
+export function commandLineNote(): string | null {
+  return notes.values().next().value ?? null;
+}
+
+export function useCommandLineNoteText(): string | null {
+  return useSyncExternalStore(subscribe, commandLineNote, commandLineNote);
+}
+
+/** Shows `note` in the command line while `active` (a shared race goes on behind it). */
+export function useCommandLineNote(note: string, active = true) {
+  useEffect(() => {
+    if (!active) return;
+    const token = Symbol(note);
+    notes.set(token, note);
+    notify();
+    return () => {
+      notes.delete(token);
+      notify();
+    };
+  }, [note, active]);
+}
+
 /** For tests. */
 export function resetCommandLineForTests() {
   open = false;
   blockers.clear();
+  notes.clear();
   notify();
 }

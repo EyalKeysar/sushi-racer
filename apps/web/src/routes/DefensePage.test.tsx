@@ -10,6 +10,11 @@ import {
   stretch,
   towerPlace,
 } from '../components/defense/maps';
+import {
+  closeCommandLine,
+  openCommandLine,
+  resetCommandLineForTests,
+} from '../commands/commandLineStore';
 import { mockFetch, renderRoutes } from '../test/utils';
 import { DefensePage } from './DefensePage';
 
@@ -64,6 +69,7 @@ describe('DefensePage', () => {
   });
   afterEach(() => {
     cleanup();
+    resetCommandLineForTests();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     localStorage.clear();
@@ -125,6 +131,21 @@ describe('DefensePage', () => {
     await wait(60_000);
     type(waiting[0]!);
     expect(words()).toEqual(waiting);
+    escape();
+    expect(screen.queryByText('Paused')).toBeNull();
+  });
+
+  it('pauses a wave while the command line is open, until you resume', async () => {
+    await open();
+    type('ready');
+    await wait(100);
+    act(() => void openCommandLine());
+    expect(screen.getByText('Paused')).toBeInTheDocument();
+    const waiting = words();
+    await wait(60_000);
+    act(() => closeCommandLine());
+    expect(words()).toEqual(waiting);
+    expect(screen.getByText('Paused')).toBeInTheDocument();
     escape();
     expect(screen.queryByText('Paused')).toBeNull();
   });

@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resetCommandLineForTests } from '../../commands/commandLineStore';
+import { resetCommandLineForTests, useCommandLineNote } from '../../commands/commandLineStore';
 import { useCommands } from '../../commands/useCommands';
 import { keysTaken, resetKeysForTests } from '../../lib/keyboard';
 import { DailyPage } from '../../routes/DailyPage';
@@ -50,6 +50,11 @@ const ctrlK = () =>
     () =>
       void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'k', ctrlKey: true }),
   );
+
+function RacingPage({ racing }: { racing: boolean }) {
+  useCommandLineNote('The race is still going.', racing);
+  return <h1>Racing</h1>;
+}
 
 function open(routes = [{ path: '/', element: <TestPage /> }], path = '/') {
   vi.stubGlobal('fetch', mockFetch({}));
@@ -144,6 +149,18 @@ describe('the command line', () => {
       'wvae',
       'wav left',
     ]);
+  });
+
+  it('says when a shared race goes on behind it', () => {
+    const view = open([{ path: '/', element: <RacingPage racing /> }]);
+    ctrlK();
+    expect(panel()).toHaveAccessibleDescription('The race is still going.');
+    view.unmount();
+    resetCommandLineForTests();
+    open([{ path: '/', element: <RacingPage racing={false} /> }]);
+    ctrlK();
+    expect(panel()).toHaveFocus();
+    expect(screen.queryByText('The race is still going.')).toBeNull();
   });
 
   it('stays shut during the Daily Special try and opens on its result', async () => {

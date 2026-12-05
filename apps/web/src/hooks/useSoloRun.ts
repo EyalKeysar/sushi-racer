@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { accuracy, typedLength, wpm, type EngineState } from '@sushi/shared';
+import { usePauseSignal } from './usePauseSignal';
 import { useTypingEngine, type TypingEngine } from './useTypingEngine';
 
-export type SoloPhase = 'idle' | 'countdown' | 'racing' | 'finished' | 'failed';
+/** `paused`: only for a pausable run, while the tab is hidden or the command line is open */
+export type SoloPhase = 'idle' | 'countdown' | 'racing' | 'paused' | 'finished' | 'failed';
 
 export interface SoloResult {
   wpm: number;
@@ -29,10 +31,12 @@ export interface SoloRunOptions {
   countdownMs: number;
   /** called once per run, at the finishing keystroke */
   onFinish?: (result: SoloResult, state: EngineState) => void;
+  /** stops for a hidden tab or the command line, then counts down again (not the daily try) */
+  pausable?: boolean;
 }
 
 /** One typist, one text: countdown, typing and the finish (ARCH §15.4). */
-export function useSoloRun({ countdownMs, onFinish }: SoloRunOptions): SoloRun {
+export function useSoloRun({ countdownMs, onFinish, pausable = false }: SoloRunOptions): SoloRun {
   const [phase, setPhase] = useState<SoloPhase>('idle');
   const [text, setText] = useState('');
   const [goAt, setGoAt] = useState<number | null>(null);
@@ -42,6 +46,8 @@ export function useSoloRun({ countdownMs, onFinish }: SoloRunOptions): SoloRun {
   const resetEngine = engine.reset;
   const goTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reported = useRef(false);
+  /** ms already typed when a pause began; the clock carries on from here */
+  const carried = useRef(0);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
@@ -52,26 +58,48 @@ export function useSoloRun({ countdownMs, onFinish }: SoloRunOptions): SoloRun {
 
   useEffect(() => clearGoTimer, [clearGoTimer]);
 
+  const goIn = useCallback(
+    (ms: number) => {
+      clearGoTimer();
+      goTimer.current = setTimeout(() => {
+        setPerfGo(performance.now() - carried.current);
+        setPhase('racing');
+      }, ms);
+    },
+    [clearGoTimer],
+  );
+
   const start = useCallback(
     (nextText: string) => {
-      clearGoTimer();
       reported.current = false;
+      carried.current = 0;
       setText(nextText);
       resetEngine(nextText);
       setResult(null);
       setPerfGo(null);
       setGoAt(Date.now() + countdownMs);
       setPhase('countdown');
-      goTimer.current = setTimeout(() => {
-        setPerfGo(performance.now());
-        setPhase('racing');
-      }, countdownMs);
+      goIn(countdownMs);
     },
-    [countdownMs, clearGoTimer, resetEngine],
+    [countdownMs, goIn, resetEngine],
   );
 
+  // the paused time never reaches the clock: GO moves on by it
+  const pause = usePauseSignal() && pausable;
+  useEffect(() => {
+    if (pause && (phase === 'countdown' || phase === 'racing')) {
+      clearGoTimer();
+      if (phase === 'racing' && perfGo !== null) carried.current = performance.now() - perfGo;
+      setPhase('paused');
+    } else if (!pause && phase === 'paused') {
+      setGoAt(Date.now() + countdownMs);
+      setPhase('countdown');
+      goIn(countdownMs);
+    }
+  }, [pause, phase, perfGo, countdownMs, clearGoTimer, goIn]);
+
   const fail = useCallback(() => {
-    setPhase((p) => (p === 'racing' ? 'failed' : p));
+    setPhase((p) => (p === 'racing' || p === 'paused' ? 'failed' : p));
   }, []);
 
   const stop = useCallback(() => {

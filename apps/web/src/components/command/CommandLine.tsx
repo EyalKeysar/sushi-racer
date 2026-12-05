@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { builtinCommands } from '../../commands/builtins';
-import { closeCommandLine, useCommandLineOpen } from '../../commands/commandLineStore';
+import {
+  closeCommandLine,
+  useCommandLineNoteText,
+  useCommandLineOpen,
+} from '../../commands/commandLineStore';
 import { useCommandsApi } from '../../commands/CommandsContext';
 import { addToHistory, loadHistory } from '../../commands/history';
 import type { Outcome } from '../../commands/registry';
@@ -19,11 +23,13 @@ type Pending = Extract<Outcome, { kind: 'confirm' }>;
 export function CommandLine() {
   useCommandLineShortcut();
   const open = useCommandLineOpen();
+  const note = useCommandLineNoteText();
   const api = useCommandsApi();
   const toast = useToast();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
+  const noteId = useId();
   const [line, setLine] = useState('');
   const [selected, setSelected] = useState(-1);
   const [browsing, setBrowsing] = useState(-1);
@@ -185,6 +191,7 @@ export function CommandLine() {
                 aria-label={pending ? pending.question : 'Command'}
                 aria-expanded={suggestions.length > 0}
                 aria-controls={listId}
+                aria-describedby={note ? noteId : undefined}
                 aria-autocomplete="list"
                 aria-activedescendant={selected >= 0 ? optionId(selected) : undefined}
                 value={line}
@@ -203,6 +210,14 @@ export function CommandLine() {
               />
             </div>
           </div>
+          {note && (
+            <p
+              id={noteId}
+              className="border-t border-border bg-surface-2 px-4 py-2 text-sm font-medium"
+            >
+              {note}
+            </p>
+          )}
           {suggestions.length > 0 && (
             <Suggestions id={listId} items={suggestions} selected={selected} onPick={take} />
           )}

@@ -13,6 +13,7 @@ import {
   type TowerKind,
 } from '@sushi/shared';
 import { useReducedMotion } from './useMediaQuery';
+import { usePauseSignal } from './usePauseSignal';
 import { useTargetTyping } from './useTargetTyping';
 
 const TICK_MS = 50;
@@ -160,16 +161,11 @@ export function useDefense(options: DefenseOptions) {
     return () => clearInterval(t);
   }, [running, reduced, change]);
 
-  // a hidden tab pauses a wave
+  // a hidden tab or the command line pauses a wave; it waits for you to resume
+  const pause = usePauseSignal();
   useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden' && gameRef.current.phase === 'WAVE') {
-        setPaused(true);
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
+    if (pause && gameRef.current.phase === 'WAVE') setPaused(true);
+  }, [pause]);
 
   return {
     game,

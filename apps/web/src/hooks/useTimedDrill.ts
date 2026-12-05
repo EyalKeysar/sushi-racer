@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mulberry32, PRACTICE_COUNTDOWN_MS, TEXT_REFILL_BELOW, type Rng } from '@sushi/shared';
+import { usePauseSignal } from './usePauseSignal';
 import { useTypingEngine } from './useTypingEngine';
 
 const CHUNK_CHARS = 300;
@@ -18,10 +19,12 @@ export function useTimedDrill({
   write,
   countdownMs = PRACTICE_COUNTDOWN_MS,
 }: TimedDrillOptions) {
-  const [phase, setPhase] = useState<'countdown' | 'running' | 'done'>('countdown');
+  const [phase, setPhase] = useState<'countdown' | 'running' | 'paused' | 'done'>('countdown');
   const [perfGo, setPerfGo] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const [goAt] = useState(() => Date.now() + countdownMs);
+  const [goAt, setGoAt] = useState(() => Date.now() + countdownMs);
+  /** ms already typed when a pause began; the clock carries on from here */
+  const carried = useRef(0);
   const writeRef = useRef(write);
   writeRef.current = write;
   const [rng] = useState(() => mulberry32(Math.floor(Math.random() * 2 ** 32)));
@@ -39,7 +42,7 @@ export function useTimedDrill({
     if (phase !== 'countdown') return;
     const t = setTimeout(
       () => {
-        setPerfGo(performance.now());
+        setPerfGo(performance.now() - carried.current);
         setPhase('running');
       },
       Math.max(0, goAt - Date.now()),
@@ -56,6 +59,18 @@ export function useTimedDrill({
     }, TICK_MS);
     return () => clearInterval(t);
   }, [phase, perfGo, durationMs]);
+
+  // a hidden tab or the command line stops the clock; coming back counts down again
+  const pause = usePauseSignal();
+  useEffect(() => {
+    if (pause && (phase === 'countdown' || phase === 'running')) {
+      if (phase === 'running' && perfGo !== null) carried.current = performance.now() - perfGo;
+      setPhase('paused');
+    } else if (!pause && phase === 'paused') {
+      setGoAt(Date.now() + countdownMs);
+      setPhase('countdown');
+    }
+  }, [pause, phase, perfGo, countdownMs]);
 
   return { phase, goAt, elapsed, remainingMs: durationMs - elapsed, engine };
 }

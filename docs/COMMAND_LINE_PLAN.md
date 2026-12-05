@@ -257,7 +257,7 @@ suggestions and refused with a reason (`Sign in to use profile.`).
 **Tests:** open and close with focus return; Tab completion; history; a result is announced; `/`
 in a typing input types `/`; `Ctrl+K` does nothing during the daily try and works on its result.
 
-## [ ] K05 – Solo games pause
+## [x] K05 – Solo games pause
 
 **Goal:** Opening the command line pauses every solo game (§2.3).
 

@@ -14,6 +14,7 @@ import { CountdownOverlay } from '../race/CountdownOverlay';
 import { Track } from '../race/Track';
 import { TypingPanel } from '../race/TypingPanel';
 import { Card } from '../ui/Card';
+import { PausedOverlay } from '../ui/PausedOverlay';
 
 export interface SoloStageProps {
   run: SoloRun;
@@ -37,6 +38,7 @@ const RACER_STATUS: Record<SoloPhase, RacerStatus> = {
   idle: 'WAITING',
   countdown: 'WAITING',
   racing: 'RACING',
+  paused: 'RACING',
   finished: 'FINISHED',
   failed: 'DNF',
 };
@@ -45,6 +47,7 @@ const TRACK_STATUS: Record<SoloPhase, RaceStatus> = {
   idle: 'COUNTDOWN',
   countdown: 'COUNTDOWN',
   racing: 'RACING',
+  paused: 'RACING',
   finished: 'FINISHED',
   failed: 'FINISHED',
 };
@@ -101,7 +104,7 @@ export function SoloStage(props: SoloStageProps) {
 
       {between}
 
-      <Card>
+      <Card className="relative">
         <TypingPanel
           ref={inputRef}
           engine={engine}
@@ -111,11 +114,12 @@ export function SoloStage(props: SoloStageProps) {
           kind={kind}
           finishedSlot={finishedSlot}
           fog={
-            fog && (run.phase === 'countdown' || run.phase === 'racing')
-              ? { level: fog, msSinceGo: run.phase === 'racing' ? elapsed : null }
+            fog && ['countdown', 'racing', 'paused'].includes(run.phase)
+              ? { level: fog, msSinceGo: run.perfGo === null ? null : elapsed }
               : undefined
           }
         />
+        {run.phase === 'paused' && <PausedOverlay />}
       </Card>
     </>
   );

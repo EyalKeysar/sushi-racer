@@ -8,6 +8,7 @@ import {
   type ChaserState,
 } from '@sushi/shared';
 import { apiGet, apiPost } from '../lib/api';
+import { usePauseSignal } from './usePauseSignal';
 import { useSaveHistory } from './useSaveHistory';
 import { useTypingEngine } from './useTypingEngine';
 
@@ -116,19 +117,16 @@ export function useEndless(countdownMs = PRACTICE_COUNTDOWN_MS) {
     return () => clearInterval(t);
   }, [phase]);
 
-  // a hidden tab pauses; coming back counts down again
+  // a hidden tab or the command line pauses; coming back counts down again
+  const pause = usePauseSignal();
   useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        setPhase((p) => (p === 'running' || p === 'countdown' ? 'paused' : p));
-      } else if (phase === 'paused') {
-        setGoAt(Date.now() + countdownMs);
-        setPhase('countdown');
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [phase, countdownMs]);
+    if (pause) {
+      setPhase((p) => (p === 'running' || p === 'countdown' ? 'paused' : p));
+    } else if (phase === 'paused') {
+      setGoAt(Date.now() + countdownMs);
+      setPhase('countdown');
+    }
+  }, [pause, phase, countdownMs]);
 
   // one result per game
   const reported = useRef(0);

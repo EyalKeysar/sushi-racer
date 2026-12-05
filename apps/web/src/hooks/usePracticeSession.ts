@@ -5,7 +5,8 @@ import { useSaveHistory } from './useSaveHistory';
 import { useSoloRun, type SoloResult, type SoloRun } from './useSoloRun';
 import type { TypingEngine } from './useTypingEngine';
 
-export type PracticePhase = 'loading' | 'countdown' | 'racing' | 'finished' | 'failed' | 'error';
+export type PracticePhase =
+  'loading' | 'countdown' | 'racing' | 'paused' | 'finished' | 'failed' | 'error';
 
 export type PracticeResult = SoloResult;
 
@@ -61,6 +62,7 @@ export function usePracticeSession(
 
   const run = useSoloRun({
     countdownMs,
+    pausable: true,
     onFinish: (result, state) => {
       if (!passage) return;
       setSaveStatus({ state: 'saving' });
