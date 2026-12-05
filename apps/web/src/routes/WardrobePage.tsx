@@ -8,7 +8,6 @@ import {
   SLOT_NAMES,
   unlockedBy,
   type AchievementsDTO,
-  type CosmeticSlot,
   type Loadout,
   type SushiKind,
 } from '@sushi/shared';
@@ -19,14 +18,8 @@ import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
-
-/** `loadout` with the slot set to the item, or emptied */
-function wear(loadout: Loadout, slot: CosmeticSlot, item: string | null): Loadout {
-  const next: Record<string, string> = { ...loadout };
-  if (item === null) delete next[slot];
-  else next[slot] = item;
-  return next as Loadout;
-}
+import { wardrobeCommands, wear } from '../commands/pages/collection';
+import { useCommands } from '../commands/useCommands';
 
 function Preview({ kind, loadout }: { kind: SushiKind; loadout: Loadout }) {
   return (
@@ -48,6 +41,21 @@ export function WardrobePage() {
   const [draft, setDraft] = useState<Loadout | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const current = draft ?? identity?.cosmetics ?? {};
+  useCommands(
+    identity && data
+      ? wardrobeCommands({
+          account,
+          unlocked: new Set(data.earned.map((e) => e.id)),
+          loadout: current,
+          apply: async (next) => {
+            setNote(null);
+            setDraft(next);
+            await setLoadout(next);
+          },
+        })
+      : [],
+  );
 
   if (error) return <p role="alert">{error.message}</p>;
   if (!identity || !data) return <Spinner />;

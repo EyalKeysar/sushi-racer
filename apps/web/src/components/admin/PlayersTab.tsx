@@ -83,10 +83,13 @@ function PlayerDialog({
   );
 }
 
-export function PlayersTab() {
-  const [draft, setDraft] = useState('');
-  const [query, setQuery] = useState({ q: '', page: 1 });
-  const [pending, setPending] = useState<Pending | null>(null);
+/** `resetFor`: an account whose password form opens at once (from the command line) */
+export function PlayersTab({ resetFor = null }: { resetFor?: AdminUserRow | null }) {
+  const [draft, setDraft] = useState(resetFor?.username ?? '');
+  const [query, setQuery] = useState({ q: resetFor?.username ?? '', page: 1 });
+  const [pending, setPending] = useState<Pending | null>(
+    resetFor ? { action: 'password', user: resetFor } : null,
+  );
   const { data, error, reload } = useApi<AdminUsersDTO>(
     `/api/admin/users?page=${query.page}${query.q ? `&q=${encodeURIComponent(query.q)}` : ''}`,
   );

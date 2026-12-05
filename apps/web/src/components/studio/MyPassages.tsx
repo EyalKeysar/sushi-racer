@@ -7,6 +7,8 @@ import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { useToast } from '../ui/Toast';
 import { DRAFTS_PER_PAGE } from './ReviewList';
+import { numbered } from '../../commands/page';
+import { useCommands } from '../../commands/useCommands';
 
 /** The studio passages you can manage. Remount (change `key`) to reload. */
 export function MyPassages() {
@@ -34,6 +36,32 @@ export function MyPassages() {
       toast.show(e instanceof Error ? e.message : 'Could not delete');
     }
   }
+
+  const pick = (n: unknown) => all[Number(n) - 1];
+  useCommands(
+    all.length > 0
+      ? [
+          {
+            id: 'delete',
+            words: ['delete', 'disable'],
+            summary: 'Delete one of your passages (one used in races is switched off)',
+            group: 'page',
+            args: [
+              {
+                name: 'passage',
+                kind: 'choice',
+                choices: () => numbered(all.map((p) => `${p.title}: ${p.text.slice(0, 40)}`)),
+              },
+            ],
+            confirm: ({ passage }) => `Delete “${pick(passage)?.title ?? ''}”?`,
+            run: async ({ passage }) => {
+              const p = pick(passage);
+              if (p) await remove(p);
+            },
+          },
+        ]
+      : [],
+  );
 
   return (
     <Card className="flex flex-col gap-3">

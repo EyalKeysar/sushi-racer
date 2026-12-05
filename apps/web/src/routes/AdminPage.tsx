@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import type { AdminUserRow } from '@sushi/shared';
+import { adminCommands } from '../commands/pages/admin';
+import { useCommands } from '../commands/useCommands';
 import { LiveTab } from '../components/admin/LiveTab';
 import { NoticeTab } from '../components/admin/NoticeTab';
 import { PassagesTab } from '../components/admin/PassagesTab';
@@ -25,7 +28,19 @@ type Tab = (typeof TABS)[number]['value'];
 
 function ControlRoom() {
   const [tab, setTab] = useState<Tab>('live');
+  /** the account whose password form the command line opened, and how often it did */
+  const [reset, setReset] = useState<{ user: AdminUserRow; n: number } | null>(null);
   const { Panel } = TABS.find((t) => t.value === tab) ?? TABS[0];
+  useCommands(
+    adminCommands({
+      tabs: TABS,
+      setTab: (t) => setTab(t as Tab),
+      resetPassword: (user) => {
+        setReset((r) => ({ user, n: (r?.n ?? 0) + 1 }));
+        setTab('players');
+      },
+    }),
+  );
   return (
     <div className="flex flex-col gap-6">
       <h1 tabIndex={-1} className="font-display text-[1.75rem] leading-9 font-semibold">
@@ -34,7 +49,7 @@ function ControlRoom() {
       <div className="overflow-x-auto">
         <Tabs label="Control room" options={[...TABS]} value={tab} onChange={setTab} />
       </div>
-      <Panel />
+      {tab === 'players' && reset ? <PlayersTab key={reset.n} resetFor={reset.user} /> : <Panel />}
     </div>
   );
 }

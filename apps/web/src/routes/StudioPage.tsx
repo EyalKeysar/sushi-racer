@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { validatePassage, type StudioPreviewDTO } from '@sushi/shared';
-import { ImportForm } from '../components/studio/ImportForm';
+import { ImportForm, STUDIO_FILE_ID, STUDIO_TEXT_ID } from '../components/studio/ImportForm';
+import { action } from '../commands/page';
+import { useCommands } from '../commands/useCommands';
 import { MyPassages } from '../components/studio/MyPassages';
 import { PublishForm, type PublishDetails } from '../components/studio/PublishForm';
 import { DRAFTS_PER_PAGE, ReviewList, type Draft } from '../components/studio/ReviewList';
@@ -51,6 +53,28 @@ function Studio() {
     }
     setBusy(null);
   }
+
+  useCommands([
+    action(
+      ['new'],
+      'Start again with new text',
+      () => {
+        setDrafts(null);
+        setRound((r) => r + 1);
+        // the import form is remounted: reach for its text box once it is there
+        setTimeout(() => document.getElementById(STUDIO_TEXT_ID)?.focus());
+      },
+      {
+        confirm: () =>
+          drafts && drafts.length > 0
+            ? `Throw away the ${drafts.length} passages you are checking?`
+            : null,
+      },
+    ),
+    action(['import'], 'Choose a .txt file to import', () =>
+      document.getElementById(STUDIO_FILE_ID)?.click(),
+    ),
+  ]);
 
   function showInvalid() {
     const first = drafts?.findIndex((d) => validatePassage(d) !== null) ?? -1;

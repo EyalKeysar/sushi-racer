@@ -10,6 +10,8 @@ import { Spinner } from '../components/ui/Spinner';
 import { StatTile } from '../components/ui/StatTile';
 import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
+import { PROFILE_CHART_ID, PROFILE_RACES_ID, profileCommands } from '../commands/pages/boards';
+import { useCommands } from '../commands/useCommands';
 import { formatAcc, formatWpm } from '../lib/format';
 
 /** /u/:username (DESIGN §4.9, PRD US-06) */
@@ -19,6 +21,7 @@ export function ProfilePage() {
   const { data, error, loading, reload } = useApi<{ profile: ProfileDTO }>(
     `/api/users/${encodeURIComponent(username)}`,
   );
+  useCommands(data ? profileCommands() : []);
 
   if (loading) {
     return (
@@ -72,11 +75,13 @@ export function ProfilePage() {
         />
         <StatTile label="Practice races" value={p.practiceRaces} />
       </Card>
-      <Card className="flex flex-col gap-3">
+      <Card id={PROFILE_CHART_ID} tabIndex={-1} className="flex flex-col gap-3">
         <h2 className="font-display text-xl font-semibold">WPM history (last 50)</h2>
         <WpmChart points={p.chart} />
       </Card>
-      <RecentRaces rows={p.recent} />
+      <div id={PROFILE_RACES_ID} tabIndex={-1}>
+        <RecentRaces rows={p.recent} />
+      </div>
       {own && <DeleteHistory />}
     </div>
   );

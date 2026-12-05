@@ -1,3 +1,4 @@
+import { focusAfterCommandLine, isCommandLineOpen } from './commandLineStore';
 import type { Choice, Command } from './types';
 
 /**
@@ -36,3 +37,13 @@ export function action(
 /** `1`, `2`… for a list, each with what it stands for */
 export const numbered = (labels: readonly string[]): Choice[] =>
   labels.map((summary, i) => ({ value: String(i + 1), summary }));
+
+/** Scrolls a part of the page into view and moves focus to it (it needs `tabIndex={-1}`). */
+export function reveal(id: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView?.({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+  if (isCommandLineOpen()) focusAfterCommandLine(el);
+  else el.focus({ preventScroll: true });
+}

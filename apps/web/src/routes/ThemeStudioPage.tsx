@@ -12,6 +12,8 @@ import { Card } from '../components/ui/Card';
 import { useIdentity } from '../context/IdentityContext';
 import { usePrefs } from '../context/PrefsContext';
 import { useThemeDraft } from '../hooks/useThemeDraft';
+import { themeStudioCommands } from '../commands/pages/themeStudio';
+import { useCommands } from '../commands/useCommands';
 import { CLASSIC_THEMES } from '../themes/classic';
 import { localThemeId } from '../themes/custom';
 
@@ -26,6 +28,18 @@ export function ThemeStudioPage() {
   const parsed = parseThemeSpec(draft);
   const invalid = 'error' in parsed ? parsed.error : null;
   const problems = contrastProblems(draft.colors);
+  useCommands(
+    themeStudioCommands({
+      draft,
+      change: studio.change,
+      account,
+      invalid,
+      saved,
+      save: studio.save,
+      use: studio.use,
+      remove: studio.remove,
+    }),
+  );
 
   return (
     <div className="flex flex-col gap-6">

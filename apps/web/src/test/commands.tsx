@@ -15,7 +15,7 @@ export function WithCommands({ children }: { children: ReactNode }) {
 }
 
 async function enter(text: string) {
-  const input = screen.getByRole('combobox', { name: /^Command$|Type y to confirm/ });
+  const input = screen.getByPlaceholderText(/^Type a command|^Type y to confirm/);
   fireEvent.change(input, { target: { value: text } });
   await act(async () => {
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -29,7 +29,7 @@ async function enter(text: string) {
 export async function command(line: string): Promise<string> {
   act(() => void openCommandLine());
   await enter(line);
-  if (screen.queryByRole('combobox', { name: /Type y to confirm/ })) await enter('y');
+  if (screen.queryByPlaceholderText('Type y to confirm')) await enter('y');
   if (!isCommandLineOpen()) return '';
   const items = within(screen.getByRole('list', { name: 'Results' })).getAllByRole('listitem');
   const said = [...items.at(-1)!.querySelectorAll('p')].at(-1)?.textContent ?? '';

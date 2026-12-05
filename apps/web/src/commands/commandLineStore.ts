@@ -41,6 +41,23 @@ export function closeCommandLine() {
   notify();
 }
 
+let focusNext: HTMLElement | null = null;
+
+/**
+ * Where the focus goes when the command line closes: a part of the page a command showed. The page
+ * is inert behind the open line, so it cannot take the focus before.
+ */
+export function focusAfterCommandLine(el: HTMLElement) {
+  focusNext = el;
+}
+
+/** the element `focusAfterCommandLine` asked for, once */
+export function takeFocusAfterCommandLine(): HTMLElement | null {
+  const el = focusNext;
+  focusNext = null;
+  return el;
+}
+
 export function useCommandLineOpen(): boolean {
   return useSyncExternalStore(subscribe, isCommandLineOpen, isCommandLineOpen);
 }
@@ -93,5 +110,6 @@ export function resetCommandLineForTests() {
   open = false;
   blockers.clear();
   notes.clear();
+  focusNext = null;
   notify();
 }

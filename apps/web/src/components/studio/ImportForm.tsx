@@ -11,6 +11,10 @@ export interface ImportFormProps {
 }
 
 /** Step 1: paste text, or choose a text file. */
+/** ids the passage studio's commands reach for */
+export const STUDIO_TEXT_ID = 'studio-text';
+export const STUDIO_FILE_ID = 'studio-file';
+
 export function ImportForm({ busy, onPreview }: ImportFormProps) {
   const [pasted, setPasted] = useState('');
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
@@ -60,6 +64,7 @@ export function ImportForm({ busy, onPreview }: ImportFormProps) {
           <label className="flex flex-col gap-1 text-sm font-medium">
             Text
             <textarea
+              id={STUDIO_TEXT_ID}
               rows={8}
               value={pasted}
               onChange={(e) => {
@@ -72,7 +77,13 @@ export function ImportForm({ busy, onPreview }: ImportFormProps) {
         )}
         <label className="flex flex-col gap-1 text-sm font-medium">
           Choose a .txt file
-          <input type="file" accept=".txt,text/plain" onChange={choose} className="text-sm" />
+          <input
+            id={STUDIO_FILE_ID}
+            type="file"
+            accept=".txt,text/plain"
+            onChange={choose}
+            className="text-sm"
+          />
         </label>
         {error && (
           <p role="alert" className="text-error">

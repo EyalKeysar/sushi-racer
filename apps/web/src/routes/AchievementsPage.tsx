@@ -4,6 +4,8 @@ import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
+import { achievementCardId, achievementCommands } from '../commands/pages/collection';
+import { useCommands } from '../commands/useCommands';
 
 /** "skin:dragon-roll" → "Sushi: Dragon roll" */
 function rewardName(reward: string): string {
@@ -16,6 +18,15 @@ function rewardName(reward: string): string {
 export function AchievementsPage() {
   const { identity } = useIdentity();
   const { data, error } = useApi<AchievementsDTO>(identity ? '/api/achievements' : null);
+  useCommands(
+    data
+      ? achievementCommands((id) => {
+          const a = ACHIEVEMENTS.find((x) => x.id === id)!;
+          if (data.earned.some((e) => e.id === id)) return 'Earned.';
+          return `${Math.min(a.atLeast, Math.floor(data.stats[a.stat]))}/${a.atLeast} so far.`;
+        })
+      : [],
+  );
 
   if (error) return <p role="alert">{error.message}</p>;
   if (!identity || !data) return <Spinner />;
@@ -47,7 +58,7 @@ export function AchievementsPage() {
           const have = earned.has(a.id);
           const value = have ? a.atLeast : Math.min(a.atLeast, Math.floor(data.stats[a.stat]));
           return (
-            <li key={a.id}>
+            <li key={a.id} id={achievementCardId(a.id)} tabIndex={-1}>
               <Card className={`flex h-full flex-col gap-2 ${have ? 'border-primary' : ''}`}>
                 <h2 className="font-display text-lg font-semibold">
                   {a.name}

@@ -8,6 +8,8 @@ import { Card } from '../components/ui/Card';
 import { Tabs } from '../components/ui/Tabs';
 import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
+import { leaderboardCommands } from '../commands/pages/boards';
+import { useCommands } from '../commands/useCommands';
 import { formatAcc, formatWpm } from '../lib/format';
 
 type Board = 'best' | 'avg';
@@ -78,6 +80,7 @@ export function LeaderboardPage() {
       { replace: true },
     );
   };
+  useCommands(leaderboardCommands(select));
 
   const myName = identity?.kind === 'user' ? identity.displayName : null;
   const outside = data?.you && !data.rows.some((r) => r.username === data.you?.username);

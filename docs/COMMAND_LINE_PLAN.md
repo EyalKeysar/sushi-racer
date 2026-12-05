@@ -304,7 +304,7 @@ the results components.
 
 **Tests:** per page, one test that plays through using only commands and typing.
 
-## [ ] K08 – Page commands, part 2: the rest
+## [x] K08 – Page commands, part 2: the rest
 
 **Goal:** Leaderboard, profile, wardrobe, achievements, theme studio, passage studio, control room.
 

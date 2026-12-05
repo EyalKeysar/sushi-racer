@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { builtinCommands } from '../../commands/builtins';
 import {
   closeCommandLine,
+  takeFocusAfterCommandLine,
   useCommandLineNoteText,
   useCommandLineOpen,
 } from '../../commands/commandLineStore';
@@ -64,7 +65,10 @@ export function CommandLine() {
       if (typeof el.close === 'function' && el.open) el.close();
       else el.removeAttribute('open');
       release();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      // a part of the page a command showed, or where the focus was before
+      const shown = takeFocusAfterCommandLine();
+      if (shown?.isConnected) shown.focus({ preventScroll: true });
+      else if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [open]);
 
