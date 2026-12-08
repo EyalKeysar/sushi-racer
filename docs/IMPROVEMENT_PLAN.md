@@ -98,7 +98,7 @@ stop them on shutdown or in tests.
 **Tests.** After `dispose()`, `vi.getTimerCount()` is 0 with races in every state. A lobby grace
 timer for a deleted race does nothing.
 
-## [ ] R03 – Graceful shutdown
+## [x] R03 – Graceful shutdown
 
 **Why.** Today `Ctrl+C` closes sockets at once and exits after 3 s. Races in progress vanish
 without a result, and their results may be half written.
@@ -541,3 +541,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R01+R22:** Race and raid timers run through `race/gameTimers.ts` (`GameTimers`), so R22 was done with R01. A failing race is handled in `race/raceFailure.ts`, a raid in `coop/raidFailure.ts`. D1 taken as recommended: `uncaughtException` logs and exits; `launch.mjs` now runs the server as a child process and restarts it (5 times in 10 minutes at most).
 
 - **R02+R33:** `RaceManager` keeps its lobby-grace and results-linger timers per race (cleared in `deleteRace`) and has `dispose()` and `pendingTimers`. The unused `racesById` getter was removed here (R33).
+
+- **R03:** New `src/lifecycle/`: `Closing` (refuses public races, room create/start/rematch and raid create/start/rematch while stopping), `PendingWork` (result saves) and `shutDown()`. D2 taken as recommended (20 s). A real Ctrl+C was not tried by hand; the order of events is unit-tested.

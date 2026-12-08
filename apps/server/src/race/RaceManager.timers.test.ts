@@ -54,3 +54,24 @@ describe('RaceManager timers', () => {
     expect(() => vi.advanceTimersByTime(60_000)).not.toThrow();
   });
 });
+
+describe('RaceManager while the server is closing', () => {
+  let passages: PassageService;
+  beforeAll(async () => {
+    await seedPassages(prisma);
+    passages = new PassageService(prisma);
+    await passages.loadAll();
+  });
+
+  it('refuses public races, new rooms and starts', () => {
+    const m = new RaceManager({
+      emitter: { toSocket: () => {} },
+      passages,
+      timings: { countdownMs: 5000, lobbyFillMs: 8000 },
+    });
+    m.closing.begin();
+    expect(() => m.joinPublic(guest(9), 's9')).toThrow(/closing/);
+    expect(() => m.rooms.create(guest(9))).toThrow(/closing/);
+    m.dispose();
+  });
+});

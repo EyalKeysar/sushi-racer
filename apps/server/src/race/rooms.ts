@@ -26,6 +26,7 @@ export class Rooms {
   ) {}
 
   create(identity: Identity): { code: string } {
+    this.manager.closing.assertOpen();
     const code = generateRoomCode((c) => this.byCode.has(c));
     const race = this.manager.createRace('PRIVATE', code);
     race.creatorKey = humanRacerId(identity);
@@ -97,6 +98,7 @@ export class Rooms {
   }
 
   start(identity: Identity, socketId: string) {
+    this.manager.closing.assertOpen();
     const race = this.hostedLobby(identity, socketId);
     if (race.racers.length < PRIVATE_MIN_TO_START) {
       throw new GameError('BAD_STATE', 'Need at least 2 racers');
@@ -105,6 +107,7 @@ export class Rooms {
   }
 
   rematch(identity: Identity, socketId: string) {
+    this.manager.closing.assertOpen();
     const race = this.hosted(identity, socketId);
     const { promoted } = race.rematch(this.pickPassage(race, race.rules.language));
     const m = this.manager;

@@ -4,6 +4,8 @@ import { createApp } from './app';
 import type { RaidManager } from './coop/RaidManager';
 import type { Deps } from './deps';
 import type { RaceManager } from './race/RaceManager';
+import type { Closing } from './lifecycle/closing';
+import type { PendingWork } from './lifecycle/pendingWork';
 import { createRealtime, type SrServer } from './realtime/io';
 
 /**
@@ -16,11 +18,13 @@ export function createServer(deps: Deps): {
   io: SrServer;
   manager: RaceManager;
   raids: RaidManager;
+  closing: Closing;
+  pending: PendingWork;
 } {
   let handle: http.RequestListener = (_req, res) => res.writeHead(503).end();
   const server = http.createServer((req, res) => handle(req, res));
-  const { io, manager, raids } = createRealtime(server, deps);
+  const { io, manager, raids, closing, pending } = createRealtime(server, deps);
   const app = createApp(deps, { io, manager });
   handle = app;
-  return { server, app, io, manager, raids };
+  return { server, app, io, manager, raids, closing, pending };
 }

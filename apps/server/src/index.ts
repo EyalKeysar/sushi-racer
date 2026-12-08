@@ -3,6 +3,7 @@ import { log } from './logger';
 import { enableWal, prisma } from './db';
 import { PassageService } from './passages/passageService';
 import { createResultRecorder } from './results/recorder';
+import { shutDown } from './lifecycle/shutdown';
 import { createServer } from './server';
 import { createSettings } from './settings/settings';
 
@@ -18,19 +19,36 @@ async function main() {
     results: createResultRecorder(prisma),
     settings: createSettings(prisma),
   };
-  const { server, io } = createServer(deps);
+  const { server, io, manager, raids, closing, pending } = createServer(deps);
 
   server.listen(config.PORT, config.HOST, () => {
     log.info(`Sushi Racer listening on http://${config.HOST}:${config.PORT}`);
   });
 
+  let stopping = false;
   const shutdown = (signal: string) => {
-    log.info('Shutting down', { signal });
-    void io.close();
-    server.close(() => {
-      void prisma.$disconnect().finally(() => process.exit(0));
-    });
-    setTimeout(() => process.exit(0), 3000).unref();
+    // a second Ctrl+C stops at once
+    if (stopping) process.exit(0);
+    stopping = true;
+    log.info('Shutting down: waiting for running games', { signal });
+    void shutDown({
+      closing,
+      pending,
+      gamesRunning: () => manager.stats().racesRunning + raids.fightsRunning,
+      announce: (notice) => {
+        manager.setNotice(notice);
+        io.emit('server:notice', notice);
+      },
+      close: async () => {
+        manager.dispose();
+        raids.dispose();
+        await io.close();
+        server.closeAllConnections();
+        await prisma.$disconnect();
+      },
+    })
+      .catch((err: unknown) => log.error('Shutdown failed', { err: String(err) }))
+      .finally(() => process.exit(0));
   };
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));

@@ -14,6 +14,8 @@ import { RaceManager } from '../race/RaceManager';
 import { saveRaceResults } from '../race/persist';
 import { createRatings } from '../stats/ratings';
 import { log } from '../logger';
+import { Closing } from '../lifecycle/closing';
+import { PendingWork } from '../lifecycle/pendingWork';
 import type { RaceEmitter } from '../race/types';
 import { registerHandlers, type SocketData } from './handlers';
 import { announceUnlocks, tellUnlocks } from './unlocks';
@@ -27,6 +29,10 @@ export interface Realtime {
   io: SrServer;
   manager: RaceManager;
   raids: RaidManager;
+  /** set while shutting down */
+  closing: Closing;
+  /** result saves still being written */
+  pending: PendingWork;
 }
 
 /** ARCH §10 – Socket.IO server on the same origin, authenticated by the identity cookies. */
@@ -49,19 +55,24 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     },
   };
   const ratings = createRatings(deps.prisma);
+  const closing = new Closing();
+  const pending = new PendingWork();
   const manager = new RaceManager({
     emitter,
     ratingOf: (identity) => ratings.get(identity),
     passages: deps.passages,
     timings: deps.config.timings,
-    onRaceFinished: (race) => saveRaceResults(deps.results, race),
+    onRaceFinished: (race) => pending.track(saveRaceResults(deps.results, race)),
+    closing,
     emotesAllowed: async () => (await deps.settings.get()).emotesEnabled,
   });
 
   const raids = new RaidManager({
     emitter,
     ratingOf: (identity) => ratings.get(identity),
-    onEnd: (outcome) => void saveRaid(deps, outcome, (userId, ids) => tellUnlocks(io, userId, ids)),
+    onEnd: (outcome) =>
+      void pending.track(saveRaid(deps, outcome, (userId, ids) => tellUnlocks(io, userId, ids))),
+    closing,
   });
 
   io.use((socket, next) => {
@@ -85,5 +96,5 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     if (notice) socket.emit('server:notice', notice);
   });
   announceUnlocks(io, deps);
-  return { io, manager, raids };
+  return { io, manager, raids, closing, pending };
 }

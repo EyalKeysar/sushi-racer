@@ -9,6 +9,7 @@ import {
 } from '@sushi/shared';
 import { identityKey } from '../auth/identity';
 import { GameError } from '../race/errors';
+import { Closing } from '../lifecycle/closing';
 import { generateRoomCode } from '../race/roomCode';
 import { Raid } from './Raid';
 import type { RaidEmitter, RaidOutcome } from './types';
@@ -18,6 +19,8 @@ export interface RaidManagerOptions {
   ratingOf?: (identity: Identity) => number;
   onEnd?: (outcome: RaidOutcome) => void;
   now?: () => number;
+  /** set while the server shuts down (no new fights) */
+  closing?: Closing;
 }
 
 const DEFAULT_RATING = 40;
@@ -31,9 +34,19 @@ export class RaidManager {
   private readonly players = new Map<string, string>();
   private readonly idle = new Map<string, ReturnType<typeof setTimeout>>();
 
-  constructor(private readonly opts: RaidManagerOptions) {}
+  readonly closing: Closing;
+
+  constructor(private readonly opts: RaidManagerOptions) {
+    this.closing = opts.closing ?? new Closing();
+  }
+
+  /** fights in progress */
+  get fightsRunning() {
+    return [...this.byCode.values()].filter((r) => r.status === 'FIGHT').length;
+  }
 
   create(identity: Identity): { code: string } {
+    this.closing.assertOpen();
     const code = generateRoomCode((c) => this.byCode.has(c));
     const raid: Raid = new Raid({
       code,
@@ -83,6 +96,7 @@ export class RaidManager {
   }
 
   start(socketId: string) {
+    this.closing.assertOpen();
     const { raid, playerId } = this.at(socketId);
     raid.start(playerId);
   }
@@ -102,6 +116,7 @@ export class RaidManager {
   }
 
   rematch(socketId: string) {
+    this.closing.assertOpen();
     const { raid, playerId } = this.at(socketId);
     raid.rematch(playerId);
   }

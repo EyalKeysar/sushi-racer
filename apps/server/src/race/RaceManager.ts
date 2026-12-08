@@ -18,6 +18,7 @@ import { toDTO } from '../passages/passageService';
 import { sendEmote } from './emotes';
 import { GameError } from './errors';
 import { errText, GameTimers } from './gameTimers';
+import { Closing } from '../lifecycle/closing';
 import { log } from '../logger';
 import { humanRacerId, Race } from './Race';
 import { Rooms } from './rooms';
@@ -34,6 +35,8 @@ export interface RaceManagerOptions {
   /** whether bots may send emotes (the server setting) */
   emotesAllowed?: () => boolean | Promise<boolean>;
   now?: () => number;
+  /** set while the server shuts down (no new games) */
+  closing?: Closing;
 }
 
 /** ARCH §12 – registry of live races, matchmaking, socket ↔ racer index. */
@@ -44,6 +47,7 @@ export class RaceManager {
   /** socketId → channelId (racers and spectators) */
   readonly socketIndex = new Map<string, string>();
   readonly rooms: Rooms;
+  readonly closing: Closing;
   /** socketId → identityKey for every connected socket (live stats) */
   private readonly online = new Map<string, string>();
   private readonly now: () => number;
@@ -53,6 +57,7 @@ export class RaceManager {
 
   constructor(private readonly opts: RaceManagerOptions) {
     this.now = opts.now ?? Date.now;
+    this.closing = opts.closing ?? new Closing();
     this.rooms = new Rooms(this, opts.passages, this.now);
   }
 
@@ -85,6 +90,7 @@ export class RaceManager {
   // ---------- public matchmaking (ARCH §12.1) ----------
 
   joinPublic(identity: Identity, socketId: string): RaceSnapshot {
+    this.closing.assertOpen();
     const key = humanRacerId(identity);
     this.detachSpectator(socketId);
     const current = this.raceOf(key);
