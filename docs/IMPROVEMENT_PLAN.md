@@ -407,7 +407,7 @@ of `MODES` that is not already a hero button, linking to it, with a "See all" li
 optional `game` (a `GameKind`). Cards with a `game` show "Your best: N" from
 `/api/games/:game/mine` once loaded (nothing while loading or on error).
 
-## [ ] R27 – Check stored browser data
+## [x] R27 – Check stored browser data
 
 **Why.** `lib/raceStorage.ts` trusts whatever JSON is in session storage (`as T`). Edited or old
 data could break a reload into a race.
@@ -575,3 +575,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R18:** useDocumentTitle sets '<page> · Sushi Racer' on every page; home keeps 'Sushi Racer'. Mode pages use their Play-menu names (Daily Special, Belt Defense, Hungry Chef ABC234, ...), rooms and profiles include the code or name. Admin and Studio set their title inside the allowed view, so a refused visitor sees 'Page not found'.
 
 - **R19:** components/ui/LoadState.tsx has three forms: loading (spinner, 'Loading…' or a label), empty (decorative tamago and a line, optional action) and error (message plus Try again, the DESIGN 4.2 wording). Used by the leaderboard (error and empty; it keeps its skeleton rows per DESIGN), profile, achievements, wardrobe, daily board, game boards, your stats, studio list and all admin tabs, each now with a retry. Admin tables keep their plain 'No ... found' lines; the sushi art felt out of place in a data table. No new wording was needed.
+
+- **R27:** raceStorage now checks what it reads back: isCurrentRace and isEngineSnapshot accept only the exact shape (whole, non-negative counts; no more correct keys than keys). Anything else, including hand-edited or old data, reads as no saved race, so a reload starts fresh instead of breaking. Tests cover ten wrong shapes.
