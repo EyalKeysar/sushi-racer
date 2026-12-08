@@ -415,7 +415,7 @@ data could break a reload into a race.
 **Change.** Small guards (`isCurrentRace`, `isEngineSnapshot`); anything else reads as `null`.
 Tests with wrong shapes.
 
-## [ ] R28 – No polling in hidden tabs
+## [x] R28 – No polling in hidden tabs
 
 **Why.** The home page asks for live stats every 10 s even in a background tab.
 
@@ -581,3 +581,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R29:** Dialog now uses aria-labelledby pointing at its visible heading (useId) instead of repeating the title in aria-label. The accessible name is unchanged, so existing tests that find dialogs by name still pass; a new test checks the link.
 
 - **R30:** public/theme-boot.js (external, so the CSP still forbids inline scripts) runs in <head> before the first paint and puts back the dark class, the last page background and reduce-motion from localStorage sr.boot. PrefsContext saves sr.boot after each theme change (themes/bootColors.ts) and removes the stand-in background once it has applied the real theme. A first visit with no saved data follows the system dark setting. Tests run the real script in jsdom.
+
+- **R28:** useVisibleInterval runs only while the tab is visible and once at once when it shows again. The home page's live stats (every 10 s) and the daily card's countdown (every 30 s) use it, so a background tab sends no requests.

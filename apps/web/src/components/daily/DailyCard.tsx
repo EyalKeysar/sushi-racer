@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import type { DailyStatusDTO } from '@sushi/shared';
 import { useApi } from '../../hooks/useApi';
 import { formatWpm } from '../../lib/format';
 import { buttonClasses } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { useVisibleInterval } from '../../hooks/useVisibleInterval';
 
 /** "Next in 5h 12m" */
 export function timeUntil(target: number, now: number): string {
@@ -21,10 +22,7 @@ function statusLine(d: DailyStatusDTO): string {
 export function DailyCard() {
   const { data, error } = useApi<DailyStatusDTO>('/api/daily');
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, []);
+  useVisibleInterval(() => setNow(Date.now()), 30_000);
 
   return (
     <Card className="flex flex-col items-start">

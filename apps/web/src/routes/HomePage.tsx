@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from '@sushi/shared';
 import { apiGet } from '../lib/api';
@@ -12,6 +12,7 @@ import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
 import { emitAck } from '../hooks/raceJoin';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useVisibleInterval } from '../hooks/useVisibleInterval';
 
 interface LiveStats {
   racesRunning: number;
@@ -21,23 +22,25 @@ interface LiveStats {
 function useLiveStats() {
   const [stats, setStats] = useState<LiveStats | null>(null);
   const [offline, setOffline] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      apiGet<LiveStats>('/api/stats/live')
-        .then((s) => {
-          if (!alive) return;
-          setStats(s);
-          setOffline(false);
-        })
-        .catch(() => alive && setOffline(true));
-    void load();
-    const id = setInterval(() => void load(), 10000);
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
+  const alive = useRef(true);
+  const load = useCallback(() => {
+    apiGet<LiveStats>('/api/stats/live')
+      .then((s) => {
+        if (!alive.current) return;
+        setStats(s);
+        setOffline(false);
+      })
+      .catch(() => alive.current && setOffline(true));
   }, []);
+  useEffect(() => {
+    alive.current = true;
+    load();
+    return () => {
+      alive.current = false;
+    };
+  }, [load]);
+  // R28 – no polling while the tab is in the background
+  useVisibleInterval(load, 10_000);
   return { stats, offline };
 }
 
