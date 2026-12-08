@@ -428,7 +428,7 @@ when it becomes visible again. Used by `HomePage` and `DailyCard`.
 
 **Change.** `aria-labelledby` pointing at the heading (`useId`). Test the accessible name.
 
-## [ ] R30 – No light flash in dark mode
+## [x] R30 – No light flash in dark mode
 
 **Why.** The dark class is set by React, after the script has loaded. Until then a dark-mode
 player sees the light page.
@@ -579,3 +579,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R27:** raceStorage now checks what it reads back: isCurrentRace and isEngineSnapshot accept only the exact shape (whole, non-negative counts; no more correct keys than keys). Anything else, including hand-edited or old data, reads as no saved race, so a reload starts fresh instead of breaking. Tests cover ten wrong shapes.
 
 - **R29:** Dialog now uses aria-labelledby pointing at its visible heading (useId) instead of repeating the title in aria-label. The accessible name is unchanged, so existing tests that find dialogs by name still pass; a new test checks the link.
+
+- **R30:** public/theme-boot.js (external, so the CSP still forbids inline scripts) runs in <head> before the first paint and puts back the dark class, the last page background and reduce-motion from localStorage sr.boot. PrefsContext saves sr.boot after each theme change (themes/bootColors.ts) and removes the stand-in background once it has applied the real theme. A first visit with no saved data follows the system dark setting. Tests run the real script in jsdom.

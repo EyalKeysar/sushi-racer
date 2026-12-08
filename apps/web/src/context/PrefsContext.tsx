@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { ThemeSpec } from '@sushi/shared';
 import { applyTheme } from '../themes/applyTheme';
+import { rememberBootColors } from '../themes/bootColors';
 import { storedTheme, storeTheme } from '../themes/custom';
 import { WORLDS } from '../themes/worlds';
 
@@ -61,6 +62,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     applyTheme(spec);
     if (!spec) document.documentElement.classList.toggle('dark', classicTheme === 'dark');
+    rememberBootColors();
   }, [spec, classicTheme]);
 
   useLayoutEffect(() => {

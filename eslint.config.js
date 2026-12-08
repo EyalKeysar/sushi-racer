@@ -29,6 +29,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
+    // plain scripts the browser loads as they are (R30)
+    files: ['apps/web/public/**/*.js'],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
+  },
+  {
     files: [
       'apps/server/**/*.ts',
       'packages/**/*.ts',
