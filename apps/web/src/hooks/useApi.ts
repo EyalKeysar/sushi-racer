@@ -16,7 +16,8 @@ export function useApi<T>(path: string | null): ApiState<T> {
   useEffect(() => {
     if (path === null) return;
     let alive = true;
-    apiGet<T>(path)
+    const controller = new AbortController();
+    apiGet<T>(path, controller.signal)
       .then((data) => alive && setResult({ path, data, error: null }))
       .catch((e: unknown) => {
         const error =
@@ -25,6 +26,7 @@ export function useApi<T>(path: string | null): ApiState<T> {
       });
     return () => {
       alive = false;
+      controller.abort(); // R10 – the page no longer needs it
     };
   }, [path, attempt]);
 

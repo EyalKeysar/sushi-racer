@@ -205,7 +205,7 @@ header stays. `RouteError` says "Something went wrong in the kitchen.", offers *
 
 **Tests.** A route that throws renders the error screen with the header still present.
 
-## [ ] R10 – Request timeouts
+## [x] R10 – Request timeouts
 
 **Why.** `lib/api.ts` has no timeout, and `useApi` cannot cancel. A server that hangs leaves a
 page loading forever.
@@ -555,3 +555,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R08:** `lib/socketRetry.ts`, used by `IdentityProvider`: only acts when `socket.active` is false (Socket.IO gave up), so normal reconnects are unchanged.
 
 - **R09:** `router.tsx` now exports `pages` (the page list) and `routes` (pages inside `AppShell` behind a pathless route with `errorElement: <RouteError />`).
+
+- **R10:** `apiGet(path, signal?)`; every request gives up after `REQUEST_TIMEOUT_MS` (15 s) with "The kitchen is taking too long. Try again.". A cancelled request rejects with the browser's `AbortError`, which `useApi` ignores.

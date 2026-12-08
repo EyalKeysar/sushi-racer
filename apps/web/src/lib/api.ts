@@ -12,10 +12,48 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** R10 – a request that takes longer than this is given up */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  // one controller for both reasons to stop: our timeout and the caller's signal
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  const cancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener('abort', cancel);
+  try {
+    return await send<T>(method, path, body, controller.signal);
+  } catch (e) {
+    if (timedOut) {
+      throw new ApiError(0, 'INTERNAL', 'The kitchen is taking too long. Try again.');
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
+}
+
+async function send<T>(
+  method: string,
+  path: string,
+  body: unknown,
+  signal: AbortSignal,
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
+      signal,
       method,
       credentials: 'same-origin',
       headers:
@@ -27,7 +65,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
             },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  } catch {
+  } catch (e) {
+    if (signal.aborted) throw e;
     throw new ApiError(0, 'INTERNAL', 'Kitchen is offline. Check your connection.');
   }
   if (res.status === 204) return undefined as T;
@@ -46,6 +85,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
-export const apiGet = <T>(path: string) => request<T>('GET', path);
+export const apiGet = <T>(path: string, signal?: AbortSignal) =>
+  request<T>('GET', path, undefined, signal);
 export const apiPost = <T>(path: string, body: unknown = {}) => request<T>('POST', path, body);
 export const apiPatch = <T>(path: string, body: unknown) => request<T>('PATCH', path, body);
