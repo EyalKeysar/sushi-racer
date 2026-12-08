@@ -445,7 +445,7 @@ dependencies and keep traces of failed browser tests.
 **Change.** `npm audit --omit=dev --audit-level=high` in the check job; upload
 `playwright-report/` when the e2e job fails. Do not push.
 
-## [ ] R32 – Bundle size budget
+## [x] R32 – Bundle size budget
 
 **Why.** Keep R14's gain.
 
@@ -589,3 +589,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R21:** race/idleTimers.ts: IdleTimers<K> with arm (no-op when armed), disarm, clearAll and size; a failing callback is logged, not thrown. Private rooms (keyed by channel id, owned by Rooms) and raid tables (keyed by code) both use it; Race.idleTimer is gone and RaceManager.dispose now also clears room idle timers. Existing tests pass unchanged; idleTimers.test.ts is new.
 
 - **R24:** The server now runs as the node user: the entrypoint starts as root only to hand apps/server/prisma/data and backups to node (so a volume made by an older root image keeps working), then re-runs itself through setpriv with HOME=/home/node. HEALTHCHECK calls /api/health with Node's fetch every 30 s (unhealthy when the database stops answering, R04). docker-compose.yml has init: true and a 30 s stop grace so docker stop reaches the server and R03 can finish races. .dockerignore skips logs/ and release/. NOT TESTED: Docker is not installed on this machine; build and run the image once before relying on it.
+
+- **R32:** scripts/check-bundle.mjs (npm run size) adds up the entry script and the chunks index.html preloads and fails above 600 KB, not the 350 KB written above: R14 measured 563 KB for the first page (211 KB app + 353 KB vendor), so 350 KB could not pass without splitting React itself. Today: 564 KB. CI runs it after the build.
