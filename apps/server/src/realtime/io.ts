@@ -37,6 +37,22 @@ export interface Realtime {
 }
 
 /** ARCH §10 – Socket.IO server on the same origin, authenticated by the identity cookies. */
+/**
+ * R34 – one typed event to one socket. `payload` is already tied to `event` by this signature;
+ * Socket.IO's own emit types add acknowledgement wrappers per event, which TypeScript cannot
+ * follow through a generic event name. Hence this one cast, as narrow as it can be.
+ */
+function emitTo<E extends keyof ServerToClientEvents>(
+  io: SrServer,
+  socketId: string,
+  event: E,
+  payload: Parameters<ServerToClientEvents[E]>[0],
+) {
+  const room = io.to(socketId);
+  const emit = room.emit as (ev: E, p: Parameters<ServerToClientEvents[E]>[0]) => boolean;
+  emit.call(room, event, payload);
+}
+
 export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
   const io: SrServer = new Server(httpServer, {
     path: '/socket.io',
@@ -51,9 +67,7 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
   });
 
   const emitter: RaceEmitter = {
-    toSocket: (socketId, event, payload) => {
-      (io.to(socketId).emit as (ev: string, p: unknown) => boolean)(event, payload);
-    },
+    toSocket: (socketId, event, payload) => emitTo(io, socketId, event, payload),
   };
   const ratings = createRatings(deps.prisma);
   const closing = new Closing();

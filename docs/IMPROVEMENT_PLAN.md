@@ -459,7 +459,7 @@ CI runs it after the build.
 
 **Change.** Delete it.
 
-## [ ] R34 – Typed socket emitter
+## [x] R34 – Typed socket emitter
 
 **Why.** `realtime/io.ts` casts `io.to(id).emit` to an untyped function, so a wrong payload there
 would not be caught.
@@ -593,3 +593,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R32:** scripts/check-bundle.mjs (npm run size) adds up the entry script and the chunks index.html preloads and fails above 600 KB, not the 350 KB written above: R14 measured 563 KB for the first page (211 KB app + 353 KB vendor), so 350 KB could not pass without splitting React itself. Today: 564 KB. CI runs it after the build.
 
 - **R31:** The check job runs npm audit --omit=dev --audit-level=high and npm run size after the build; the e2e job uploads playwright-report/ and test-results/ when it fails. The audit step is continue-on-error for now: it reports four high advisories in shipped dependencies (deepmerge-ts and effect via Prisma's config package, ws inside socket.io-client, zod), and each fix is a major upgrade (Prisma 7, zod 4) for the owner to decide. Not pushed, so CI has not run it.
+
+- **R34:** TypeScript cannot follow Socket.IO's emit types through a generic event name (they wrap each event for acknowledgements), so as allowed the cast stays, but only inside emitTo<E>, whose signature ties the payload to the event, and it is typed by E instead of (string, unknown). A wrong payload at a call site is now a type error.
