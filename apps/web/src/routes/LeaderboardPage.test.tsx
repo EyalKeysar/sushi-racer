@@ -80,4 +80,19 @@ describe('LeaderboardPage', () => {
       'true',
     );
   });
+  it('shows the error with a retry that loads the board', async () => {
+    let calls = 0;
+    const ok = mockFetch({ '/api/leaderboard': { rows: [row(1, 'back_again')], you: null } });
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      calls += 1;
+      if (calls === 1) throw new TypeError('offline');
+      return ok(input, init);
+    });
+    renderRoutes(routes, '/leaderboard');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Kitchen is offline. Check your connection.');
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('back_again')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

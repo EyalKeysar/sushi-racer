@@ -9,6 +9,7 @@ import { useToast } from '../ui/Toast';
 import { DRAFTS_PER_PAGE } from './ReviewList';
 import { numbered } from '../../commands/page';
 import { useCommands } from '../../commands/useCommands';
+import { LoadState } from '../ui/LoadState';
 
 /** The studio passages you can manage. Remount (change `key`) to reload. */
 export function MyPassages() {
@@ -67,13 +68,11 @@ export function MyPassages() {
     <Card className="flex flex-col gap-3">
       <h2 className="font-display text-xl font-semibold">Your passages</h2>
       {error ? (
-        <p role="alert" className="text-error">
-          {error.message}
-        </p>
+        <LoadState state="error" message={error.message} onRetry={reload} />
       ) : !data ? (
-        <p className="text-muted">Loading…</p>
+        <LoadState state="loading" />
       ) : all.length === 0 ? (
-        <p className="text-muted">Nothing published yet.</p>
+        <LoadState state="empty">Nothing published yet.</LoadState>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
           {shown.map((p) => (

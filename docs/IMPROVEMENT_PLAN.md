@@ -327,7 +327,7 @@ screen readers announce nothing new on navigation (WCAG 2.4.2).
 
 **Tests.** A few pages set the expected title; the title follows a route change.
 
-## [ ] R19 – Loading, empty and error states
+## [x] R19 – Loading, empty and error states
 
 **Why.** Each page shows loading and errors its own way; some show nothing while loading, and
 few offer a retry.
@@ -573,3 +573,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R17:** Type-aware lint is on for apps/*/src and packages/*/src with no-floating-promises and no-misused-promises. 35 findings, none a live bug: every async handler already caught its errors or called helpers that return a result instead of throwing. Each now says so with void (React Router's navigate, JSX handlers, the HomePage poll). Full lint went from about 7 s to about 20 s.
 
 - **R18:** useDocumentTitle sets '<page> · Sushi Racer' on every page; home keeps 'Sushi Racer'. Mode pages use their Play-menu names (Daily Special, Belt Defense, Hungry Chef ABC234, ...), rooms and profiles include the code or name. Admin and Studio set their title inside the allowed view, so a refused visitor sees 'Page not found'.
+
+- **R19:** components/ui/LoadState.tsx has three forms: loading (spinner, 'Loading…' or a label), empty (decorative tamago and a line, optional action) and error (message plus Try again, the DESIGN 4.2 wording). Used by the leaderboard (error and empty; it keeps its skeleton rows per DESIGN), profile, achievements, wardrobe, daily board, game boards, your stats, studio list and all admin tabs, each now with a retry. Admin tables keep their plain 'No ... found' lines; the sushi art felt out of place in a data table. No new wording was needed.

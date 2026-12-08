@@ -6,7 +6,6 @@ import { RecentRaces } from '../components/profile/RecentRaces';
 import { WpmChart } from '../components/profile/WpmChart';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { Spinner } from '../components/ui/Spinner';
 import { StatTile } from '../components/ui/StatTile';
 import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
@@ -14,6 +13,7 @@ import { PROFILE_CHART_ID, PROFILE_RACES_ID, profileCommands } from '../commands
 import { useCommands } from '../commands/useCommands';
 import { formatAcc, formatWpm } from '../lib/format';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { LoadState } from '../components/ui/LoadState';
 
 /** /u/:username (DESIGN §4.9, PRD US-06) */
 export function ProfilePage() {
@@ -27,8 +27,8 @@ export function ProfilePage() {
 
   if (loading) {
     return (
-      <Card className="flex items-center gap-3 text-muted">
-        <Spinner /> Loading profile…
+      <Card>
+        <LoadState state="loading" label="Loading profile…" />
       </Card>
     );
   }

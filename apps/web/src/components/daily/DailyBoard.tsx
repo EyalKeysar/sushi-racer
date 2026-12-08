@@ -6,6 +6,7 @@ import { formatAcc, formatWpm } from '../../lib/format';
 import { Sushi } from '../sushi/Sushi';
 import { Card } from '../ui/Card';
 import { Tabs } from '../ui/Tabs';
+import { LoadState } from '../ui/LoadState';
 
 type Day = 'today' | 'yesterday';
 
@@ -36,11 +37,11 @@ function Row({ row, you }: { row: DailyBoardRow; you: boolean }) {
 }
 
 function Table({ day }: { day: Day }) {
-  const { data, error } = useApi<DailyBoardDTO>(`/api/daily/board?day=${day}`);
-  if (error) return <p className="text-muted">{error.message}</p>;
-  if (!data) return <p className="text-muted">Loading…</p>;
+  const { data, error, reload } = useApi<DailyBoardDTO>(`/api/daily/board?day=${day}`);
+  if (error) return <LoadState state="error" message={error.message} onRetry={reload} />;
+  if (!data) return <LoadState state="loading" />;
   if (data.rows.length === 0) {
-    return <p className="text-muted">No one with an account has finished this one yet.</p>;
+    return <LoadState state="empty">No one with an account has finished this one yet.</LoadState>;
   }
   const { rows, you } = data;
   const outside = you && !rows.some((r) => r.rank === you.rank);

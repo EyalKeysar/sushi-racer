@@ -5,12 +5,13 @@ import { useApi } from '../../hooks/useApi';
 import { formatWpm } from '../../lib/format';
 import { buttonClasses } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { LoadState } from '../ui/LoadState';
 
 /** DESIGN §4.1 – the home page "Your stats" card (guest and user variants). */
 export function YourStats() {
   const { identity } = useIdentity();
   const username = identity?.kind === 'user' ? identity.displayName : null;
-  const { data, error } = useApi<{ profile: ProfileDTO }>(
+  const { data, error, reload } = useApi<{ profile: ProfileDTO }>(
     username ? `/api/users/${encodeURIComponent(username)}` : null,
   );
   const p = data?.profile;
@@ -26,9 +27,9 @@ export function YourStats() {
           </Link>
         </>
       ) : error ? (
-        <p className="mt-2 text-muted">Couldn&apos;t load your stats.</p>
+        <LoadState className="mt-2" state="error" message={error.message} onRetry={reload} />
       ) : !p ? (
-        <p className="mt-2 text-muted">Loading…</p>
+        <LoadState className="mt-2" state="loading" />
       ) : (
         <>
           {p.avgWpmLast10 === null ? (

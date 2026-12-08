@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { StatTile } from '../ui/StatTile';
 import { TD, TH, useAdminPost } from './shared';
+import { LoadState } from '../ui/LoadState';
 
 function uptime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
@@ -34,11 +35,8 @@ export function ServerTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      {error && (
-        <p role="alert" className="text-error">
-          {error.message}
-        </p>
-      )}
+      {error && <LoadState state="error" message={error.message} onRetry={reload} />}
+      {!data && !error && <LoadState state="loading" />}
       {data && (
         <>
           <Card className="flex flex-col gap-4">

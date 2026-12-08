@@ -3,6 +3,7 @@ import type { GameBoardRow, GameKind } from '@sushi/shared';
 import { useApi } from '../../hooks/useApi';
 import { Sushi } from '../sushi/Sushi';
 import { Card } from '../ui/Card';
+import { LoadState } from '../ui/LoadState';
 
 export interface GameBoardProps {
   game: GameKind;
@@ -33,7 +34,7 @@ function Row({ row, you, value }: { row: GameBoardRow; you: boolean; value: stri
 
 /** Each account's best result in one game. Remount (change `key`) to reload. */
 export function GameBoard({ game, scoreLabel, formatScore }: GameBoardProps) {
-  const { data, error } = useApi<{ rows: GameBoardRow[]; you: GameBoardRow | null }>(
+  const { data, error, reload } = useApi<{ rows: GameBoardRow[]; you: GameBoardRow | null }>(
     `/api/games/${game}/board`,
   );
   const you = data?.you ?? null;
@@ -43,11 +44,11 @@ export function GameBoard({ game, scoreLabel, formatScore }: GameBoardProps) {
     <Card className="flex flex-col gap-3">
       <h2 className="font-display text-xl font-semibold">Best of the house</h2>
       {error ? (
-        <p className="text-muted">{error.message}</p>
+        <LoadState state="error" message={error.message} onRetry={reload} />
       ) : !data ? (
-        <p className="text-muted">Loading…</p>
+        <LoadState state="loading" />
       ) : data.rows.length === 0 ? (
-        <p className="text-muted">No one with an account has played yet.</p>
+        <LoadState state="empty">No one with an account has played yet.</LoadState>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm tabular-nums">

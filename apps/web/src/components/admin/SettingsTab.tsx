@@ -3,6 +3,7 @@ import type { ServerSettings } from '@sushi/shared';
 import { useApi } from '../../hooks/useApi';
 import { Card } from '../ui/Card';
 import { SELECT, useAdminPost } from './shared';
+import { LoadState } from '../ui/LoadState';
 
 const CHECKS: { key: 'registrationOpen' | 'emotesEnabled'; label: string }[] = [
   { key: 'registrationOpen', label: 'Allow sign-ups' },
@@ -10,7 +11,7 @@ const CHECKS: { key: 'registrationOpen' | 'emotesEnabled'; label: string }[] = [
 ];
 
 export function SettingsTab() {
-  const { data, error } = useApi<ServerSettings>('/api/admin/settings');
+  const { data, error, reload } = useApi<ServerSettings>('/api/admin/settings');
   const [settings, setSettings] = useState<ServerSettings | null>(null);
   const post = useAdminPost();
   useEffect(() => setSettings(data), [data]);
@@ -20,14 +21,8 @@ export function SettingsTab() {
     if (saved) setSettings(saved);
   }
 
-  if (error) {
-    return (
-      <p role="alert" className="text-error">
-        {error.message}
-      </p>
-    );
-  }
-  if (!settings) return <p className="text-muted">Loading…</p>;
+  if (error) return <LoadState state="error" message={error.message} onRetry={reload} />;
+  if (!settings) return <LoadState state="loading" />;
 
   return (
     <Card className="flex flex-col gap-4">

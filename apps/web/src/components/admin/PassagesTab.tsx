@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { TextField } from '../ui/TextField';
 import { Pager, SELECT, TD, TH, useAdminPost } from './shared';
+import { LoadState } from '../ui/LoadState';
 
 function Row({ p, onChange }: { p: AdminPassageRow; onChange: () => void }) {
   const post = useAdminPost();
@@ -84,11 +85,8 @@ export function PassagesTab() {
           Filter
         </Button>
       </form>
-      {error && (
-        <p role="alert" className="text-error">
-          {error.message}
-        </p>
-      )}
+      {error && <LoadState state="error" message={error.message} onRetry={reload} />}
+      {!data && !error && <LoadState state="loading" />}
       {data && (
         <>
           <div className="overflow-x-auto">

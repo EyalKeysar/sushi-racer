@@ -3,7 +3,6 @@ import { CODE_LANGUAGES, type CodeLanguage, type LeaderboardRow } from '@sushi/s
 import { LanguageSelect } from '../components/ui/LanguageSelect';
 import { Sushi } from '../components/sushi/Sushi';
 import { PlaceBadge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Tabs } from '../components/ui/Tabs';
 import { useIdentity } from '../context/IdentityContext';
@@ -12,6 +11,7 @@ import { leaderboardCommands } from '../commands/pages/boards';
 import { useCommands } from '../commands/useCommands';
 import { formatAcc, formatWpm } from '../lib/format';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { LoadState } from '../components/ui/LoadState';
 
 type Board = 'best' | 'avg';
 type Period = 'all' | 'week';
@@ -123,14 +123,14 @@ export function LeaderboardPage() {
         {loading ? (
           <Skeleton />
         ) : !data ? (
-          <div role="alert" className="flex items-center justify-between gap-4 p-4">
-            <p>{error?.message ?? 'Could not load the leaderboard'}</p>
-            <Button onClick={reload}>Try again</Button>
-          </div>
+          <LoadState
+            className="p-4"
+            state="error"
+            message={error?.message ?? 'Could not load the leaderboard'}
+            onRetry={reload}
+          />
         ) : data.rows.length === 0 ? (
-          <p className="p-6 text-center text-muted">
-            The counter is empty. Be the first to get served!
-          </p>
+          <LoadState state="empty">The counter is empty. Be the first to get served!</LoadState>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm tabular-nums">

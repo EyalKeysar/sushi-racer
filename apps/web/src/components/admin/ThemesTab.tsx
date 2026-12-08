@@ -5,9 +5,9 @@ import { apiPost } from '../../lib/api';
 import { themesChanged } from '../../themes/useThemes';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { Spinner } from '../ui/Spinner';
 import { useToast } from '../ui/Toast';
 import { ConfirmDialog, TD, TH } from './shared';
+import { LoadState } from '../ui/LoadState';
 
 /** Themes shared on this server; an admin can take one down. */
 export function ThemesTab() {
@@ -27,8 +27,8 @@ export function ThemesTab() {
     setDoomed(null);
   }
 
-  if (error) return <p role="alert">{error.message}</p>;
-  if (!data) return <Spinner />;
+  if (error) return <LoadState state="error" message={error.message} onRetry={reload} />;
+  if (!data) return <LoadState state="loading" />;
   return (
     <Card className="overflow-x-auto">
       {data.shared.length === 0 ? (

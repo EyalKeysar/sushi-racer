@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
 import { ACHIEVEMENTS, cosmeticName, SLOT_NAMES, type AchievementsDTO } from '@sushi/shared';
 import { Card } from '../components/ui/Card';
-import { Spinner } from '../components/ui/Spinner';
 import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
 import { achievementCardId, achievementCommands } from '../commands/pages/collection';
 import { useCommands } from '../commands/useCommands';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { LoadState } from '../components/ui/LoadState';
 
 /** "skin:dragon-roll" → "Sushi: Dragon roll" */
 function rewardName(reward: string): string {
@@ -19,7 +19,7 @@ function rewardName(reward: string): string {
 export function AchievementsPage() {
   useDocumentTitle('Achievements');
   const { identity } = useIdentity();
-  const { data, error } = useApi<AchievementsDTO>(identity ? '/api/achievements' : null);
+  const { data, error, reload } = useApi<AchievementsDTO>(identity ? '/api/achievements' : null);
   useCommands(
     data
       ? achievementCommands((id) => {
@@ -30,8 +30,8 @@ export function AchievementsPage() {
       : [],
   );
 
-  if (error) return <p role="alert">{error.message}</p>;
-  if (!identity || !data) return <Spinner />;
+  if (error) return <LoadState state="error" message={error.message} onRetry={reload} />;
+  if (!identity || !data) return <LoadState state="loading" />;
   const earned = new Map(data.earned.map((e) => [e.id, e.createdAt]));
 
   return (

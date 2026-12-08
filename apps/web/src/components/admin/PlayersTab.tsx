@@ -7,6 +7,7 @@ import { Card } from '../ui/Card';
 import { TextField } from '../ui/TextField';
 import { useToast } from '../ui/Toast';
 import { ConfirmDialog, Pager, TD, TH, useAdminPost } from './shared';
+import { LoadState } from '../ui/LoadState';
 
 type Action = 'password' | 'signout' | 'rename' | 'delete';
 
@@ -121,11 +122,8 @@ export function PlayersTab({ resetFor = null }: { resetFor?: AdminUserRow | null
           Search
         </Button>
       </form>
-      {error && (
-        <p role="alert" className="text-error">
-          {error.message}
-        </p>
-      )}
+      {error && <LoadState state="error" message={error.message} onRetry={reload} />}
+      {!data && !error && <LoadState state="loading" />}
       {data && (
         <>
           <div className="overflow-x-auto">

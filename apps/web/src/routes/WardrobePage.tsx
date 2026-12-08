@@ -15,12 +15,12 @@ import { Sushi } from '../components/sushi/Sushi';
 import { TrailArt } from '../components/sushi/TrailArt';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { Spinner } from '../components/ui/Spinner';
 import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
 import { wardrobeCommands, wear } from '../commands/pages/collection';
 import { useCommands } from '../commands/useCommands';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { LoadState } from '../components/ui/LoadState';
 
 function Preview({ kind, loadout }: { kind: SushiKind; loadout: Loadout }) {
   return (
@@ -39,7 +39,7 @@ export function WardrobePage() {
   useDocumentTitle('Wardrobe');
   const { identity, setLoadout } = useIdentity();
   const account = identity?.kind === 'user';
-  const { data, error } = useApi<AchievementsDTO>(identity ? '/api/achievements' : null);
+  const { data, error, reload } = useApi<AchievementsDTO>(identity ? '/api/achievements' : null);
   const [draft, setDraft] = useState<Loadout | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -59,8 +59,8 @@ export function WardrobePage() {
       : [],
   );
 
-  if (error) return <p role="alert">{error.message}</p>;
-  if (!identity || !data) return <Spinner />;
+  if (error) return <LoadState state="error" message={error.message} onRetry={reload} />;
+  if (!identity || !data) return <LoadState state="loading" />;
   const unlocked = new Set(data.earned.map((e) => e.id));
   const loadout = draft ?? identity.cosmetics ?? {};
 
