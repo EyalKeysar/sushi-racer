@@ -422,7 +422,7 @@ Tests with wrong shapes.
 **Change.** `useVisibleInterval(fn, ms)`: runs only while the page is visible, and once at once
 when it becomes visible again. Used by `HomePage` and `DailyCard`.
 
-## [ ] R29 – Dialog names
+## [x] R29 – Dialog names
 
 **Why.** `Dialog` sets `aria-label` and also shows the same text as a heading.
 
@@ -577,3 +577,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R19:** components/ui/LoadState.tsx has three forms: loading (spinner, 'Loading…' or a label), empty (decorative tamago and a line, optional action) and error (message plus Try again, the DESIGN 4.2 wording). Used by the leaderboard (error and empty; it keeps its skeleton rows per DESIGN), profile, achievements, wardrobe, daily board, game boards, your stats, studio list and all admin tabs, each now with a retry. Admin tables keep their plain 'No ... found' lines; the sushi art felt out of place in a data table. No new wording was needed.
 
 - **R27:** raceStorage now checks what it reads back: isCurrentRace and isEngineSnapshot accept only the exact shape (whole, non-negative counts; no more correct keys than keys). Anything else, including hand-edited or old data, reads as no saved race, so a reload starts fresh instead of breaking. Tests cover ten wrong shapes.
+
+- **R29:** Dialog now uses aria-labelledby pointing at its visible heading (useId) instead of repeating the title in aria-label. The accessible name is unchanged, so existing tests that find dialogs by name still pass; a new test checks the link.
