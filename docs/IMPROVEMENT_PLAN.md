@@ -340,7 +340,7 @@ DESIGN has no wording for these states, propose it to the owner before building.
 
 **Tests.** The component in all three states; Leaderboard shows the error with a working retry.
 
-## [ ] R20 – End-to-end tests
+## [x] R20 – End-to-end tests
 
 **Why.** The three end-to-end tests cover practice, a public race and a private room. Accounts,
 raids and lost connections are never tested in a real browser.
@@ -583,3 +583,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R30:** public/theme-boot.js (external, so the CSP still forbids inline scripts) runs in <head> before the first paint and puts back the dark class, the last page background and reduce-motion from localStorage sr.boot. PrefsContext saves sr.boot after each theme change (themes/bootColors.ts) and removes the stand-in background once it has applied the real theme. A first visit with no saved data follows the system dark setting. Tests run the real script in jsdom.
 
 - **R28:** useVisibleInterval runs only while the tab is visible and once at once when it shows again. The home page's live stats (every 10 s) and the daily card's countdown (every 30 s) use it, so a background tab sends no requests.
+
+- **R20:** Four new specs: account (sign up, log out, log in, change password, old password refused), raid (two players lose to the Hungry Chef; winning would take minutes of typing, the loss covers create, join by link, start, attacks and the result screen in about 2.3 min), offline (the race socket is cut through routeWebSocket plus setOffline: the banner shows, the race continues, the result is saved) and errors (unknown address; a lazily loaded page whose file fails shows the error screen and Reload recovers). npm run e2e:edge passed three times in a row, 8 of 8 each time (about 3 min a run). The raid spec runs against the owner's uncommitted raid changes as built from the working tree.
