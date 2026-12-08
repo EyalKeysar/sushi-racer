@@ -12,7 +12,7 @@ function CopyButton({ label, copy }: { label: string; copy: () => Promise<boolea
     return () => clearTimeout(t);
   }, [copied]);
   return (
-    <Button variant="secondary" onClick={async () => setCopied(await copy())}>
+    <Button variant="secondary" onClick={() => void copy().then(setCopied)}>
       {copied ? 'Copied!' : label}
     </Button>
   );

@@ -51,7 +51,7 @@ export function ServerTab() {
                 value={data.lastAutoBackupAt ? formatDateTime(data.lastAutoBackupAt) : 'Never'}
               />
             </div>
-            <Button className="self-start" onClick={backUp} loading={busy}>
+            <Button className="self-start" onClick={() => void backUp()} loading={busy}>
               Back up now
             </Button>
             {file && (

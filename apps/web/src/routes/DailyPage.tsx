@@ -97,7 +97,7 @@ export function DailyPage({ countdownMs }: { countdownMs?: number }) {
           </p>
         )}
         {!spectator && (
-          <Button onClick={daily.start} loading={daily.starting}>
+          <Button onClick={() => void daily.start()} loading={daily.starting}>
             Start today&apos;s special
           </Button>
         )}

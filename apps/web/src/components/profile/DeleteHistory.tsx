@@ -36,7 +36,7 @@ export function DeleteHistory() {
           <Button variant="secondary" onClick={() => setAsking(false)}>
             Keep it
           </Button>
-          <Button variant="danger" onClick={clear}>
+          <Button variant="danger" onClick={() => void clear()}>
             Delete history
           </Button>
         </div>

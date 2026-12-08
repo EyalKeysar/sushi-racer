@@ -304,7 +304,7 @@ profile. Fetch only the rows the chart and the recent list show. Keep the 30 s c
 **Tests.** Add a comparison test: random results for 30 users, old and new code give the same
 boards. Report timings with 50 000 results.
 
-## [ ] R17 – Promise lint
+## [x] R17 – Promise lint
 
 **Why.** A forgotten `await` loses errors silently (`saveRaid` is called with `void` on purpose,
 but nothing would catch one by mistake).
@@ -569,3 +569,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R15:** Imports the latin-<weight>.css files. No text in the app needs latin-ext; the arrows, check marks and Japanese neon signs were never in these fonts and use system fonts as before. Browsers already fetched only the subsets a page used, so this shrinks the build and the offline zip (web dist 2.2 MB to 1.3 MB), not page loads.
 
 - **R16:** The boards and profile totals now come from SQLite window functions and aggregates; only one row per user (boards) or 70 rows (profile) leave the database. The 30 s cache stays. Existing tests pass unchanged; stats.compare.test.ts checks every board, period and language plus 30 profiles against the old code (kept in test/reference). With 50 000 results the average board took 238 ms before and 107 ms after; SR_STATS_BENCH=1 reruns the timing.
+
+- **R17:** Type-aware lint is on for apps/*/src and packages/*/src with no-floating-promises and no-misused-promises. 35 findings, none a live bug: every async handler already caught its errors or called helpers that return a result instead of throwing. Each now says so with void (React Router's navigate, JSX handlers, the HomePage poll). Full lint went from about 7 s to about 20 s.

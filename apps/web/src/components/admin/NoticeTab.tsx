@@ -33,7 +33,7 @@ export function NoticeTab() {
 
   return (
     <Card>
-      <form onSubmit={send} className="flex max-w-xl flex-col gap-4">
+      <form onSubmit={(e) => void send(e)} className="flex max-w-xl flex-col gap-4">
         <TextField
           label="Message"
           value={message}
@@ -53,7 +53,7 @@ export function NoticeTab() {
           <Button type="submit" disabled={!valid}>
             Send
           </Button>
-          <Button variant="secondary" onClick={clear}>
+          <Button variant="secondary" onClick={() => void clear()}>
             Clear
           </Button>
         </div>

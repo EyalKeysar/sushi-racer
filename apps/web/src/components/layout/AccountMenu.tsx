@@ -79,7 +79,7 @@ export function AccountMenu() {
 
   async function logOut() {
     setOpen(false);
-    navigate('/'); // leave any race before the identity changes
+    void navigate('/'); // leave any race before the identity changes
     try {
       await logout();
     } catch (e) {
@@ -171,7 +171,12 @@ export function AccountMenu() {
                     Studio
                   </Link>
                 )}
-                <button role="menuitem" type="button" className={ITEM} onClick={logOut}>
+                <button
+                  role="menuitem"
+                  type="button"
+                  className={ITEM}
+                  onClick={() => void logOut()}
+                >
                   Log out
                 </button>
               </>
@@ -213,7 +218,7 @@ export function AccountMenu() {
             <Button variant="secondary" onClick={() => setPicking(false)}>
               Cancel
             </Button>
-            <Button onClick={save} loading={saving}>
+            <Button onClick={() => void save()} loading={saving}>
               Save
             </Button>
           </div>

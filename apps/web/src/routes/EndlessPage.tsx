@@ -79,7 +79,7 @@ export function EndlessPage({ countdownMs }: { countdownMs?: number }) {
             </p>
           )}
           {!spectator && (
-            <Button onClick={game.start} loading={phase === 'loading'}>
+            <Button onClick={() => void game.start()} loading={phase === 'loading'}>
               Start
             </Button>
           )}
@@ -135,7 +135,7 @@ export function EndlessPage({ countdownMs }: { countdownMs?: number }) {
           engine={engine}
           best={game.best}
           saveFailed={game.posted === 'failed'}
-          onRetry={game.start}
+          onRetry={() => void game.start()}
         />
       )}
 

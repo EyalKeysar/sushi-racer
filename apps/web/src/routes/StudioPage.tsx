@@ -86,7 +86,11 @@ function Studio() {
       <h1 tabIndex={-1} className="font-display text-[1.75rem] leading-9 font-semibold">
         Passage studio
       </h1>
-      <ImportForm key={`import-${round}`} busy={busy === 'preview'} onPreview={preview} />
+      <ImportForm
+        key={`import-${round}`}
+        busy={busy === 'preview'}
+        onPreview={(text) => void preview(text)}
+      />
       {drafts && (
         <>
           <section aria-labelledby="studio-review" className="flex flex-col gap-3">
@@ -108,7 +112,7 @@ function Studio() {
               invalid={invalid}
               busy={busy === 'publish'}
               onShowInvalid={showInvalid}
-              onPublish={publish}
+              onPublish={(details) => void publish(details)}
             />
           )}
         </>

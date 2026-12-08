@@ -52,7 +52,7 @@ export function AccountPage() {
             <p className="text-muted">
               Signed in on a computer you no longer use? Sign it out. This device stays signed in.
             </p>
-            <Button variant="secondary" onClick={signOutOthers} loading={busy}>
+            <Button variant="secondary" onClick={() => void signOutOthers()} loading={busy}>
               Sign out other devices
             </Button>
           </Card>

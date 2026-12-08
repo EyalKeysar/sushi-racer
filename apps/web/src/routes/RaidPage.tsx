@@ -58,7 +58,7 @@ function Table({ code }: { code: string }) {
   useEffect(() => {
     if (errorCode !== 'REPLACED') return;
     toast.show('This raid continued in another tab.');
-    navigate('/');
+    void navigate('/');
   }, [errorCode, toast, navigate]);
 
   if (error) {

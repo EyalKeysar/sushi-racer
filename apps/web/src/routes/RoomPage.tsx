@@ -55,7 +55,7 @@ function PrivateRoom({
   useEffect(() => {
     if (errorCode !== 'REPLACED') return;
     toast.show('This race continued in another tab.');
-    navigate('/');
+    void navigate('/');
   }, [errorCode, toast, navigate]);
 
   if (state.phase === 'error' && state.error) {

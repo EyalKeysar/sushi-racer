@@ -47,7 +47,7 @@ export function LoginPage() {
 
   return (
     <AuthCard title="Welcome back">
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
         <TextField
           label="Username"
           value={username}

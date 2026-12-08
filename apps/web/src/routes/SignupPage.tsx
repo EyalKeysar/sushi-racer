@@ -88,7 +88,7 @@ export function SignupPage() {
 
   return (
     <AuthCard title="Grab a seat at the counter">
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
         <TextField
           label="Username"
           autoComplete="username"

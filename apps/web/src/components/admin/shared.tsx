@@ -61,7 +61,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog open onClose={onCancel} title={title}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         {children}
         {field && (
           <TextField

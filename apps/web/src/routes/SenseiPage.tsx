@@ -124,7 +124,7 @@ export function SenseiPage({ countdownMs }: { countdownMs?: number }) {
           durationMs={PLACEMENT_MS}
           countdownMs={countdownMs}
           write={(rng: Rng, chars: number) => placementText(rng, WORDS, chars)}
-          onDone={finishPlacement}
+          onDone={(engine) => void finishPlacement(engine)}
           onQuit={() => void dojo.study()}
         />
       )}

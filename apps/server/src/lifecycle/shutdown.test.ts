@@ -35,7 +35,7 @@ describe('shutDown', () => {
     expect(closed).not.toHaveBeenCalled();
     // the race ends; its result takes a moment to save
     games = 0;
-    p.pending.track(
+    void p.pending.track(
       new Promise<void>((resolve) => setTimeout(() => ((saved = true), resolve()), 500)),
     );
     await vi.advanceTimersByTimeAsync(1000);

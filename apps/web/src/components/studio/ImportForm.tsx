@@ -81,7 +81,7 @@ export function ImportForm({ busy, onPreview }: ImportFormProps) {
             id={STUDIO_FILE_ID}
             type="file"
             accept=".txt,text/plain"
-            onChange={choose}
+            onChange={(e) => void choose(e)}
             className="text-sm"
           />
         </label>

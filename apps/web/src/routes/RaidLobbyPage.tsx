@@ -19,7 +19,7 @@ export function RaidLobbyPage() {
   const create = useCallback(async () => {
     setError(null);
     const res = await emitAck<{ code: string }>('raid:create', {});
-    if (res.ok) navigate(`/raid/${res.data.code}`, { replace: true });
+    if (res.ok) void navigate(`/raid/${res.data.code}`, { replace: true });
     else setError(res.error.message);
   }, [navigate]);
 

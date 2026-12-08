@@ -31,7 +31,7 @@ function useLiveStats() {
         })
         .catch(() => alive && setOffline(true));
     void load();
-    const id = setInterval(load, 10000);
+    const id = setInterval(() => void load(), 10000);
     return () => {
       alive = false;
       clearInterval(id);
@@ -54,13 +54,13 @@ export function HomePage() {
     setCreating(true);
     const res = await emitAck<{ code: string }>('room:create', {});
     setCreating(false);
-    if (res.ok) navigate(`/r/${res.data.code}`);
+    if (res.ok) void navigate(`/r/${res.data.code}`);
     else toast.show(res.error.message);
   }
 
   function join(e: FormEvent) {
     e.preventDefault();
-    if (code.length === ROOM_CODE_LENGTH) navigate(`/r/${code}`);
+    if (code.length === ROOM_CODE_LENGTH) void navigate(`/r/${code}`);
   }
 
   return (
@@ -81,7 +81,12 @@ export function HomePage() {
               {spectator ? 'Watch a live race' : 'Race now'}
             </Link>
             <div className="flex flex-wrap gap-3">
-              <Button size="lg" variant="secondary" onClick={raceFriends} loading={creating}>
+              <Button
+                size="lg"
+                variant="secondary"
+                onClick={() => void raceFriends()}
+                loading={creating}
+              >
                 Race friends
               </Button>
               <Link to="/practice" className={buttonClasses('secondary', 'lg')}>

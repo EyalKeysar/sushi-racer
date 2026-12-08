@@ -132,7 +132,7 @@ export function RaceView({
     } catch {
       toast.show("Couldn't leave cleanly.");
     }
-    navigate('/');
+    void navigate('/');
   }
 
   return (
@@ -155,7 +155,7 @@ export function RaceView({
             Leave race
           </Button>
         ) : status !== 'FINISHED' ? (
-          <Button variant="secondary" onClick={doLeave}>
+          <Button variant="secondary" onClick={() => void doLeave()}>
             Leave
           </Button>
         ) : null}
@@ -273,7 +273,7 @@ export function RaceView({
           <Button variant="secondary" onClick={() => setConfirmLeave(false)}>
             Stay
           </Button>
-          <Button variant="danger" onClick={doLeave}>
+          <Button variant="danger" onClick={() => void doLeave()}>
             Leave
           </Button>
         </div>

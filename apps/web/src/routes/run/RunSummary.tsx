@@ -45,10 +45,7 @@ export function RunSummary({ run, onRetry, onBack }: RunSummaryProps) {
       </p>
       <p className="flex flex-wrap items-center gap-3">
         <span className="font-mono">Seed {run.seed}</span>
-        <Button
-          variant="secondary"
-          onClick={async () => setCopied(await copyText(String(run.seed)))}
-        >
+        <Button variant="secondary" onClick={() => void copyText(String(run.seed)).then(setCopied)}>
           {copied ? 'Copied!' : 'Copy seed'}
         </Button>
       </p>

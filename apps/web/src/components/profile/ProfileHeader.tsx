@@ -65,7 +65,7 @@ export function ProfileHeader({
               <Button variant="secondary" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
-              <Button onClick={save} loading={saving}>
+              <Button onClick={() => void save()} loading={saving}>
                 Save
               </Button>
             </div>

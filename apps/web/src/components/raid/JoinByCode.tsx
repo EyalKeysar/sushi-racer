@@ -11,7 +11,7 @@ export function JoinByCode({ basePath, label }: { basePath: string; label: strin
 
   function join(e: FormEvent) {
     e.preventDefault();
-    if (ready) navigate(`${basePath}/${code}`);
+    if (ready) void navigate(`${basePath}/${code}`);
   }
 
   return (

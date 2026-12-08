@@ -58,7 +58,7 @@ function PublicRace({ spectator, onRaceAgain }: { spectator: boolean; onRaceAgai
   useEffect(() => {
     if (errorCode !== 'REPLACED') return;
     toast.show('This race continued in another tab.');
-    navigate('/');
+    void navigate('/');
   }, [errorCode, toast, navigate]);
 
   const banner = spectator ? <SpectatorBanner /> : null;
