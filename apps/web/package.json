@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "coverage": "vitest run --coverage.enabled --coverage.include=src/** --coverage.reporter=text-summary --coverage.reporter=html",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -377,7 +377,7 @@ existing tests unchanged.
 **Change.** `apps/server/src/race/gameTimers.ts`: `GameTimers` with `later`, `every`, `clear`,
 each call guarded by R01's error handler. `Race` and `Raid` use it, which also shortens `Race.ts`.
 
-## [ ] R23 – Test coverage
+## [x] R23 – Test coverage
 
 **Why.** Nobody knows which code no test runs.
 
@@ -597,3 +597,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R34:** TypeScript cannot follow Socket.IO's emit types through a generic event name (they wrap each event for acknowledgements), so as allowed the cast stays, but only inside emitTo<E>, whose signature ties the payload to the event, and it is typed by E instead of (string, unknown). A wrong payload at a call site is now a type error.
 
 - **R25+R26:** components/play/ModeCard.tsx draws each mode with its sushi (ModeDef.art), name and line; the Play page and a new 'More ways to play' section under the home hero (every mode except Public race and Practice, which the hero offers, plus See all) both use it. Deviation: instead of a bare game kind, ModeDef.best is { game, format }, and only Endless Belt (time survived) and Belt Defense (waves) have one: Run, Boss and Raid save only 1 or 0 for won or lost, so 'Your best: 1' would mean nothing. The best shows only once /api/games/:game/mine has a score.
+
+- **R23:** Installed @vitest/coverage-v8 3.2.7 (the owner approved it; same version as vitest; lockfile only gained packages). npm run coverage runs each workspace with a text summary in the terminal and an HTML report in its coverage/ folder (already git- and prettier-ignored); all src files count, tested or not, and there is no threshold. First numbers (lines / branches): shared 97.8% / 94.5%, server 94.6% / 89.6%, web 92.7% / 88.6%.

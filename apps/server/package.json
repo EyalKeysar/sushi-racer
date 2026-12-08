@@ -8,6 +8,7 @@
     "build": "prisma generate && tsup",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "test": "vitest run",
+    "coverage": "vitest run --coverage.enabled --coverage.include=src/** --coverage.reporter=text-summary --coverage.reporter=html",
     "typecheck": "tsc --noEmit",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy && tsx --env-file-if-exists=.env src/scripts/seed.ts",
