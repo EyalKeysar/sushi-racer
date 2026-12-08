@@ -4,10 +4,22 @@ import { enableWal, prisma } from './db';
 import { PassageService } from './passages/passageService';
 import { createResultRecorder } from './results/recorder';
 import { shutDown } from './lifecycle/shutdown';
+import { startupProblems } from './lifecycle/startupCheck';
 import { createServer } from './server';
 import { createSettings } from './settings/settings';
 
 async function main() {
+  // R04 – fail now, with a plain sentence, rather than on the first request
+  const problems = await startupProblems({
+    prisma,
+    production: config.NODE_ENV === 'production',
+    webDistDir: config.WEB_DIST_DIR,
+  });
+  if (problems.length > 0) {
+    for (const p of problems) log.error(p);
+    await prisma.$disconnect();
+    process.exit(1);
+  }
   await enableWal();
   const passages = new PassageService(prisma, config.SR_FIXED_PASSAGE_ID);
   await passages.loadAll();

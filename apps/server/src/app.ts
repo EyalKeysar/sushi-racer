@@ -61,7 +61,7 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   api.use(express.json({ limit: '64kb' }));
   api.use(cookieParser());
   api.use(requireJson);
-  api.use(healthRouter()); // before identity: health checks don't create guests
+  api.use(healthRouter(deps.prisma)); // before identity: health checks don't create guests
   api.use(identityMiddleware(deps));
   api.use(meRouter(deps));
   api.use(authRouter(deps));

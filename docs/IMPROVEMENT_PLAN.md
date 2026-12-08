@@ -117,7 +117,7 @@ without a result, and their results may be half written.
 **Tests.** With fake timers: a running race finishes and is saved before shutdown completes; a
 `room:create` during shutdown is refused; the wait never exceeds D2.
 
-## [ ] R04 – Database settings and checks
+## [x] R04 – Database settings and checks
 
 **Why.** SQLite runs with WAL but no busy timeout, so two writes at the same moment can fail with
 "database is locked". The server also starts happily with missing migrations or a missing web
@@ -543,3 +543,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R02+R33:** `RaceManager` keeps its lobby-grace and results-linger timers per race (cleared in `deleteRace`) and has `dispose()` and `pendingTimers`. The unused `racesById` getter was removed here (R33).
 
 - **R03:** New `src/lifecycle/`: `Closing` (refuses public races, room create/start/rematch and raid create/start/rematch while stopping), `PendingWork` (result saves) and `shutDown()`. D2 taken as recommended (20 s). A real Ctrl+C was not tried by hand; the order of events is unit-tested.
+
+- **R04:** Probed on a copy of the database: Prisma 6 already gives every SQLite connection `busy_timeout = 5000` (the URL option `socket_timeout` changes it) and `synchronous = FULL`. Per-connection pragmas cannot be set from the URL, and FULL is the safer choice, so the database settings were left as they were. Added `lifecycle/startupCheck.ts` (database readable, no missing migration, web build in production) and a health check that queries the database (503 when it fails or takes over 2 s).
