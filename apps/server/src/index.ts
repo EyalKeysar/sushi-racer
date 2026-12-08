@@ -5,6 +5,8 @@ import { PassageService } from './passages/passageService';
 import { createResultRecorder } from './results/recorder';
 import { shutDown } from './lifecycle/shutdown';
 import { startupProblems } from './lifecycle/startupCheck';
+import { maintenanceJobs } from './maintenance/jobs';
+import { startJobs } from './maintenance/scheduler';
 import { createServer } from './server';
 import { createSettings } from './settings/settings';
 
@@ -37,6 +39,8 @@ async function main() {
     log.info(`Sushi Racer listening on http://${config.HOST}:${config.PORT}`);
   });
 
+  const stopJobs = startJobs(maintenanceJobs(deps));
+
   let stopping = false;
   const shutdown = (signal: string) => {
     // a second Ctrl+C stops at once
@@ -52,6 +56,7 @@ async function main() {
         io.emit('server:notice', notice);
       },
       close: async () => {
+        stopJobs();
         manager.dispose();
         raids.dispose();
         await io.close();

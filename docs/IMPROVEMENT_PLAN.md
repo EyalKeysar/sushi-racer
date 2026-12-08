@@ -138,7 +138,7 @@ that throws.
 
 **Verify.** `node scripts/load-test.mjs` with 60 players: no "database is locked" in the log.
 
-## [ ] R05 – Tidy old data
+## [x] R05 – Tidy old data
 
 **Why.** Every visit without a cookie creates a guest row and nothing ever deletes old guests or
 expired sessions, so both tables only grow.
@@ -545,3 +545,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R03:** New `src/lifecycle/`: `Closing` (refuses public races, room create/start/rematch and raid create/start/rematch while stopping), `PendingWork` (result saves) and `shutDown()`. D2 taken as recommended (20 s). A real Ctrl+C was not tried by hand; the order of events is unit-tested.
 
 - **R04:** Probed on a copy of the database: Prisma 6 already gives every SQLite connection `busy_timeout = 5000` (the URL option `socket_timeout` changes it) and `synchronous = FULL`. Per-connection pragmas cannot be set from the URL, and FULL is the safer choice, so the database settings were left as they were. Added `lifecycle/startupCheck.ts` (database readable, no missing migration, web build in production) and a health check that queries the database (503 when it fails or takes over 2 s).
+
+- **R05:** D3 as recommended: guests older than `GUEST_TTL_MS` (a year), unclaimed and with no race result, game result or daily attempt. Background jobs live in `src/maintenance/` (`startJobs`, `maintenanceJobs`); the cleanup runs 1 minute after start, then every 6 hours, and stops on shutdown.
