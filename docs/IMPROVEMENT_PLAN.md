@@ -1,0 +1,534 @@
+# Sushi Racer – Improvement plan
+
+Twenty improvements to stability, security, speed, code quality and design. Written 2026-12-08
+against commit `a985a22` (command line plan finished up to K08). They were picked from 40
+candidates; §7 lists all 40 and why the other 20 were left out.
+
+This is a **separate plan**, like `COMMAND_LINE_PLAN.md`. Its tasks are taken from this file
+only, in the order of §4. Start it after the command line plan (K09, K10) is finished, unless the
+owner says otherwise.
+
+## 1. Goals
+
+- **Stability:** one bug must not stop the whole server; restarts, lost connections and slow
+  requests must not leave players stuck.
+- **Safety of data:** backups happen without anyone remembering; old data is tidied away.
+- **Speed:** the first page loads less than half of today's JavaScript and fonts; leaderboards
+  stay fast with many results.
+- **Quality:** mistakes like a forgotten `await` are caught by the checks.
+- **Design:** every page has its own title and the same loading, empty and error states.
+
+Nothing here changes how a game plays.
+
+## 2. Rules for every task
+
+- Everything in `CLAUDE.md` applies: offline only, **no anti-cheat**, no new dependencies, exact
+  names, tests next to the code, files under 300 lines.
+- None of the 20 tasks needs a new package. If one seems to, stop and ask.
+- Rate limits (R13) protect the server from floods. They must never judge typing speed or
+  results.
+- Refactors (R14, R16) keep behaviour the same: existing tests must pass **unchanged**. If an
+  assertion would have to change, stop and ask.
+- Standard checks: `npm run check`. Tasks with screens also get a browser pass (HANDOFF §7).
+- Each task: check it off here (`## [ ]` → `## [x]`), add a few lines to `docs/wave2/NOTES.md`,
+  commit `<ID>: <title>`.
+
+## 3. Decisions for the owner
+
+Each has a recommended default. A task that depends on an open decision uses the default unless
+the owner chose otherwise.
+
+| # | Question | Recommended default | Task |
+| - | -------- | ------------------- | ---- |
+| D1 | After a crash the server cannot recover from, exit or keep running? | Log and exit; `launch.mjs` and Docker restart it (at most 5 times in 10 minutes) | R01 |
+| D2 | How long may a shutdown wait for running races? | 20 s, then stop anyway | R03 |
+| D3 | When is a guest old enough to delete? | No results of any kind and older than the guest cookie (`GUEST_TTL_MS`) | R05 |
+| D4 | Automatic backups: how often and how many kept? | Once a day, keep the newest 7 automatic ones; manual backups are never deleted | R06 |
+| D5 | Where does "Change password" live? | A dialog from the account menu, plus a `password` command | R11 |
+| D6 | Write logs to a file in the offline package? | Yes, `logs/sushi-racer.log`, one file per day, keep 14 days | R12 |
+
+## 4. Order of work
+
+| Phase | Tasks | Checkpoint |
+| ----- | ----- | ---------- |
+| A Server stability | R01 crash-proof game loops · R02 tracked timers · R03 graceful shutdown · R04 database settings and checks | after R04 |
+| B Data | R05 tidy old data · R06 automatic backups · R07 database errors | after R07 |
+| C Client stability | R08 socket retry · R09 error screen · R10 request timeouts | after R10 |
+| D Security | R11 change your own password · R12 request log · R13 rate limits and CSP | after R13 |
+| E Speed | R14 load pages on demand · R15 Latin fonts only · R16 leaderboard and profile in the database | after R16 |
+| F Quality and design | R17 promise lint · R18 page titles · R19 loading, empty and error states · R20 end-to-end tests | after R20 |
+
+**Checkpoints:** `npm run check`, `npm run build`, `npm run e2e:edge`, a browser pass over what
+changed, then report to the owner and wait.
+
+---
+
+## [ ] R01 – Crash-proof game loops
+
+**Why.** Races and raids run on timers. An exception inside a timer is uncaught and stops the
+whole Node process, so one bug in one race ends every game on the server.
+
+**Change.**
+- `apps/server/src/race/Race.ts`: `later()` and the tick `setInterval` call their function inside
+  `try/catch`. On an error: log it (`log.error` with `raceId` and the stack), then end that race
+  safely (`finish()`, falling back to `dispose()` if `finish()` throws too). Other races go on.
+- `apps/server/src/coop/Raid.ts`: the same for its ticker and timers.
+- `apps/server/src/index.ts`: `process.on('unhandledRejection')` logs and continues;
+  `process.on('uncaughtException')` logs, then follows D1.
+- `scripts/package-offline/launch.mjs`: if D1 is "exit", restart the server after 2 s, at most 5
+  times in 10 minutes, printing why.
+
+**Tests.** A race whose hook throws inside a tick ends as FINISHED, is logged, and a second race on
+the same manager keeps ticking (fake timers). The same for a raid.
+
+**Done when** a thrown error inside any race or raid timer ends only that game.
+
+## [ ] R02 – Tracked timers
+
+**Why.** `RaceManager` starts timers it never keeps: the lobby disconnect grace in `disconnect()`
+and the results linger in `createRace()`. They can fire after a race is gone, and nothing can
+stop them on shutdown or in tests.
+
+**Change.**
+- `RaceManager` keeps these timers (per race, cleared in `deleteRace()`), and gains `dispose()`
+  that deletes every race and clears every timer.
+- `RaidManager.dispose()` already exists: check it clears all timers too.
+- `server.ts` returns both managers (it does); R03 uses their `dispose()`.
+
+**Tests.** After `dispose()`, `vi.getTimerCount()` is 0 with races in every state. A lobby grace
+timer for a deleted race does nothing.
+
+## [ ] R03 – Graceful shutdown
+
+**Why.** Today `Ctrl+C` closes sockets at once and exits after 3 s. Races in progress vanish
+without a result, and their results may be half written.
+
+**Change.** In `index.ts`, on SIGINT/SIGTERM:
+1. Set a server notice "The kitchen is closing for a moment. Finish your race!" (the existing
+   `ServerNotice`, broadcast to every socket).
+2. Refuse new games: `queue:join`, `room:create`, `room:start`, `raid:create`, `raid:start` answer
+   a `GameError` with a clear message.
+3. Wait until no race is COUNTDOWN or RACING and every pending result save has settled, at most D2.
+   `saveRaceResults` and `saveRaid` promises are tracked in a set so they can be awaited.
+4. `manager.dispose()`, `raids.dispose()`, close Socket.IO and HTTP, disconnect Prisma, exit 0.
+- A second Ctrl+C exits at once.
+- Windows only delivers SIGINT (Ctrl+C); that is enough for the offline package.
+
+**Tests.** With fake timers: a running race finishes and is saved before shutdown completes; a
+`room:create` during shutdown is refused; the wait never exceeds D2.
+
+## [ ] R04 – Database settings and checks
+
+**Why.** SQLite runs with WAL but no busy timeout, so two writes at the same moment can fail with
+"database is locked". The server also starts happily with missing migrations or a missing web
+build and fails later, and `/api/health` says OK even when the database is broken.
+
+**Change.**
+- `db.ts`: rename `enableWal()` to `configureDatabase()`. Find out how Prisma 6 applies SQLite
+  settings to **every** pooled connection (a pragma sent once reaches only one connection). Apply
+  a busy timeout of 5 s and `synchronous = NORMAL`. Record what you found in NOTES.
+- Startup check (new `apps/server/src/startupCheck.ts`): the database answers; no migration in
+  `prisma/migrations` is missing from `_prisma_migrations`; at least one passage is active; in
+  production, `WEB_DIST_DIR/index.html` exists. Each failure prints one plain sentence saying what
+  to run (for example `npm run db:deploy`), then exits 1.
+- `/api/health`: runs `SELECT 1` with a 2 s limit; answers 503 `{ ok: false }` when it fails.
+
+**Tests.** Startup check with a missing migration and with no passages; health with a database
+that throws.
+
+**Verify.** `node scripts/load-test.mjs` with 60 players: no "database is locked" in the log.
+
+## [ ] R05 – Tidy old data
+
+**Why.** Every visit without a cookie creates a guest row and nothing ever deletes old guests or
+expired sessions, so both tables only grow.
+
+**Change.** New `apps/server/src/maintenance/cleanup.ts`, run 1 minute after start and then every
+6 hours (timer `unref()`'d, cleared by R03):
+- delete sessions whose `expiresAt` has passed;
+- delete guests matching D3: no `RaceResult`, no `GameResult`, no `DailyAttempt` (its
+  `identityKey` is `g:<id>`), not claimed, and older than `GUEST_TTL_MS`.
+- Log how many rows went. Work in batches of 500 so the database is never locked for long.
+
+**Tests.** Expired and live sessions; a guest with a result, a guest with a daily attempt, a fresh
+guest and an old empty guest: only the last is deleted.
+
+## [ ] R06 – Automatic backups
+
+**Why.** Backups exist (`admin/backup.ts`) but only run when an admin presses the button or runs
+`db:backup`.
+
+**Change.**
+- New config `SR_BACKUP_EVERY_HOURS` (default 24, `0` = off) and `SR_BACKUP_KEEP` (default 7),
+  per D4, in `config.ts` and `.env.example`.
+- A scheduler next to R05's makes `sushi-auto-<stamp>.db` files with `backupDatabase()`, then
+  deletes the oldest `sushi-auto-*.db` beyond the limit. Files without `auto` (manual backups) are
+  never touched.
+- The admin Server tab shows the time of the last automatic backup.
+
+**Tests.** Scheduling with fake timers; pruning keeps the newest N automatic files and every manual
+file (temporary folder).
+
+## [ ] R07 – Database errors
+
+**Why.** Prisma's "record not found" (`P2025`) and "already exists" (`P2002`) reach the error
+handler as 500s, for example when two admins delete the same user at once. Only signup handles
+`P2002` today.
+
+**Change.** `http/errors.ts`: map `P2025` to 404 `NOT_FOUND` and `P2002` to 409 with a plain
+message. Keep signup's own `usernameTaken()` message. Do the same in socket `wrap()` for
+`GameError`-style answers.
+
+**Tests.** A route that deletes a missing row answers 404, not 500.
+
+## [ ] R08 – Socket retry after a refused connection
+
+**Why.** If the server refuses the socket handshake (`NO_IDENTITY`, for example after the guest
+row was deleted, which R05 makes more likely), Socket.IO does not retry by itself. The page shows
+"Reconnecting…" forever.
+
+**Change.** `context/IdentityContext.tsx`: on `connect_error`, if `socket.active` is false, call
+`refresh()` (which creates a fresh guest) and connect again, with backoff 1 s, 2 s, 4 s … up to
+30 s. Reset the backoff on `connect`.
+
+**Tests.** A fake socket that fails with `active = false` leads to `/api/me` and a new connect; the
+delays grow.
+
+## [ ] R09 – Error screen
+
+**Why.** No route has an `errorElement`, so any render crash shows React Router's raw developer
+page.
+
+**Change.** A pathless layout route inside `AppShell` with `errorElement: <RouteError />`, so the
+header stays. `RouteError` says "Something went wrong in the kitchen.", offers **Reload** and
+**Home**, and focuses its heading. In development it also shows the error message.
+
+**Tests.** A route that throws renders the error screen with the header still present.
+
+## [ ] R10 – Request timeouts
+
+**Why.** `lib/api.ts` has no timeout, and `useApi` cannot cancel. A server that hangs leaves a
+page loading forever.
+
+**Change.** `request()` takes an optional `AbortSignal` and aborts after 15 s with
+`ApiError(0, 'INTERNAL', 'The kitchen is taking too long. Try again.')`. Use an
+`AbortController` (not `AbortSignal.any`, for older browsers on school machines). `useApi` passes
+a signal and aborts on unmount or path change.
+
+**Tests.** A fetch that never answers rejects after 15 s (fake timers); unmounting aborts.
+
+## [ ] R11 – Change your own password
+
+**Why.** Only an admin can reset a password (`admin:reset-password` or the admin page). Players
+cannot change theirs or sign out a lost device.
+
+**Change.**
+- `POST /api/me/password` `{ current, next }`: accounts only, `passwordSchema` for `next`, rate
+  limited like login, wrong `current` → 401 `BAD_CREDENTIALS`. On success every other session of
+  the account is deleted; this one stays.
+- `POST /api/me/signout-others`: deletes every other session.
+- Web per D5: a dialog with three password fields (current, new, repeat) and a "Sign out other
+  devices" button; toast on success. Add the `password` command to the command line.
+
+**Tests.** Server: success, wrong current, guest refused, other sessions gone, own session kept.
+Web: the form validates, shows field errors and calls the API.
+
+## [ ] R12 – Request log
+
+**Why.** The server logs errors only. When a player says "it was slow", there is nothing to look
+at, and in the offline package the log vanishes when the window closes.
+
+**Change.**
+- Middleware in `app.ts` logs each `/api` request when it ends: method, path without query,
+  status, duration. `debug` for normal requests, `info` above 500 ms, `warn` for 5xx.
+- `logger.ts`: optional `LOG_FILE` (per D6) appends the same JSON lines to a daily file and
+  deletes files older than 14 days. `launch.mjs` sets it for the offline package.
+
+**Tests.** A 500 response is logged at `warn` with its duration; file rotation in a temporary
+folder.
+
+## [ ] R13 – Rate limits and CSP
+
+**Why.** Only signup and login are limited. A buggy or scripted tab can create rooms, raids and
+guests without end. The login limit is per IP and username, so one IP can try many usernames. The
+CSP allows websocket connections to any host.
+
+**Change.**
+- Reuse `createRateLimiter`: `room:create` and `raid:create` 10 per minute per identity (socket
+  answers `RATE_LIMITED`); new guests 60 per 10 minutes per IP (generous: a school behind one
+  address must still work); logins also 50 per 5 minutes per IP.
+- CSP `connect-src`: `'self'` only. Check that sockets still connect in Edge and Firefox, over
+  plain HTTP on the LAN address and on `localhost`. If any fails, keep `ws:`/`wss:` and say why in
+  NOTES.
+
+**Tests.** The 11th room in a minute is refused; the 61st guest from one IP gets 429; the CSP
+header.
+
+## [ ] R14 – Load pages on demand
+
+**Why.** The build is one 736 KB JavaScript file. A player who only races downloads the admin
+screens, studios, raids and the Sushi Run too.
+
+**Change.** In `router.tsx`, use React Router's `lazy` route property for every page except
+Home, Race, Practice, Room, Login and Signup. Show a `Spinner` while a page loads. Split React and
+`socket.io-client` into a vendor chunk.
+
+**Target.** The first page needs under 350 KB of JavaScript (report before and after).
+
+**Tests.** Existing route tests keep passing; if one needs to wait for a lazy page, use `findBy…`
+(that is not a weakened assertion). Production build opens every page.
+
+## [ ] R15 – Latin fonts only
+
+**Why.** The build ships Cyrillic, Greek, Vietnamese and Hebrew fonts the English-only game never
+uses (about 1 MB of the 2.2 MB `dist`).
+
+**Change.** In `main.tsx`, import the `latin-<weight>.css` files of each `@fontsource` package
+instead of `<weight>.css`. Check that `latin` covers every character in `passages.json`,
+`snippets.json` and the UI (curly quotes, dashes, é). If something is missing, add `latin-ext`
+for that font only.
+
+**Verify.** Build size before and after; every page looks the same.
+
+## [ ] R16 – Leaderboard and profile in the database
+
+**Why.** `stats/leaderboard.ts` loads every finished result of every user into memory, and
+`stats/profile.ts` loads every result of one user. Both get slower with every race.
+
+**Change.** Compute in SQLite with `$queryRaw` (window functions): best WPM per user with that
+row's accuracy; average of the newest `AVG_BOARD_MIN_RACES` per user; counts and averages for the
+profile. Fetch only the rows the chart and the recent list show. Keep the 30 s cache.
+
+**Rule.** A refactor: the existing leaderboard and profile tests pass unchanged.
+
+**Tests.** Add a comparison test: random results for 30 users, old and new code give the same
+boards. Report timings with 50 000 results.
+
+## [ ] R17 – Promise lint
+
+**Why.** A forgotten `await` loses errors silently (`saveRaid` is called with `void` on purpose,
+but nothing would catch one by mistake).
+
+**Change.** In `eslint.config.js`, turn on type-aware linting for `apps/*/src` and
+`packages/*/src` and add `@typescript-eslint/no-floating-promises` and
+`@typescript-eslint/no-misused-promises` (both already in `typescript-eslint`). Fix each finding:
+`await`, `.catch` with a log, or `void` with a comment saying why.
+
+**Verify.** `npm run lint` passes; note how much slower it got.
+
+## [ ] R18 – Page titles
+
+**Why.** No page sets `document.title`, so every tab and history entry reads "Sushi Racer", and
+screen readers announce nothing new on navigation (WCAG 2.4.2).
+
+**Change.** `useDocumentTitle(title)` sets `<title> · Sushi Racer`. Every page calls it: "Race",
+"Practice", "Room ABC234", "sushi_fan's profile", "Leaderboard", "Admin" and so on. Home keeps
+"Sushi Racer".
+
+**Tests.** A few pages set the expected title; the title follows a route change.
+
+## [ ] R19 – Loading, empty and error states
+
+**Why.** Each page shows loading and errors its own way; some show nothing while loading, and
+few offer a retry.
+
+**Change.** `components/ui/LoadState.tsx` with three forms: loading (spinner and text), empty
+(sushi art and a short line, optional action) and error (message and **Try again**, which calls
+`useApi().reload`). Use it on every page that uses `useApi`: Leaderboard, Profile, Achievements,
+Wardrobe, Daily board, Theme gallery, Studio lists and the admin tabs. Follow DESIGN tokens; if
+DESIGN has no wording for these states, propose it to the owner before building.
+
+**Tests.** The component in all three states; Leaderboard shows the error with a working retry.
+
+## [ ] R20 – End-to-end tests
+
+**Why.** The three end-to-end tests cover practice, a public race and a private room. Accounts,
+raids and lost connections are never tested in a real browser.
+
+**Change.** New specs in `e2e/`:
+1. sign up, log out, log in again, change password (R11);
+2. two players win or lose a raid;
+3. the connection drops mid-race (`context.setOffline`) and comes back: the banner shows, the
+   race continues and the result is saved;
+4. an unknown page and the error screen (R09).
+
+**Verify.** `npm run e2e:edge` passes three times in a row (no flaky tests).
+
+---
+
+## Phase G – The left-out improvements
+
+Added 2026-12-08 at the owner's request: the candidates of §7 that were not tasks above. Of the 40,
+26 were already covered by R01–R20 (several tasks cover two), so 14 remain. Same rules as §2.
+
+## [ ] R21 – Shared idle timers for rooms and raids
+
+**Why.** `Rooms.checkIdle` and `RaidManager.tidy` each keep their own "close after 30 minutes
+empty" timers in their own way.
+
+**Change.** `apps/server/src/race/idleTimers.ts`: `IdleTimers<K>` with `arm(key, ms, fn)` (no-op
+if armed), `disarm(key)`, `clearAll()`. Both managers use it; `Race.idleTimer` goes away. Refactor:
+existing tests unchanged.
+
+## [ ] R22 – Safe timers in one helper
+
+**Why.** `Race` and `Raid` each manage timer lists by hand, and R01 had to guard both.
+
+**Change.** `apps/server/src/race/gameTimers.ts`: `GameTimers` with `later`, `every`, `clear`,
+each call guarded by R01's error handler. `Race` and `Raid` use it, which also shortens `Race.ts`.
+
+## [ ] R23 – Test coverage
+
+**Why.** Nobody knows which code no test runs.
+
+**Change.** Needs `@vitest/coverage-v8` (a new dev dependency: **ask the owner before
+installing**). `npm run coverage` prints a summary for each workspace; no threshold at first.
+
+## [ ] R24 – Docker hardening
+
+**Why.** The image runs as root and has no health check. Docker is not installed here, so this
+cannot be tested: say so in the report.
+
+**Change.** Run as the `node` user (the data folder owned by it), `HEALTHCHECK` on `/api/health`
+using Node's `fetch`, `init: true` in `docker-compose.yml` so signals reach the server (R03).
+
+## [ ] R25 – More of the game on the home page
+
+**Why.** Boss, Raid, Defense, Endless and the Sushi Run are only reachable through "Play".
+
+**Change.** A "More ways to play" section on the home page under the hero: one small card per mode
+of `MODES` that is not already a hero button, linking to it, with a "See all" link to `/play`.
+
+## [ ] R26 – Mode cards with art and your best
+
+**Why.** Play page cards are text only.
+
+**Change.** `ModeDef` gains `art` (a sushi kind, drawn with the existing `Sushi` component) and an
+optional `game` (a `GameKind`). Cards with a `game` show "Your best: N" from
+`/api/games/:game/mine` once loaded (nothing while loading or on error).
+
+## [ ] R27 – Check stored browser data
+
+**Why.** `lib/raceStorage.ts` trusts whatever JSON is in session storage (`as T`). Edited or old
+data could break a reload into a race.
+
+**Change.** Small guards (`isCurrentRace`, `isEngineSnapshot`); anything else reads as `null`.
+Tests with wrong shapes.
+
+## [ ] R28 – No polling in hidden tabs
+
+**Why.** The home page asks for live stats every 10 s even in a background tab.
+
+**Change.** `useVisibleInterval(fn, ms)`: runs only while the page is visible, and once at once
+when it becomes visible again. Used by `HomePage` and `DailyCard`.
+
+## [ ] R29 – Dialog names
+
+**Why.** `Dialog` sets `aria-label` and also shows the same text as a heading.
+
+**Change.** `aria-labelledby` pointing at the heading (`useId`). Test the accessible name.
+
+## [ ] R30 – No light flash in dark mode
+
+**Why.** The dark class is set by React, after the script has loaded. Until then a dark-mode
+player sees the light page.
+
+**Change.** `apps/web/public/theme-boot.js` (an external file, because the CSP forbids inline
+scripts), loaded in `<head>` before the app: reads `sr.theme`, `sr.world` and the stored page
+colour and sets the class and background. `PrefsContext` stores the colour it applies.
+
+## [ ] R31 – CI extras
+
+**Why.** CI has never run (pushing is the owner's call), but when it does it should check
+dependencies and keep traces of failed browser tests.
+
+**Change.** `npm audit --omit=dev --audit-level=high` in the check job; upload
+`playwright-report/` when the e2e job fails. Do not push.
+
+## [ ] R32 – Bundle size budget
+
+**Why.** Keep R14's gain.
+
+**Change.** `scripts/check-bundle.mjs` reads `apps/web/dist/index.html`, adds up the JavaScript
+the first page loads (entry and its preloaded chunks) and fails above 350 KB. `npm run size`;
+CI runs it after the build.
+
+## [ ] R33 – Remove `racesById`
+
+**Why.** `RaceManager.racesById` builds a new map on every call and nothing uses it.
+
+**Change.** Delete it.
+
+## [ ] R34 – Typed socket emitter
+
+**Why.** `realtime/io.ts` casts `io.to(id).emit` to an untyped function, so a wrong payload there
+would not be caught.
+
+**Change.** Remove the cast; if TypeScript cannot follow the generic, keep one narrow, commented
+cast inside a typed helper.
+
+---
+
+## 5. Not in this plan
+
+Out of scope here: anti-cheat of any kind, new game modes, telemetry or client error reporting to
+any server, anything that needs the internet.
+
+## 6. Reporting
+
+After each task, three lines (HANDOFF §10). After each checkpoint, also: what players will notice,
+before/after numbers (bundle size, leaderboard time), and anything not tested.
+
+## 7. All 40 candidates
+
+✔ = in this plan (task). The rest were left out for the reason given.
+
+**First list**
+
+| # | Improvement | Result |
+| - | ----------- | ------ |
+| 1 | Survive crashes in game loops | ✔ R01 |
+| 2 | Retry a refused socket connection | ✔ R08 |
+| 3 | Friendly error screen | ✔ R09 |
+| 4 | Clean up old guests and sessions | ✔ R05 |
+| 5 | Rate limits beyond login and signup | ✔ R13 |
+| 6 | Graceful shutdown | ✔ R03 |
+| 7 | Automatic backups | ✔ R06 |
+| 8 | Health check tests the database | ✔ R04 |
+| 9 | Time out web requests | ✔ R10 |
+| 10 | Load pages on demand | ✔ R14 |
+| 11 | Latin fonts only | ✔ R15 |
+| 12 | Leaderboard and profiles in the database | ✔ R16 |
+| 13 | Share room handling between races and raids | Left out: large refactor of working code, little gain for players |
+| 14 | Split the largest files | Left out: they are under the 300-line limit; do it when a task touches them |
+| 15 | Stricter lint rules | ✔ R17 |
+| 16 | Test coverage and more browser tests | Browser tests ✔ R20; coverage left out (needs a new package) |
+| 17 | Harden Docker | Left out: Docker is not installed here, so it cannot be tested |
+| 18 | Show more of the game on the home page | Left out: a design change the owner should shape first |
+| 19 | Mode cards with art and best scores | Left out: same as 18 |
+| 20 | Same loading, empty and error states | ✔ R19 |
+
+**Second list**
+
+| # | Improvement | Result |
+| - | ----------- | ------ |
+| 21 | Players cannot change their own password | ✔ R11 |
+| 22 | Players cannot sign out their other devices | ✔ R11 |
+| 23 | Login limit is per IP and username only | ✔ R13 |
+| 24 | CSP allows websockets to any host | ✔ R13 |
+| 25 | No SQLite busy timeout | ✔ R04 |
+| 26 | No startup check (migrations, passages, web build) | ✔ R04 |
+| 27 | No request log | ✔ R12 |
+| 28 | Logs vanish with the offline package's window | ✔ R12 |
+| 29 | Untracked timers in `RaceManager` | ✔ R02 |
+| 30 | Prisma "not found"/"exists" errors become 500s | ✔ R07 |
+| 31 | `useApi` cannot cancel requests | ✔ R10 |
+| 32 | No page titles | ✔ R18 |
+| 33 | Stored browser data read without checks (`raceStorage` casts `as T`) | Left out: small risk; most stores already check |
+| 34 | Home page polls every 10 s in a hidden tab | Left out: cheap request, small gain |
+| 35 | Dialogs labelled twice (`aria-label` and a heading) | Left out: works today; fix when touching `Dialog` |
+| 36 | Dark mode may flash light before the script runs | Left out: brief, cosmetic |
+| 37 | CI has no dependency audit or test traces on failure | Left out: CI has never run (pushing is the owner's call) |
+| 38 | No bundle size budget in CI | Left out: R14 reports the size; add a budget later |
+| 39 | `racesById` builds a new map on every call | Left out: tiny cost at this scale |
+| 40 | The socket emitter casts away its event types inside `io.ts` | Left out: the `RaceEmitter` interface is already typed; only one line casts |
