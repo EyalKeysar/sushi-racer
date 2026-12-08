@@ -194,7 +194,7 @@ row was deleted, which R05 makes more likely), Socket.IO does not retry by itsel
 **Tests.** A fake socket that fails with `active = false` leads to `/api/me` and a new connect; the
 delays grow.
 
-## [ ] R09 – Error screen
+## [x] R09 – Error screen
 
 **Why.** No route has an `errorElement`, so any render crash shows React Router's raw developer
 page.
@@ -553,3 +553,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R07:** `knownDbError()` in `http/errors.ts`: Prisma `P2025` → 404 `NOT_FOUND`, `P2002` → 409 `BAD_STATE` (no new error code was added). Used by the REST error handler and socket `wrap()`.
 
 - **R08:** `lib/socketRetry.ts`, used by `IdentityProvider`: only acts when `socket.active` is false (Socket.IO gave up), so normal reconnects are unchanged.
+
+- **R09:** `router.tsx` now exports `pages` (the page list) and `routes` (pages inside `AppShell` behind a pathless route with `errorElement: <RouteError />`).
