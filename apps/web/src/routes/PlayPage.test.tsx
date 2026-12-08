@@ -44,6 +44,7 @@ describe('PlayPage', () => {
       id,
       group,
       name: id,
+      art: 'tamago',
       description: `${id} description`,
       to: `/${id}`,
     });

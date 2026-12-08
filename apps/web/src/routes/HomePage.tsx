@@ -13,6 +13,8 @@ import { useToast } from '../components/ui/Toast';
 import { emitAck } from '../hooks/raceJoin';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
+import { ModeCard } from '../components/play/ModeCard';
+import { MODES } from '../modes/registry';
 
 interface LiveStats {
   racesRunning: number;
@@ -42,6 +44,32 @@ function useLiveStats() {
   // R28 – no polling while the tab is in the background
   useVisibleInterval(load, 10_000);
   return { stats, offline };
+}
+
+/** the hero already offers these */
+const IN_HERO = new Set(['public', 'practice']);
+
+/** R25 – every other way to play, one small card each. */
+function MoreWays() {
+  return (
+    <section aria-labelledby="more-ways" className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="more-ways" className="font-display text-xl font-semibold">
+          More ways to play
+        </h2>
+        <Link to="/play" className="font-medium text-link underline">
+          See all
+        </Link>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {MODES.filter((m) => !IN_HERO.has(m.id)).map((m) => (
+          <li key={m.id}>
+            <ModeCard mode={m} small />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 /** DESIGN §4.1 */
@@ -121,6 +149,8 @@ export function HomePage() {
           <HeroBelt />
         </div>
       </section>
+
+      <MoreWays />
 
       <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>

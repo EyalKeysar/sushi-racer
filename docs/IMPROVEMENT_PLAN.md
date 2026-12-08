@@ -392,14 +392,14 @@ cannot be tested: say so in the report.
 **Change.** Run as the `node` user (the data folder owned by it), `HEALTHCHECK` on `/api/health`
 using Node's `fetch`, `init: true` in `docker-compose.yml` so signals reach the server (R03).
 
-## [ ] R25 – More of the game on the home page
+## [x] R25 – More of the game on the home page
 
 **Why.** Boss, Raid, Defense, Endless and the Sushi Run are only reachable through "Play".
 
 **Change.** A "More ways to play" section on the home page under the hero: one small card per mode
 of `MODES` that is not already a hero button, linking to it, with a "See all" link to `/play`.
 
-## [ ] R26 – Mode cards with art and your best
+## [x] R26 – Mode cards with art and your best
 
 **Why.** Play page cards are text only.
 
@@ -595,3 +595,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R31:** The check job runs npm audit --omit=dev --audit-level=high and npm run size after the build; the e2e job uploads playwright-report/ and test-results/ when it fails. The audit step is continue-on-error for now: it reports four high advisories in shipped dependencies (deepmerge-ts and effect via Prisma's config package, ws inside socket.io-client, zod), and each fix is a major upgrade (Prisma 7, zod 4) for the owner to decide. Not pushed, so CI has not run it.
 
 - **R34:** TypeScript cannot follow Socket.IO's emit types through a generic event name (they wrap each event for acknowledgements), so as allowed the cast stays, but only inside emitTo<E>, whose signature ties the payload to the event, and it is typed by E instead of (string, unknown). A wrong payload at a call site is now a type error.
+
+- **R25+R26:** components/play/ModeCard.tsx draws each mode with its sushi (ModeDef.art), name and line; the Play page and a new 'More ways to play' section under the home hero (every mode except Public race and Practice, which the hero offers, plus See all) both use it. Deviation: instead of a bare game kind, ModeDef.best is { game, format }, and only Endless Belt (time survived) and Belt Defense (waves) have one: Run, Boss and Raid save only 1 or 0 for won or lost, so 'Your best: 1' would mean nothing. The best shows only once /api/games/:game/mine has a score.

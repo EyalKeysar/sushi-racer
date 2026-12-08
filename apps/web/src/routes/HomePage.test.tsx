@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { HomePage } from './HomePage';
@@ -28,6 +28,19 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'Race now' })).toHaveAttribute('href', '/race');
     expect(await screen.findByText('3 races running')).toBeInTheDocument();
     expect(screen.getByText('11 racers online')).toBeInTheDocument();
+  });
+
+  it('offers every other way to play, with a link to all of them', () => {
+    renderHome();
+    const section = screen.getByRole('region', { name: 'More ways to play' });
+    expect(within(section).getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/play');
+    expect(within(section).getByRole('link', { name: /^Hungry Chef/ })).toHaveAttribute(
+      'href',
+      '/raid',
+    );
+    // the hero already has these
+    expect(within(section).queryByRole('link', { name: /^Public race/ })).toBeNull();
+    expect(within(section).queryByRole('link', { name: /^Practice/ })).toBeNull();
   });
 
   it('"Race friends" creates a room and opens it', async () => {
