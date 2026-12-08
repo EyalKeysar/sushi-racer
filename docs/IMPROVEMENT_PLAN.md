@@ -181,7 +181,7 @@ message. Keep signup's own `usernameTaken()` message. Do the same in socket `wra
 
 **Tests.** A route that deletes a missing row answers 404, not 500.
 
-## [ ] R08 – Socket retry after a refused connection
+## [x] R08 – Socket retry after a refused connection
 
 **Why.** If the server refuses the socket handshake (`NO_IDENTITY`, for example after the guest
 row was deleted, which R05 makes more likely), Socket.IO does not retry by itself. The page shows
@@ -551,3 +551,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R06:** D4 as recommended: `SR_BACKUP_EVERY_HOURS` (default 24, 0 = off) and `SR_BACKUP_KEEP` (default 7) write `sushi-auto-<stamp>.db` into the backup folder; only those are pruned. After a restart the first backup waits for what is left of the interval (at least 2 minutes). `AdminServerDTO` gained `lastAutoBackupAt`, shown in the admin Server tab.
 
 - **R07:** `knownDbError()` in `http/errors.ts`: Prisma `P2025` → 404 `NOT_FOUND`, `P2002` → 409 `BAD_STATE` (no new error code was added). Used by the REST error handler and socket `wrap()`.
+
+- **R08:** `lib/socketRetry.ts`, used by `IdentityProvider`: only acts when `socket.active` is false (Socket.IO gave up), so normal reconnects are unchanged.

@@ -10,6 +10,7 @@ import {
 import type { Identity, Loadout, SushiKind } from '@sushi/shared';
 import { apiGet, apiPatch, apiPost } from '../lib/api';
 import { getSocket } from '../lib/socket';
+import { createSocketRetry } from '../lib/socketRetry';
 import { syncClock } from '../lib/clock';
 import { keyStore } from '../lib/keyStore';
 import { runStore } from '../lib/runStore';
@@ -97,7 +98,9 @@ export function IdentityProvider({
   useEffect(() => {
     if (!autoConnect || !hasIdentity) return;
     const socket = getSocket();
+    const retry = createSocketRetry(socket, refresh);
     const onConnect = () => {
+      retry.connected();
       setSocketStatus('connected');
       void syncClock(socket);
     };
@@ -106,7 +109,10 @@ export function IdentityProvider({
       // the server dropped us (an admin signed this account out): ask who we are, then return
       if (reason === 'io server disconnect') void refresh().then(() => socket.connect());
     };
-    const onError = () => setSocketStatus('disconnected');
+    const onError = () => {
+      setSocketStatus('disconnected');
+      retry.failed();
+    };
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('connect_error', onError);
@@ -116,6 +122,7 @@ export function IdentityProvider({
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('connect_error', onError);
+      retry.stop();
     };
   }, [autoConnect, hasIdentity, refresh]);
 
