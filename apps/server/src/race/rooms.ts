@@ -11,6 +11,7 @@ import {
 } from '@sushi/shared';
 import { toDTO, type PassageService } from '../passages/passageService';
 import { GameError } from './errors';
+import { IdleTimers } from './idleTimers';
 import { humanRacerId, type Race } from './Race';
 import type { RaceManager } from './RaceManager';
 import { generateRoomCode } from './roomCode';
@@ -18,6 +19,8 @@ import { generateRoomCode } from './roomCode';
 /** ARCH §12.2 – private rooms: create/join, host-only controls, rematch, idle close. */
 export class Rooms {
   readonly byCode = new Map<string, Race>();
+  /** R21 – rooms nobody is in, by channel id */
+  readonly idle = new IdleTimers<string>();
 
   constructor(
     private readonly manager: RaceManager,
@@ -129,12 +132,8 @@ export class Rooms {
       return;
     }
     const occupied = race.connectedHumans.length > 0 || race.spectators.size > 0;
-    if (occupied) {
-      if (race.idleTimer) clearTimeout(race.idleTimer);
-      race.idleTimer = null;
-    } else if (!race.idleTimer) {
-      race.idleTimer = setTimeout(() => this.close(race), PRIVATE_IDLE_CLOSE_MS);
-    }
+    if (occupied) this.idle.disarm(race.channelId);
+    else this.idle.arm(race.channelId, PRIVATE_IDLE_CLOSE_MS, () => this.close(race));
   }
 
   private close(race: Race) {

@@ -361,7 +361,7 @@ raids and lost connections are never tested in a real browser.
 Added 2026-12-08 at the owner's request: the candidates of §7 that were not tasks above. Of the 40,
 26 were already covered by R01–R20 (several tasks cover two), so 14 remain. Same rules as §2.
 
-## [ ] R21 – Shared idle timers for rooms and raids
+## [x] R21 – Shared idle timers for rooms and raids
 
 **Why.** `Rooms.checkIdle` and `RaidManager.tidy` each keep their own "close after 30 minutes
 empty" timers in their own way.
@@ -585,3 +585,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R28:** useVisibleInterval runs only while the tab is visible and once at once when it shows again. The home page's live stats (every 10 s) and the daily card's countdown (every 30 s) use it, so a background tab sends no requests.
 
 - **R20:** Four new specs: account (sign up, log out, log in, change password, old password refused), raid (two players lose to the Hungry Chef; winning would take minutes of typing, the loss covers create, join by link, start, attacks and the result screen in about 2.3 min), offline (the race socket is cut through routeWebSocket plus setOffline: the banner shows, the race continues, the result is saved) and errors (unknown address; a lazily loaded page whose file fails shows the error screen and Reload recovers). npm run e2e:edge passed three times in a row, 8 of 8 each time (about 3 min a run). The raid spec runs against the owner's uncommitted raid changes as built from the working tree.
+
+- **R21:** race/idleTimers.ts: IdleTimers<K> with arm (no-op when armed), disarm, clearAll and size; a failing callback is logged, not thrown. Private rooms (keyed by channel id, owned by Rooms) and raid tables (keyed by code) both use it; Race.idleTimer is gone and RaceManager.dispose now also clears room idle timers. Existing tests pass unchanged; idleTimers.test.ts is new.

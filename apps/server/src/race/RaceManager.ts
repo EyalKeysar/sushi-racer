@@ -304,8 +304,7 @@ export class RaceManager {
     race.dispose();
     this.raceTimers.get(race.channelId)?.clear();
     this.raceTimers.delete(race.channelId);
-    if (race.idleTimer) clearTimeout(race.idleTimer);
-    race.idleTimer = null;
+    this.rooms.idle.disarm(race.channelId);
     if (this.racesByChannel.get(race.channelId) !== race) return;
     this.racesByChannel.delete(race.channelId);
     if (race.roomCode) this.rooms.byCode.delete(race.roomCode);
@@ -318,14 +317,15 @@ export class RaceManager {
     for (const race of [...this.racesByChannel.values()]) this.deleteRace(race);
     for (const timers of this.raceTimers.values()) timers.clear();
     this.raceTimers.clear();
+    this.rooms.idle.clearAll();
   }
 
   /** timers still pending, the races' own included (tests) */
   get pendingTimers() {
     let n = 0;
     for (const t of this.raceTimers.values()) n += t.size;
-    for (const r of this.racesByChannel.values()) n += r.pendingTimers + (r.idleTimer ? 1 : 0);
-    return n;
+    for (const r of this.racesByChannel.values()) n += r.pendingTimers;
+    return n + this.rooms.idle.size;
   }
 
   // ---------- internals ----------

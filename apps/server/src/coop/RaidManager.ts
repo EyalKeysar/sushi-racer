@@ -10,6 +10,7 @@ import {
 import { identityKey } from '../auth/identity';
 import { GameError } from '../race/errors';
 import { Closing } from '../lifecycle/closing';
+import { IdleTimers } from '../race/idleTimers';
 import { generateRoomCode } from '../race/roomCode';
 import { Raid } from './Raid';
 import type { RaidEmitter, RaidOutcome } from './types';
@@ -32,7 +33,8 @@ export class RaidManager {
   private readonly sockets = new Map<string, string>();
   /** player id → raid code */
   private readonly players = new Map<string, string>();
-  private readonly idle = new Map<string, ReturnType<typeof setTimeout>>();
+  /** R21 – tables nobody is at, by code */
+  private readonly idle = new IdleTimers<string>();
 
   readonly closing: Closing;
 
@@ -172,24 +174,13 @@ export class RaidManager {
    */
   private tidy(raid: Raid) {
     if (this.byCode.get(raid.code) !== raid) return;
-    const timer = this.idle.get(raid.code);
-    if (raid.connected.length > 0) {
-      if (timer) clearTimeout(timer);
-      this.idle.delete(raid.code);
-    } else if (raid.status === 'WON' || raid.status === 'LOST') {
-      this.close(raid);
-    } else if (!timer) {
-      this.idle.set(
-        raid.code,
-        setTimeout(() => this.close(raid), PRIVATE_IDLE_CLOSE_MS),
-      );
-    }
+    if (raid.connected.length > 0) this.idle.disarm(raid.code);
+    else if (raid.status === 'WON' || raid.status === 'LOST') this.close(raid);
+    else this.idle.arm(raid.code, PRIVATE_IDLE_CLOSE_MS, () => this.close(raid));
   }
 
   private close(raid: Raid) {
-    const timer = this.idle.get(raid.code);
-    if (timer) clearTimeout(timer);
-    this.idle.delete(raid.code);
+    this.idle.disarm(raid.code);
     raid.dispose();
     for (const s of raid.seats) this.players.delete(s.playerId);
     this.byCode.delete(raid.code);

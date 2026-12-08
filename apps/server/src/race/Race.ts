@@ -87,8 +87,6 @@ export class Race {
   creatorKey: string | null = null;
   /** private: spectators waiting for a seat in the next round (socketId → identity) */
   queued = new Map<string, Identity>();
-  /** private: idle-close timer while no human is connected */
-  idleTimer: ReturnType<typeof setTimeout> | null = null;
   /** counters for join order and bot ids */
   joinSeq = 0;
   botCounter = 0;
