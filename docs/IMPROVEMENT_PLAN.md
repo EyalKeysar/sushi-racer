@@ -467,6 +467,19 @@ would not be caught.
 **Change.** Remove the cast; if TypeScript cannot follow the generic, keep one narrow, commented
 cast inside a typed helper.
 
+## Phase H – Continuous improvements
+
+Added 2026-12-09: the owner asked for an open-ended loop, one improvement at a time (find the
+weakest spot, write it here, build it, commit it). Same rules as §2.
+
+## [x] R35 – Admin tab tests
+
+**Why.** Coverage (R23) showed the admin tabs barely tested: Passages 7%, Notice 15%, Settings 21%, Themes 14% of lines. A broken control room would only be found when an admin needs it.
+
+**Change.** components/admin/tabs.test.tsx renders each tab on its own and checks what it sends: broadcast send and clear, each setting switch, passage search, filter and on/off, and deleting a shared theme only after confirming.
+
+**Tests.** The test file itself; no app code changes.
+
 ---
 
 ## 5. Not in this plan
@@ -599,3 +612,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R25+R26:** components/play/ModeCard.tsx draws each mode with its sushi (ModeDef.art), name and line; the Play page and a new 'More ways to play' section under the home hero (every mode except Public race and Practice, which the hero offers, plus See all) both use it. Deviation: instead of a bare game kind, ModeDef.best is { game, format }, and only Endless Belt (time survived) and Belt Defense (waves) have one: Run, Boss and Raid save only 1 or 0 for won or lost, so 'Your best: 1' would mean nothing. The best shows only once /api/games/:game/mine has a score.
 
 - **R23:** Installed @vitest/coverage-v8 3.2.7 (the owner approved it; same version as vitest; lockfile only gained packages). npm run coverage runs each workspace with a text summary in the terminal and an HTML report in its coverage/ folder (already git- and prettier-ignored); all src files count, tested or not, and there is no threshold. First numbers (lines / branches): shared 97.8% / 94.5%, server 94.6% / 89.6%, web 92.7% / 88.6%.
+
+- **R35:** 8 tests over the notice, settings, passages and themes tabs, each checking the exact endpoint and body. They passed first time: no bugs found, the tabs are now guarded.
