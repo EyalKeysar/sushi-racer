@@ -2,7 +2,7 @@ import { ZodError, type ZodTypeAny, type z } from 'zod';
 import type { AckResponse } from '@sushi/shared';
 import { GameError } from '../race/errors';
 import { log } from '../logger';
-import { knownDbError } from '../http/errors';
+import { HttpError, knownDbError } from '../http/errors';
 
 /**
  * Wrap a handler: validate the payload, run it, ack `{ok:true,data}` or `{ok:false,error}`.
@@ -18,7 +18,7 @@ export function wrap<S extends ZodTypeAny, T>(
       const parsed = schema.parse(payload ?? {}) as z.infer<S>;
       reply({ ok: true, data: await fn(parsed) });
     } catch (err) {
-      if (err instanceof GameError) {
+      if (err instanceof GameError || err instanceof HttpError) {
         reply({ ok: false, error: { code: err.code, message: err.message } });
       } else if (knownDbError(err)) {
         const e = knownDbError(err)!;

@@ -31,6 +31,8 @@ export function authRouter(deps: Deps) {
   const r = Router();
   const signups = createRateLimiter({ max: 5, windowMs: 10 * 60 * 1000 });
   const logins = createRateLimiter({ max: 10, windowMs: 5 * 60 * 1000 });
+  // R13 – one address trying many names
+  const loginsPerIp = createRateLimiter({ max: 50, windowMs: 5 * 60 * 1000 });
   // verified against when the user doesn't exist, so both failures take as long
   const dummyHash = hashPassword('not a real password');
 
@@ -82,7 +84,10 @@ export function authRouter(deps: Deps) {
     const body = loginSchema.parse(req.body);
     const usernameLower = body.username.toLowerCase();
     const key = `${req.ip ?? 'unknown'}|${usernameLower}`;
+    const ip = req.ip ?? 'unknown';
+    loginsPerIp.check(ip);
     logins.check(key);
+    loginsPerIp.hit(ip);
     logins.hit(key);
     const user = await prisma.user.findUnique({ where: { usernameLower } });
     const ok = await verifyPassword(body.password, user?.passwordHash ?? (await dummyHash));

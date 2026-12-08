@@ -7,6 +7,7 @@ import { registerEmoteHandlers } from './handlers/emotes';
 import { registerRaidHandlers } from './handlers/raid';
 import { registerRaceHandlers } from './handlers/race';
 import { registerRoomHandlers } from './handlers/rooms';
+import type { CreateLimits } from './createLimits';
 import { schemas } from './schemas';
 import { wrap } from './wrap';
 import type { SrSocket } from './io';
@@ -22,6 +23,7 @@ export function registerHandlers(
   manager: RaceManager,
   raids: RaidManager,
   deps: Deps,
+  limits: CreateLimits,
 ) {
   const identity = socket.data.identity;
   log.debug('socket connected', { id: socket.id, who: identity.displayName });
@@ -32,9 +34,9 @@ export function registerHandlers(
     wrap(schemas['time:sync'], () => ({ serverNow: Date.now() })),
   );
   registerRaceHandlers(socket, manager);
-  registerRoomHandlers(socket, manager);
+  registerRoomHandlers(socket, manager, limits);
   registerEmoteHandlers(socket, manager, raids, deps);
-  registerRaidHandlers(socket, raids);
+  registerRaidHandlers(socket, raids, limits);
   socket.on('disconnect', () => {
     manager.disconnect(socket.id);
     raids.disconnect(socket.id);

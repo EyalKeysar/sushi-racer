@@ -15,6 +15,12 @@ export default defineConfig({
     setupFiles: ['./test/setup.ts'],
     pool: 'forks',
     poolOptions: { forks: { singleFork: true } },
-    env: { DATABASE_URL: testDbUrl, NODE_ENV: 'test', LOG_LEVEL: 'error' },
+    env: {
+      DATABASE_URL: testDbUrl,
+      NODE_ENV: 'test',
+      LOG_LEVEL: 'error',
+      // every test request comes from one address; the guest limit has its own test
+      SR_NEW_GUESTS_PER_10_MIN: '100000',
+    },
   },
 });

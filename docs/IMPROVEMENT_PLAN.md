@@ -247,7 +247,7 @@ at, and in the offline package the log vanishes when the window closes.
 **Tests.** A 500 response is logged at `warn` with its duration; file rotation in a temporary
 folder.
 
-## [ ] R13 – Rate limits and CSP
+## [x] R13 – Rate limits and CSP
 
 **Why.** Only signup and login are limited. A buggy or scripted tab can create rooms, raids and
 guests without end. The login limit is per IP and username, so one IP can try many usernames. The
@@ -561,3 +561,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R11:** D5 changed: an Account page (`/account`, linked from the account menu) instead of a dialog, so the command line can open it (`account` / `password`) without a password ever being typed there. Server: `POST /api/me/password` (10 tries per 5 minutes per account; signs out every other session) and `POST /api/me/signout-others`. Unlike the admin sign-out, the other devices' open sockets are not dropped at once; they become guests at their next request or reconnect.
 
 - **R12:** `http/requestLog.ts` logs every API request when it ends (debug; info above 500 ms; warn for 5xx; the query string is left out). `LOG_FILE` / `LOG_KEEP_DAYS` (`logFile.ts`) also write daily files; `launch.mjs` sets `LOG_FILE` to `logs\sushi-racer.log` in the package folder (D6 as recommended).
+
+- **R13:** Limits: `room:create`/`raid:create` 10 a minute per player (`realtime/createLimits.ts`, shared by all sockets; `wrap()` now answers `HttpError`s too); new guests `SR_NEW_GUESTS_PER_10_MIN` per address (default 120, more generous than the plan's 60 so a class behind one address and `load-test.mjs` still work; the server tests set it very high); logins 50 per 5 minutes per address on top of the per-name limit. CSP `connect-src` is `'self'` only; checked in the browser at the end of the plan (see the last note).

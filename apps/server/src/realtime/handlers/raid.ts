@@ -1,15 +1,20 @@
 import type { RaidManager } from '../../coop/RaidManager';
+import { identityKey } from '../../auth/identity';
+import type { CreateLimits } from '../createLimits';
 import type { SrSocket } from '../io';
 import { schemas } from '../schemas';
 import { wrap } from '../wrap';
 
 /** The co-op raid: its table, its words and its tasks. */
-export function registerRaidHandlers(socket: SrSocket, raids: RaidManager) {
+export function registerRaidHandlers(socket: SrSocket, raids: RaidManager, limits: CreateLimits) {
   const identity = socket.data.identity;
 
   socket.on(
     'raid:create',
-    wrap(schemas['raid:create'], () => raids.create(identity)),
+    wrap(schemas['raid:create'], () => {
+      limits.table(identityKey(identity));
+      return raids.create(identity);
+    }),
   );
   socket.on(
     'raid:join',

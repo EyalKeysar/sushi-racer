@@ -51,7 +51,8 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
         directives: {
           'upgrade-insecure-requests': null,
           'img-src': ["'self'", 'data:'],
-          'connect-src': ["'self'", 'ws:', 'wss:'],
+          // R13 – sockets only to this server ('self' covers ws: and wss: on the same host)
+          'connect-src': ["'self'"],
         },
       },
     }),

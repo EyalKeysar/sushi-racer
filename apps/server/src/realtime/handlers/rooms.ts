@@ -1,15 +1,20 @@
+import { identityKey } from '../../auth/identity';
 import type { RaceManager } from '../../race/RaceManager';
+import type { CreateLimits } from '../createLimits';
 import type { SrSocket } from '../io';
 import { schemas } from '../schemas';
 import { wrap } from '../wrap';
 
 /** Private rooms: creating, joining and the host's actions. */
-export function registerRoomHandlers(socket: SrSocket, manager: RaceManager) {
+export function registerRoomHandlers(socket: SrSocket, manager: RaceManager, limits: CreateLimits) {
   const identity = socket.data.identity;
 
   socket.on(
     'room:create',
-    wrap(schemas['room:create'], () => manager.rooms.create(identity)),
+    wrap(schemas['room:create'], () => {
+      limits.table(identityKey(identity));
+      return manager.rooms.create(identity);
+    }),
   );
   socket.on(
     'room:join',

@@ -17,6 +17,7 @@ import { log } from '../logger';
 import { Closing } from '../lifecycle/closing';
 import { PendingWork } from '../lifecycle/pendingWork';
 import type { RaceEmitter } from '../race/types';
+import { createCreateLimits } from './createLimits';
 import { registerHandlers, type SocketData } from './handlers';
 import { announceUnlocks, tellUnlocks } from './unlocks';
 
@@ -56,6 +57,7 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
   };
   const ratings = createRatings(deps.prisma);
   const closing = new Closing();
+  const limits = createCreateLimits();
   const pending = new PendingWork();
   const manager = new RaceManager({
     emitter,
@@ -91,7 +93,7 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     ratings.refresh(socket.data.identity).catch((err: unknown) => {
       log.warn('Could not load rating', { err: String(err) });
     });
-    registerHandlers(socket, manager, raids, deps);
+    registerHandlers(socket, manager, raids, deps, limits);
     const notice = manager.currentNotice();
     if (notice) socket.emit('server:notice', notice);
   });

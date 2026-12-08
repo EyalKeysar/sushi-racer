@@ -23,6 +23,8 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   /** R12 – also write the log to daily files next to this path */
   LOG_FILE: z.string().optional(),
+  /** R13 – new guests one address may create per 10 minutes (a school behind one address) */
+  SR_NEW_GUESTS_PER_10_MIN: z.coerce.number().int().positive().default(120),
   LOG_KEEP_DAYS: z.coerce.number().int().positive().default(14),
   WEB_DIST_DIR: z.string().optional(),
   SR_BACKUP_DIR: z.string().optional(),
