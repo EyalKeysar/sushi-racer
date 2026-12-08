@@ -264,7 +264,7 @@ CSP allows websocket connections to any host.
 **Tests.** The 11th room in a minute is refused; the 61st guest from one IP gets 429; the CSP
 header.
 
-## [ ] R14 – Load pages on demand
+## [x] R14 – Load pages on demand
 
 **Why.** The build is one 736 KB JavaScript file. A player who only races downloads the admin
 screens, studios, raids and the Sushi Run too.
@@ -563,3 +563,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R12:** `http/requestLog.ts` logs every API request when it ends (debug; info above 500 ms; warn for 5xx; the query string is left out). `LOG_FILE` / `LOG_KEEP_DAYS` (`logFile.ts`) also write daily files; `launch.mjs` sets `LOG_FILE` to `logs\sushi-racer.log` in the package folder (D6 as recommended).
 
 - **R13:** Limits: `room:create`/`raid:create` 10 a minute per player (`realtime/createLimits.ts`, shared by all sockets; `wrap()` now answers `HttpError`s too); new guests `SR_NEW_GUESTS_PER_10_MIN` per address (default 120, more generous than the plan's 60 so a class behind one address and `load-test.mjs` still work; the server tests set it very high); logins 50 per 5 minutes per address on top of the per-name limit. CSP `connect-src` is `'self'` only; checked in the browser at the end of the plan (see the last note).
+
+- **R14:** Measured: the first page's JavaScript went from 736 KB in one file to 563 KB (app 211 KB + vendor 353 KB; 191 KB gzipped). The 350 KB target was not reachable: React, React Router and Socket.IO alone are 353 KB, so R32's budget is 600 KB instead. Home, Race, Practice, Room, Login and Sign-up stay in the main bundle; every other page uses React Router's `lazy` (`later()` in `router.tsx`). A bar shows at the top while a page loads, and `<main>` is `aria-busy`.
