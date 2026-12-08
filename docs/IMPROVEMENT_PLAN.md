@@ -496,6 +496,14 @@ weakest spot, write it here, build it, commit it). Same rules as §2.
 
 **Tests.** stats/gameBoard.test.ts compares old and new boards for every game over 800 random results with many ties; the route tests pass unchanged; SR_STATS_BENCH=1 times 50 000 results.
 
+## [x] R38 – New personal best
+
+**Why.** Nothing tells a player they just beat their best speed, the most rewarding moment of a typing game. The profile shows the best, but only if you go and look.
+
+**Change.** lib/personalBest.ts keeps each racer's best ranked WPM in localStorage (keyed by the racer id, guarded like R27, idempotent per race id so a re-render or reload of the results counts once). RaceResults shows 'New personal best!' with the old best under the stats, and says it to screen readers, when a finished ranked race beats a previous best. Unranked races (code, fog) and DNFs never count. The first race sets a best without a badge.
+
+**Tests.** Unit tests of the pure best-keeping (first race, beat, tie, same race twice, broken storage); RaceResults shows the badge only when beaten.
+
 ---
 
 ## 5. Not in this plan
@@ -634,3 +642,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R36:** resetPassword moved to scripts/reset.ts; the CLI is now a thin wrapper. 5 tests. The real command was also run with an unknown name (read-only): it prints 'No user named ...' and exits 1.
 
 - **R37:** With 50 000 Endless results the board took 263 ms before and 114 ms after (180 ms without the index). Old code kept in test/reference/oldGameBoard.ts. The new migration must be applied before the dev server starts (R04 stops it with 'Run: npm run db:deploy'); the offline launcher, Docker and the e2e setup apply it themselves.
+
+- **R38:** The best is kept per racer id on this device, so an account playing on two computers has two bests (the server knows the true best; fetching it first would delay the results screen). Shown under the stats with the old best, read out through role=status.
