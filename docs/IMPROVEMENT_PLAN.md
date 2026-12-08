@@ -488,6 +488,14 @@ weakest spot, write it here, build it, commit it). Same rules as §2.
 
 **Tests.** scripts/adminTools.test.ts against the test database: new password works, all sessions end, any capitalisation of the name, a too-short password changes nothing, unknown names; promote makes an admin or returns null.
 
+## [x] R37 – Game boards in the database
+
+**Why.** The game boards (Endless, Defense, Run, ...) used Prisma's distinct, which SQLite cannot do, so Prisma loaded every result of the game and dropped all but each player's best in memory: the same growth problem R16 fixed for races.
+
+**Change.** stats/gameBoard.ts picks each account's best with ROW_NUMBER() in SQLite, same order and tie-breaks. A new index GameResult(game, userId, score DESC, durationMs, createdAt) serves that order (migration 20261209000000_game_board_index, generated from the schema without touching any database).
+
+**Tests.** stats/gameBoard.test.ts compares old and new boards for every game over 800 random results with many ties; the route tests pass unchanged; SR_STATS_BENCH=1 times 50 000 results.
+
 ---
 
 ## 5. Not in this plan
@@ -624,3 +632,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R35:** 8 tests over the notice, settings, passages and themes tabs, each checking the exact endpoint and body. They passed first time: no bugs found, the tabs are now guarded.
 
 - **R36:** resetPassword moved to scripts/reset.ts; the CLI is now a thin wrapper. 5 tests. The real command was also run with an unknown name (read-only): it prints 'No user named ...' and exits 1.
+
+- **R37:** With 50 000 Endless results the board took 263 ms before and 114 ms after (180 ms without the index). Old code kept in test/reference/oldGameBoard.ts. The new migration must be applied before the dev server starts (R04 stops it with 'Run: npm run db:deploy'); the offline launcher, Docker and the e2e setup apply it themselves.

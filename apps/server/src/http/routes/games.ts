@@ -1,18 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import type { PrismaClient } from '@prisma/client';
 import {
-  DEFAULT_SUSHI,
   GAME_DURATION_MAX_MS,
   GAME_SCORE_MAX,
   isGameKind,
-  isSushiKind,
   LEADERBOARD_SIZE,
   parseGameResult,
-  type GameBoardRow,
-  type GameKind,
 } from '@sushi/shared';
 import { unlocksFor } from '../../achievements/evaluate';
+import { rankedBoard } from '../../stats/gameBoard';
 import type { Deps } from '../../deps';
 import { HttpError, notFound } from '../errors';
 
@@ -22,28 +18,6 @@ const bodySchema = z.object({
   durationMs: z.number().int().min(0).max(GAME_DURATION_MAX_MS),
   meta: z.record(z.unknown()),
 });
-
-/** Each account's best result of a game, best first (higher score, then shorter, then older). */
-async function rankedBoard(prisma: PrismaClient, game: GameKind) {
-  const best = await prisma.gameResult.findMany({
-    where: { game, userId: { not: null } },
-    orderBy: [{ score: 'desc' }, { durationMs: 'asc' }, { createdAt: 'asc' }],
-    distinct: ['userId'],
-    include: { user: { select: { username: true, sushi: true } } },
-  });
-  return best.flatMap((r, i) => {
-    if (!r.user) return [];
-    const row: GameBoardRow = {
-      rank: i + 1,
-      username: r.user.username,
-      sushi: isSushiKind(r.user.sushi) ? r.user.sushi : DEFAULT_SUSHI,
-      score: r.score,
-      durationMs: r.durationMs,
-      createdAt: r.createdAt.toISOString(),
-    };
-    return [{ userId: r.userId, row }];
-  });
-}
 
 /** Results and leaderboards of the games that are not races. */
 export function gamesRouter(deps: Deps) {

@@ -131,6 +131,8 @@ model GameResult {
   createdAt  DateTime @default(now())
 
   @@index([game, score])
+  /** R37 – the game board: each account's best, in the board's order */
+  @@index([game, userId, score(sort: Desc), durationMs, createdAt])
   @@index([userId, game, createdAt])
   @@index([guestId])
 }
