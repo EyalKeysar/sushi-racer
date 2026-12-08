@@ -2,6 +2,7 @@ import { ZodError, type ZodTypeAny, type z } from 'zod';
 import type { AckResponse } from '@sushi/shared';
 import { GameError } from '../race/errors';
 import { log } from '../logger';
+import { knownDbError } from '../http/errors';
 
 /**
  * Wrap a handler: validate the payload, run it, ack `{ok:true,data}` or `{ok:false,error}`.
@@ -19,6 +20,9 @@ export function wrap<S extends ZodTypeAny, T>(
     } catch (err) {
       if (err instanceof GameError) {
         reply({ ok: false, error: { code: err.code, message: err.message } });
+      } else if (knownDbError(err)) {
+        const e = knownDbError(err)!;
+        reply({ ok: false, error: { code: e.code, message: e.message } });
       } else if (err instanceof ZodError) {
         reply({ ok: false, error: { code: 'VALIDATION', message: 'Invalid payload' } });
       } else {

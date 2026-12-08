@@ -169,7 +169,7 @@ guest and an old empty guest: only the last is deleted.
 **Tests.** Scheduling with fake timers; pruning keeps the newest N automatic files and every manual
 file (temporary folder).
 
-## [ ] R07 – Database errors
+## [x] R07 – Database errors
 
 **Why.** Prisma's "record not found" (`P2025`) and "already exists" (`P2002`) reach the error
 handler as 500s, for example when two admins delete the same user at once. Only signup handles
@@ -549,3 +549,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R05:** D3 as recommended: guests older than `GUEST_TTL_MS` (a year), unclaimed and with no race result, game result or daily attempt. Background jobs live in `src/maintenance/` (`startJobs`, `maintenanceJobs`); the cleanup runs 1 minute after start, then every 6 hours, and stops on shutdown.
 
 - **R06:** D4 as recommended: `SR_BACKUP_EVERY_HOURS` (default 24, 0 = off) and `SR_BACKUP_KEEP` (default 7) write `sushi-auto-<stamp>.db` into the backup folder; only those are pruned. After a restart the first backup waits for what is left of the interval (at least 2 minutes). `AdminServerDTO` gained `lastAutoBackupAt`, shown in the admin Server tab.
+
+- **R07:** `knownDbError()` in `http/errors.ts`: Prisma `P2025` → 404 `NOT_FOUND`, `P2002` → 409 `BAD_STATE` (no new error code was added). Used by the REST error handler and socket `wrap()`.
