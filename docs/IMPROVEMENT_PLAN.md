@@ -83,7 +83,7 @@ the same manager keeps ticking (fake timers). The same for a raid.
 
 **Done when** a thrown error inside any race or raid timer ends only that game.
 
-## [ ] R02 – Tracked timers
+## [x] R02 – Tracked timers
 
 **Why.** `RaceManager` starts timers it never keeps: the lobby disconnect grace in `disconnect()`
 and the results linger in `createRace()`. They can fire after a race is gone, and nothing can
@@ -453,7 +453,7 @@ dependencies and keep traces of failed browser tests.
 the first page loads (entry and its preloaded chunks) and fails above 350 KB. `npm run size`;
 CI runs it after the build.
 
-## [ ] R33 – Remove `racesById`
+## [x] R33 – Remove `racesById`
 
 **Why.** `RaceManager.racesById` builds a new map on every call and nothing uses it.
 
@@ -539,3 +539,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 `docs/wave2/NOTES.md`, which had uncommitted changes of the owner while this plan was built.
 
 - **R01+R22:** Race and raid timers run through `race/gameTimers.ts` (`GameTimers`), so R22 was done with R01. A failing race is handled in `race/raceFailure.ts`, a raid in `coop/raidFailure.ts`. D1 taken as recommended: `uncaughtException` logs and exits; `launch.mjs` now runs the server as a child process and restarts it (5 times in 10 minutes at most).
+
+- **R02+R33:** `RaceManager` keeps its lobby-grace and results-linger timers per race (cleared in `deleteRace`) and has `dispose()` and `pendingTimers`. The unused `racesById` getter was removed here (R33).

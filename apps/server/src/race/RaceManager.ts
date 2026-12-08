@@ -17,6 +17,8 @@ import type { PassageService } from '../passages/passageService';
 import { toDTO } from '../passages/passageService';
 import { sendEmote } from './emotes';
 import { GameError } from './errors';
+import { errText, GameTimers } from './gameTimers';
+import { log } from '../logger';
 import { humanRacerId, Race } from './Race';
 import { Rooms } from './rooms';
 import type { RaceEmitter, RaceTimings } from './types';
@@ -46,14 +48,12 @@ export class RaceManager {
   private readonly online = new Map<string, string>();
   private readonly now: () => number;
   private notice: ServerNotice | null = null;
+  /** channelId → the manager's own timers for that race (lobby grace, results linger) */
+  private readonly raceTimers = new Map<string, GameTimers>();
 
   constructor(private readonly opts: RaceManagerOptions) {
     this.now = opts.now ?? Date.now;
     this.rooms = new Rooms(this, opts.passages, this.now);
-  }
-
-  get racesById(): Map<string, Race> {
-    return new Map([...this.racesByChannel.values()].map((r) => [r.raceId, r]));
   }
 
   // ---------- the admins' broadcast ----------
@@ -190,7 +190,7 @@ export class RaceManager {
     race.markDisconnected(identityKey);
     this.rooms.checkIdle(race);
     if (race.status === 'WAITING' || race.status === 'COUNTDOWN') {
-      setTimeout(() => {
+      this.timersOf(race).later(LOBBY_DISCONNECT_GRACE_MS, () => {
         const still = race.racer(identityKey);
         if (
           still &&
@@ -200,7 +200,7 @@ export class RaceManager {
         ) {
           this.leaveRace(race, identityKey);
         }
-      }, LOBBY_DISCONNECT_GRACE_MS);
+      });
     }
   }
 
@@ -285,7 +285,8 @@ export class RaceManager {
       onFinished: (r) => {
         void this.opts.onRaceFinished?.(r);
         // private rooms stay open for a rematch
-        if (r.mode === 'PUBLIC') setTimeout(() => this.deleteRace(r), RESULTS_LINGER_MS);
+        if (r.mode === 'PUBLIC')
+          this.timersOf(r).later(RESULTS_LINGER_MS, () => this.deleteRace(r));
       },
       onEmpty: (r) => this.deleteRace(r),
     });
@@ -295,6 +296,8 @@ export class RaceManager {
 
   deleteRace(race: Race) {
     race.dispose();
+    this.raceTimers.get(race.channelId)?.clear();
+    this.raceTimers.delete(race.channelId);
     if (race.idleTimer) clearTimeout(race.idleTimer);
     race.idleTimer = null;
     if (this.racesByChannel.get(race.channelId) !== race) return;
@@ -304,7 +307,33 @@ export class RaceManager {
     for (const [s, ch] of this.socketIndex) if (ch === race.channelId) this.socketIndex.delete(s);
   }
 
+  /** every race closed and every timer stopped (shutdown, tests) */
+  dispose() {
+    for (const race of [...this.racesByChannel.values()]) this.deleteRace(race);
+    for (const timers of this.raceTimers.values()) timers.clear();
+    this.raceTimers.clear();
+  }
+
+  /** timers still pending, the races' own included (tests) */
+  get pendingTimers() {
+    let n = 0;
+    for (const t of this.raceTimers.values()) n += t.size;
+    for (const r of this.racesByChannel.values()) n += r.pendingTimers + (r.idleTimer ? 1 : 0);
+    return n;
+  }
+
   // ---------- internals ----------
+
+  private timersOf(race: Race): GameTimers {
+    let timers = this.raceTimers.get(race.channelId);
+    if (!timers) {
+      timers = new GameTimers((err) =>
+        log.error('Race manager timer failed', { raceId: race.raceId, err: errText(err) }),
+      );
+      this.raceTimers.set(race.channelId, timers);
+    }
+    return timers;
+  }
 
   private detachSpectator(socketId: string): boolean {
     const race = this.raceOfSocket(socketId);
