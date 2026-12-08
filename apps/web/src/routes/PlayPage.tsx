@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { JoinByCode } from '../components/raid/JoinByCode';
 import { Card } from '../components/ui/Card';
 import { MODES, type ModeDef, type ModeGroup } from '../modes/registry';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const GROUPS: readonly { group: ModeGroup; title: string }[] = [
   { group: 'race', title: 'Race' },
@@ -12,6 +13,7 @@ const GROUPS: readonly { group: ModeGroup; title: string }[] = [
 
 /** Every game mode, grouped. */
 export function PlayPage({ modes = MODES }: { modes?: readonly ModeDef[] }) {
+  useDocumentTitle('Play');
   return (
     <div className="flex flex-col gap-8">
       <h1 tabIndex={-1} className="font-display text-[1.75rem] leading-9 font-semibold">

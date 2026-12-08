@@ -17,6 +17,7 @@ import { PassageText } from '../components/race/PassageText';
 import { TypingInput } from '../components/race/TypingInput';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** "Faster!" is announced for a moment this often */
 const FASTER_EVERY_MS = 20_000;
@@ -26,6 +27,7 @@ const survived = (row: GameBoardRow) => formatDuration(row.score * 1000);
 
 /** /endless – type to stay ahead of the chef's chopsticks. */
 export function EndlessPage({ countdownMs }: { countdownMs?: number }) {
+  useDocumentTitle('Endless Belt');
   const spectator = useSpectatorDevice();
   const { identity } = useIdentity();
   const game = useEndless(countdownMs);

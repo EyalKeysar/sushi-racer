@@ -6,9 +6,11 @@ import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
 import { useIdentity } from '../context/IdentityContext';
 import { apiPost } from '../lib/api';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** R11 – /account: your password and your other devices. */
 export function AccountPage() {
+  useDocumentTitle('Account');
   const { identity } = useIdentity();
   const toast = useToast();
   const [busy, setBusy] = useState(false);

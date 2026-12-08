@@ -13,10 +13,12 @@ import { useApi } from '../hooks/useApi';
 import { PROFILE_CHART_ID, PROFILE_RACES_ID, profileCommands } from '../commands/pages/boards';
 import { useCommands } from '../commands/useCommands';
 import { formatAcc, formatWpm } from '../lib/format';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** /u/:username (DESIGN §4.9, PRD US-06) */
 export function ProfilePage() {
   const { username = '' } = useParams();
+  useDocumentTitle(`${username}'s profile`);
   const { identity, setSushi } = useIdentity();
   const { data, error, loading, reload } = useApi<{ profile: ProfileDTO }>(
     `/api/users/${encodeURIComponent(username)}`,

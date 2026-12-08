@@ -10,6 +10,7 @@ import { JoiningCard } from '../components/race/JoiningCard';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const TIPS = [
   'You must fix a typo before you can keep going.',
@@ -30,6 +31,7 @@ function useRotatingTip() {
 
 /** /race – public matchmaking (DESIGN §4.2–4.5). Remounted per round via `key`. */
 export function RacePage() {
+  useDocumentTitle('Public race');
   const [round, setRound] = useState(0);
   const spectator = useSpectatorDevice();
   return (

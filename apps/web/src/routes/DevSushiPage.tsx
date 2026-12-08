@@ -15,9 +15,11 @@ import { SushiPicker } from '../components/sushi/SushiPicker';
 import { Card } from '../components/ui/Card';
 import { TypingPanel } from '../components/race/TypingPanel';
 import { useTypingEngine } from '../hooks/useTypingEngine';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** Dev-only gallery (/dev/sushi). Later tasks append component demos here. */
 export function DevSushiPage() {
+  useDocumentTitle('Sushi gallery');
   const [picked, setPicked] = useState<SushiKind>('salmon-nigiri');
   return (
     <div className="flex flex-col gap-6">

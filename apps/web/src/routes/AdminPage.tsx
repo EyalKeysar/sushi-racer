@@ -13,6 +13,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { Tabs } from '../components/ui/Tabs';
 import { useIdentity } from '../context/IdentityContext';
 import { NotFoundPage } from './NotFoundPage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const TABS = [
   { value: 'live', label: 'Live', Panel: LiveTab },
@@ -27,6 +28,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]['value'];
 
 function ControlRoom() {
+  useDocumentTitle('Admin');
   const [tab, setTab] = useState<Tab>('live');
   /** the account whose password form the command line opened, and how often it did */
   const [reset, setReset] = useState<{ user: AdminUserRow; n: number } | null>(null);

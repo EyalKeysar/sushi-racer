@@ -11,6 +11,7 @@ import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
 import { emitAck } from '../hooks/raceJoin';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 interface LiveStats {
   racesRunning: number;
@@ -42,6 +43,7 @@ function useLiveStats() {
 
 /** DESIGN §4.1 */
 export function HomePage() {
+  useDocumentTitle(null);
   const navigate = useNavigate();
   const [code, setCode] = useState('');
   const { stats, offline } = useLiveStats();

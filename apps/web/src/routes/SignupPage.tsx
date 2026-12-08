@@ -15,6 +15,7 @@ import { Button } from '../components/ui/Button';
 import { TextField } from '../components/ui/TextField';
 import { useIdentity } from '../context/IdentityContext';
 import { nextPath } from '../lib/nextPath';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type Field = 'username' | 'password' | 'confirm';
 
@@ -41,6 +42,7 @@ export function signupErrors(
 
 /** /signup (DESIGN §4.8, PRD US-05) */
 export function SignupPage() {
+  useDocumentTitle('Sign up');
   const { identity, signup } = useIdentity();
   const [search] = useSearchParams();
   // `signup <name>` on the command line fills it in

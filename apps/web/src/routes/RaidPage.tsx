@@ -19,6 +19,7 @@ import { useToast } from '../components/ui/Toast';
 import { useEmotes } from '../hooks/useEmotes';
 import { useRaidSession } from '../hooks/useRaidSession';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const ERROR_TEXT: Partial<Record<ErrorCode, string>> = {
   ROOM_NOT_FOUND: 'Raid not found. It may have closed after 30 minutes of inactivity.',
@@ -117,6 +118,7 @@ export function RaidPage() {
   const { code = '' } = useParams();
   const spectator = useSpectatorDevice();
   const normalized = normalizeRoomCode(code);
+  useDocumentTitle(`Hungry Chef ${normalized}`);
   return (
     <div className="flex flex-col gap-6">
       {spectator ? (

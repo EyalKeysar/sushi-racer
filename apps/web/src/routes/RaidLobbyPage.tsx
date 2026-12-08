@@ -7,9 +7,11 @@ import { Spinner } from '../components/ui/Spinner';
 import { useIdentity } from '../context/IdentityContext';
 import { emitAck } from '../hooks/raceJoin';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** /raid – opens a new table and goes to it. */
 export function RaidLobbyPage() {
+  useDocumentTitle('Hungry Chef');
   const spectator = useSpectatorDevice();
   const { identity } = useIdentity();
   const navigate = useNavigate();

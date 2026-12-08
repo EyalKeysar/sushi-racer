@@ -12,9 +12,11 @@ import { SoloStage } from '../components/session/SoloStage';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** /daily – one shared passage a day, one try. */
 export function DailyPage({ countdownMs }: { countdownMs?: number }) {
+  useDocumentTitle('Daily Special');
   const spectator = useSpectatorDevice();
   const { identity } = useIdentity();
   const status = useApi<DailyStatusDTO>('/api/daily');

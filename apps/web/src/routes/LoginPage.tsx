@@ -6,9 +6,11 @@ import { Button } from '../components/ui/Button';
 import { TextField } from '../components/ui/TextField';
 import { useIdentity } from '../context/IdentityContext';
 import { nextPath } from '../lib/nextPath';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** /login (DESIGN §4.8) */
 export function LoginPage() {
+  useDocumentTitle('Log in');
   const { identity, login } = useIdentity();
   const [search] = useSearchParams();
   // `login <name>` on the command line fills it in; the password is only ever typed here

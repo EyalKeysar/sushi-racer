@@ -5,9 +5,11 @@ import { BossResult } from '../components/boss/BossResult';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { useBossFight } from '../hooks/useBossFight';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** /boss – a fight against your own weak keys. */
 export function BossPage({ countdownMs }: { countdownMs?: number }) {
+  useDocumentTitle('Weakness Boss');
   const spectator = useSpectatorDevice();
   const game = useBossFight(countdownMs);
   const { stage, boss, engine } = game;

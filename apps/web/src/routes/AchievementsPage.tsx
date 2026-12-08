@@ -6,6 +6,7 @@ import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
 import { achievementCardId, achievementCommands } from '../commands/pages/collection';
 import { useCommands } from '../commands/useCommands';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** "skin:dragon-roll" → "Sushi: Dragon roll" */
 function rewardName(reward: string): string {
@@ -16,6 +17,7 @@ function rewardName(reward: string): string {
 
 /** /achievements – what there is to earn, and how far you are. */
 export function AchievementsPage() {
+  useDocumentTitle('Achievements');
   const { identity } = useIdentity();
   const { data, error } = useApi<AchievementsDTO>(identity ? '/api/achievements' : null);
   useCommands(

@@ -20,6 +20,7 @@ import { useIdentity } from '../context/IdentityContext';
 import { useApi } from '../hooks/useApi';
 import { wardrobeCommands, wear } from '../commands/pages/collection';
 import { useCommands } from '../commands/useCommands';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 function Preview({ kind, loadout }: { kind: SushiKind; loadout: Loadout }) {
   return (
@@ -35,6 +36,7 @@ function Preview({ kind, loadout }: { kind: SushiKind; loadout: Loadout }) {
 
 /** /wardrobe – wear what you have unlocked. */
 export function WardrobePage() {
+  useDocumentTitle('Wardrobe');
   const { identity, setLoadout } = useIdentity();
   const account = identity?.kind === 'user';
   const { data, error } = useApi<AchievementsDTO>(identity ? '/api/achievements' : null);

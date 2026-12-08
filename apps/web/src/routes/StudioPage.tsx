@@ -11,8 +11,10 @@ import { useToast } from '../components/ui/Toast';
 import { useStudioAccess } from '../hooks/useStudioAccess';
 import { apiPost } from '../lib/api';
 import { NotFoundPage } from './NotFoundPage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 function Studio() {
+  useDocumentTitle('Studio');
   const toast = useToast();
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [dropped, setDropped] = useState(0);

@@ -2,9 +2,11 @@ import { Link } from 'react-router';
 import { PLATE_RIMS } from '@sushi/shared';
 import { Sushi } from '../components/sushi/Sushi';
 import { buttonClasses } from '../components/ui/Button';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** DESIGN §4.11 – 404 with one inari slowly spinning on its plate. */
 export function NotFoundPage() {
+  useDocumentTitle('Page not found');
   return (
     <div className="flex flex-col items-center gap-6 py-8 text-center">
       <div className="slow-spin">

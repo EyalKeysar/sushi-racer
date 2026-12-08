@@ -11,6 +11,7 @@ import { JoiningCard } from '../components/race/JoiningCard';
 import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const ERROR_TEXT: Partial<Record<ErrorCode, string>> = {
   ROOM_NOT_FOUND: 'Room not found. It may have closed after 30 minutes of inactivity.',
@@ -21,6 +22,7 @@ const ERROR_TEXT: Partial<Record<ErrorCode, string>> = {
 export function RoomPage() {
   const { code = '' } = useParams();
   const normalized = normalizeRoomCode(code);
+  useDocumentTitle(`Room ${normalized}`);
   const device = useSpectatorDevice();
   // `?watch=1` watches without taking a seat (the control room's "Watch")
   const [params] = useSearchParams();

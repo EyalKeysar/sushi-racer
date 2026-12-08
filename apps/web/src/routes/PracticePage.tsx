@@ -25,9 +25,11 @@ import { Spinner } from '../components/ui/Spinner';
 import { keysTaken } from '../lib/keyboard';
 import { practiceCommands } from '../commands/pages/practice';
 import { useCommands } from '../commands/useCommands';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** DESIGN §4.6 – solo practice on one belt; spectator devices only read (DESIGN §8). */
 export function PracticePage({ countdownMs }: { countdownMs?: number }) {
+  useDocumentTitle('Practice');
   return useSpectatorDevice() ? <ReadOnlyPractice /> : <Practice countdownMs={countdownMs} />;
 }
 

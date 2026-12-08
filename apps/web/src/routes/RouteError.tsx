@@ -3,9 +3,11 @@ import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
 import { PLATE_RIMS } from '@sushi/shared';
 import { Sushi } from '../components/sushi/Sushi';
 import { Button, buttonClasses } from '../components/ui/Button';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** R09 – shown in place of a page that crashed while drawing; the header stays usable. */
 export function RouteError() {
+  useDocumentTitle('Something went wrong');
   const error = useRouteError();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);

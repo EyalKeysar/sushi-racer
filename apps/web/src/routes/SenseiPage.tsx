@@ -14,6 +14,7 @@ import { FingerHistory } from '../components/xray/FingerReport';
 import { useDojo, type DojoStage } from '../hooks/useDojo';
 import type { TypingEngine } from '../hooks/useTypingEngine';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const PLACEMENT_MS = 120_000;
 
@@ -56,6 +57,7 @@ function senseiCommands(dojo: ReturnType<typeof useDojo>, spectator: boolean): C
 }
 
 export function SenseiPage({ countdownMs }: { countdownMs?: number }) {
+  useDocumentTitle("Sensei's Dojo");
   const spectator = useSpectatorDevice();
   const dojo = useDojo();
   const { stage, finishPlacement, finishDrill } = dojo;

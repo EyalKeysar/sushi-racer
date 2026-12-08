@@ -16,9 +16,11 @@ import { themeStudioCommands } from '../commands/pages/themeStudio';
 import { useCommands } from '../commands/useCommands';
 import { CLASSIC_THEMES } from '../themes/classic';
 import { localThemeId } from '../themes/custom';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 /** /themes/studio – make a look of your own, and share it. */
 export function ThemeStudioPage() {
+  useDocumentTitle('Theme studio');
   const { identity } = useIdentity();
   const { worlds, applyCustom } = usePrefs();
   const studio = useThemeDraft();

@@ -18,6 +18,7 @@ import { RunEvent } from './RunEvent';
 import { RunMap } from './RunMap';
 import { RunShop } from './RunShop';
 import { RunSummary } from './RunSummary';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
 
@@ -212,6 +213,7 @@ function Playing({
 
 /** /run – Sushi Run, a campaign of encounters. */
 export function RunPage({ countdownMs }: { countdownMs?: number }) {
+  useDocumentTitle('Sushi Run');
   const spectator = useSpectatorDevice();
   const game = useRun();
   const [playing, setPlaying] = useState(false);

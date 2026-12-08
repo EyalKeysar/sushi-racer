@@ -14,6 +14,7 @@ import { useDefense } from '../hooks/useDefense';
 import { useRating } from '../hooks/useRating';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
 import { apiPost } from '../lib/api';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const LAYOUT_KEY = 'sr.defenseLayout';
 const waves = (row: { score: number }) => String(row.score);
@@ -98,6 +99,7 @@ function Game(props: {
 
 /** /defense – serve the customers before they walk off the belt. */
 export function DefensePage() {
+  useDocumentTitle('Belt Defense');
   const spectator = useSpectatorDevice();
   const rating = useRating();
   const [layout, setLayout] = useState(storedLayout);

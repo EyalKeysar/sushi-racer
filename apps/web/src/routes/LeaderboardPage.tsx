@@ -11,6 +11,7 @@ import { useApi } from '../hooks/useApi';
 import { leaderboardCommands } from '../commands/pages/boards';
 import { useCommands } from '../commands/useCommands';
 import { formatAcc, formatWpm } from '../lib/format';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 type Board = 'best' | 'avg';
 type Period = 'all' | 'week';
@@ -56,6 +57,7 @@ function Skeleton() {
 
 /** /leaderboard (DESIGN §4.10, PRD US-07) – the selection lives in the URL. */
 export function LeaderboardPage() {
+  useDocumentTitle('Leaderboard');
   const [search, setSearch] = useSearchParams();
   const board: Board = search.get('board') === 'avg' ? 'avg' : 'best';
   const period: Period = search.get('period') === 'week' ? 'week' : 'all';
