@@ -42,10 +42,14 @@ export function ServerTab() {
       {data && (
         <>
           <Card className="flex flex-col gap-4">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <StatTile label="Version" value={data.version} />
               <StatTile label="Running for" value={uptime(data.uptimeSec)} />
               <StatTile label="Database" value={megabytes(data.dbBytes)} />
+              <StatTile
+                label="Last automatic backup"
+                value={data.lastAutoBackupAt ? formatDateTime(data.lastAutoBackupAt) : 'Never'}
+              />
             </div>
             <Button className="self-start" onClick={backUp} loading={busy}>
               Back up now

@@ -243,6 +243,8 @@ export interface AdminServerDTO {
   version: string;
   uptimeSec: number;
   dbBytes: number;
+  /** ISO date of the newest automatic backup, or null */
+  lastAutoBackupAt: string | null;
   /** newest first, at most 100 */
   audit: AuditEntry[];
 }

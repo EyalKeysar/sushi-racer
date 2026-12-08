@@ -153,7 +153,7 @@ expired sessions, so both tables only grow.
 **Tests.** Expired and live sessions; a guest with a result, a guest with a daily attempt, a fresh
 guest and an old empty guest: only the last is deleted.
 
-## [ ] R06 – Automatic backups
+## [x] R06 – Automatic backups
 
 **Why.** Backups exist (`admin/backup.ts`) but only run when an admin presses the button or runs
 `db:backup`.
@@ -547,3 +547,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R04:** Probed on a copy of the database: Prisma 6 already gives every SQLite connection `busy_timeout = 5000` (the URL option `socket_timeout` changes it) and `synchronous = FULL`. Per-connection pragmas cannot be set from the URL, and FULL is the safer choice, so the database settings were left as they were. Added `lifecycle/startupCheck.ts` (database readable, no missing migration, web build in production) and a health check that queries the database (503 when it fails or takes over 2 s).
 
 - **R05:** D3 as recommended: guests older than `GUEST_TTL_MS` (a year), unclaimed and with no race result, game result or daily attempt. Background jobs live in `src/maintenance/` (`startJobs`, `maintenanceJobs`); the cleanup runs 1 minute after start, then every 6 hours, and stops on shutdown.
+
+- **R06:** D4 as recommended: `SR_BACKUP_EVERY_HOURS` (default 24, 0 = off) and `SR_BACKUP_KEEP` (default 7) write `sushi-auto-<stamp>.db` into the backup folder; only those are pruned. After a restart the first backup waits for what is left of the interval (at least 2 minutes). `AdminServerDTO` gained `lastAutoBackupAt`, shown in the admin Server tab.

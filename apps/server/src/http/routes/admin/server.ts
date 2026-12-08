@@ -3,7 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import type { AdminServerDTO } from '@sushi/shared';
 import { recentAudit, writeAudit } from '../../../admin/audit';
-import { backupDatabase } from '../../../admin/backup';
+import { backupDatabase, lastAutoBackupAt } from '../../../admin/backup';
 import type { Deps } from '../../../deps';
 import { settingSchemas } from '../../../settings/settings';
 import { VERSION } from '../../../version';
@@ -43,6 +43,7 @@ export function adminServerRouter(deps: Deps) {
       version: VERSION,
       uptimeSec: Math.round(process.uptime()),
       dbBytes: await databaseBytes(prisma),
+      lastAutoBackupAt: lastAutoBackupAt(deps.config.BACKUP_DIR)?.toISOString() ?? null,
       audit: await recentAudit(prisma),
     };
     res.json(body);

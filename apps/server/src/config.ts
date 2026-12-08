@@ -23,6 +23,10 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   WEB_DIST_DIR: z.string().optional(),
   SR_BACKUP_DIR: z.string().optional(),
+  /** R06 – hours between automatic backups; 0 turns them off */
+  SR_BACKUP_EVERY_HOURS: z.coerce.number().nonnegative().default(24),
+  /** R06 – automatic backups kept (manual ones are never deleted) */
+  SR_BACKUP_KEEP: z.coerce.number().int().positive().default(7),
   SR_COUNTDOWN_MS: optionalInt,
   SR_LOBBY_FILL_MS: optionalInt,
   SR_FIXED_PASSAGE_ID: z
