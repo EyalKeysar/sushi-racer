@@ -480,6 +480,14 @@ weakest spot, write it here, build it, commit it). Same rules as §2.
 
 **Tests.** The test file itself; no app code changes.
 
+## [x] R36 – Tested admin recovery tools
+
+**Why.** admin:reset-password and admin:promote are the only way back into an offline install with no email, and had no tests (0% coverage); the reset logic lived inside the CLI file where no test could reach it.
+
+**Change.** Move the reset into scripts/reset.ts (resetPassword returns ok or an error); the CLI only parses arguments and prints. Behaviour unchanged.
+
+**Tests.** scripts/adminTools.test.ts against the test database: new password works, all sessions end, any capitalisation of the name, a too-short password changes nothing, unknown names; promote makes an admin or returns null.
+
 ---
 
 ## 5. Not in this plan
@@ -614,3 +622,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R23:** Installed @vitest/coverage-v8 3.2.7 (the owner approved it; same version as vitest; lockfile only gained packages). npm run coverage runs each workspace with a text summary in the terminal and an HTML report in its coverage/ folder (already git- and prettier-ignored); all src files count, tested or not, and there is no threshold. First numbers (lines / branches): shared 97.8% / 94.5%, server 94.6% / 89.6%, web 92.7% / 88.6%.
 
 - **R35:** 8 tests over the notice, settings, passages and themes tabs, each checking the exact endpoint and body. They passed first time: no bugs found, the tabs are now guarded.
+
+- **R36:** resetPassword moved to scripts/reset.ts; the CLI is now a thin wrapper. 5 tests. The real command was also run with an unknown name (read-only): it prints 'No user named ...' and exits 1.
