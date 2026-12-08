@@ -10,6 +10,10 @@ services:
     volumes:
       - sushi-data:/app/apps/server/prisma/data
     restart: unless-stopped
+    # R24 – a small init process passes `docker stop` on to the server, which then finishes
+    # its races (R03 waits up to 20 s)
+    init: true
+    stop_grace_period: 30s
 
 volumes:
   sushi-data:

@@ -6,6 +6,8 @@
 **/*.db-wal
 **/*.db-shm
 apps/server/backups
+logs
+release
 coverage
 test-results
 playwright-report

@@ -384,7 +384,7 @@ each call guarded by R01's error handler. `Race` and `Raid` use it, which also s
 **Change.** Needs `@vitest/coverage-v8` (a new dev dependency: **ask the owner before
 installing**). `npm run coverage` prints a summary for each workspace; no threshold at first.
 
-## [ ] R24 – Docker hardening
+## [x] R24 – Docker hardening
 
 **Why.** The image runs as root and has no health check. Docker is not installed here, so this
 cannot be tested: say so in the report.
@@ -587,3 +587,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R20:** Four new specs: account (sign up, log out, log in, change password, old password refused), raid (two players lose to the Hungry Chef; winning would take minutes of typing, the loss covers create, join by link, start, attacks and the result screen in about 2.3 min), offline (the race socket is cut through routeWebSocket plus setOffline: the banner shows, the race continues, the result is saved) and errors (unknown address; a lazily loaded page whose file fails shows the error screen and Reload recovers). npm run e2e:edge passed three times in a row, 8 of 8 each time (about 3 min a run). The raid spec runs against the owner's uncommitted raid changes as built from the working tree.
 
 - **R21:** race/idleTimers.ts: IdleTimers<K> with arm (no-op when armed), disarm, clearAll and size; a failing callback is logged, not thrown. Private rooms (keyed by channel id, owned by Rooms) and raid tables (keyed by code) both use it; Race.idleTimer is gone and RaceManager.dispose now also clears room idle timers. Existing tests pass unchanged; idleTimers.test.ts is new.
+
+- **R24:** The server now runs as the node user: the entrypoint starts as root only to hand apps/server/prisma/data and backups to node (so a volume made by an older root image keeps working), then re-runs itself through setpriv with HOME=/home/node. HEALTHCHECK calls /api/health with Node's fetch every 30 s (unhealthy when the database stops answering, R04). docker-compose.yml has init: true and a 30 s stop grace so docker stop reaches the server and R03 can finish races. .dockerignore skips logs/ and release/. NOT TESTED: Docker is not installed on this machine; build and run the image once before relying on it.

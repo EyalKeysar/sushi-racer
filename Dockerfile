@@ -15,5 +15,12 @@ ENV NODE_ENV=production
 COPY --from=build /app /app
 # tolerate a checkout with Windows line endings
 RUN sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
+# R24 – the server runs as the unprivileged `node` user. The entrypoint starts as root only to
+# hand it the data and backup folders (a volume from an older image may still belong to root).
+RUN mkdir -p apps/server/prisma/data apps/server/backups \
+  && chown -R node:node apps/server/prisma/data apps/server/backups
 EXPOSE 3000
+# R24 – healthy only while the server answers and its database does (R04)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 ENTRYPOINT ["./docker-entrypoint.sh"]
