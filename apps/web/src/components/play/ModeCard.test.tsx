@@ -33,6 +33,24 @@ describe('ModeCard', () => {
     expect(screen.queryByText(/Your best/)).toBeNull();
   });
 
+  it('small cards hide the line on phones but keep it in the link name', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    renderWithProviders(
+      <MemoryRouter>
+        <ModeCard mode={mode('raid')} small />
+      </MemoryRouter>,
+    );
+    const { description } = mode('raid');
+    expect(screen.getByRole('link')).toHaveAccessibleName(expect.stringContaining(description));
+    expect(screen.getByText(description)).toHaveClass('sr-only', 'sm:not-sr-only');
+  });
+
+  it('full cards always show the line', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    renderCard('raid');
+    expect(screen.getByText(mode('raid').description)).not.toHaveClass('sr-only');
+  });
+
   it('asks nothing for games without a real score', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

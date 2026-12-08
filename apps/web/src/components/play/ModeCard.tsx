@@ -13,17 +13,28 @@ function YourBest({ best }: { best: ModeBest }) {
   );
 }
 
-/** R26 – one way to play: its sushi, name, a line about it and, for scored games, your best. */
+/**
+ * R26 – one way to play: its sushi, name, a line about it and, for scored games, your best.
+ * R39 – a small card on a phone shows only the sushi and name; screen readers still get the line.
+ */
 export function ModeCard({ mode, small = false }: { mode: ModeDef; small?: boolean }) {
   return (
     <Link to={mode.to} className="block h-full rounded-lg">
-      <Card className="flex h-full items-start gap-3 hover:bg-surface-2">
+      <Card
+        className={`flex h-full gap-3 hover:bg-surface-2 ${
+          small
+            ? 'flex-col items-center text-center sm:flex-row sm:items-start sm:text-left'
+            : 'items-start'
+        }`}
+      >
         <Sushi kind={mode.art} size={small ? 40 : 52} decorative className="shrink-0" />
         <span className="flex min-w-0 flex-col gap-1">
           <span className={`font-display font-semibold ${small ? 'text-base' : 'text-lg'}`}>
             {mode.name}
           </span>
-          <span className={`text-muted ${small ? 'text-sm' : ''}`}>{mode.description}</span>
+          <span className={`text-muted ${small ? 'sr-only text-sm sm:not-sr-only' : ''}`}>
+            {mode.description}
+          </span>
           {mode.best && <YourBest best={mode.best} />}
         </span>
       </Card>

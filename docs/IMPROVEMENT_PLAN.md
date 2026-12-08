@@ -504,6 +504,14 @@ weakest spot, write it here, build it, commit it). Same rules as §2.
 
 **Tests.** Unit tests of the pure best-keeping (first race, beat, tie, same race twice, broken storage); RaceResults shows the badge only when beaten.
 
+## [x] R39 – Compact mode cards on phones
+
+**Why.** On a phone the 8 'More ways to play' cards stack in one long column (about 900 px), pushing Live now, Daily and Your stats far below the fold.
+
+**Change.** Small ModeCards use two columns below sm, with the sushi above the name; the description is sr-only below sm so the link name stays complete. Larger screens are unchanged.
+
+**Tests.** ModeCard test: the small card keeps the description in its accessible name and puts the phone-only classes on it.
+
 ---
 
 ## 5. Not in this plan
@@ -644,3 +652,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R37:** With 50 000 Endless results the board took 263 ms before and 114 ms after (180 ms without the index). Old code kept in test/reference/oldGameBoard.ts. The new migration must be applied before the dev server starts (R04 stops it with 'Run: npm run db:deploy'); the offline launcher, Docker and the e2e setup apply it themselves.
 
 - **R38:** The best is kept per racer id on this device, so an account playing on two computers has two bests (the server knows the true best; fetching it first would delay the results screen). Shown under the stats with the old best, read out through role=status.
+
+- **R39:** R39: small ModeCards go two to a row on phones, sushi above the name, with the description kept for screen readers. The home page's 'More ways to play' went from about 900 px tall to about 380 px at 375 px wide.

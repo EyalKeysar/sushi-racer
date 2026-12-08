@@ -61,7 +61,7 @@ function MoreWays() {
           See all
         </Link>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {MODES.filter((m) => !IN_HERO.has(m.id)).map((m) => (
           <li key={m.id}>
             <ModeCard mode={m} small />
