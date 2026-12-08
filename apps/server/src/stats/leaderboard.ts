@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import {
   AVG_BOARD_MIN_RACES,
   type CodeLanguage,
@@ -25,27 +25,53 @@ export function clearLeaderboardCache() {
   cache.clear();
 }
 
-interface Result {
-  userId: string | null;
+/** One user's score as SQLite returns it (counts may come back as BigInt). */
+interface ScoreRow {
+  userId: string;
+  username: string;
+  sushi: string;
   wpm: number;
   accuracy: number | null;
+  races: bigint | number;
 }
 
-const mean = (values: number[]) =>
-  values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
-
-/** One user's score from their results (newest first), or null if they don't qualify. */
-function score(board: Board, results: Result[]) {
+/**
+ * The best board takes each user's fastest result (newest on a tie) with its accuracy; the
+ * average board takes the mean of each user's newest AVG_BOARD_MIN_RACES and needs that many.
+ * Both run in SQLite, so only one row per user leaves the database.
+ */
+function scoreQuery(board: Board, period: Period, now: number, language: CodeLanguage | undefined) {
+  // a code board takes that language's results; the main board takes ranked ones
+  const kind = language
+    ? Prisma.sql`AND textKind = 'code' AND language = ${language}`
+    : Prisma.sql`AND ranked = 1`;
+  // DateTime is stored as milliseconds
+  const since = period === 'week' ? Prisma.sql`AND createdAt >= ${now - WEEK_MS}` : Prisma.empty;
+  const order =
+    board === 'best'
+      ? Prisma.sql`wpm DESC, createdAt DESC, id DESC`
+      : Prisma.sql`createdAt DESC, id DESC`;
+  const picked = Prisma.sql`
+    WITH r AS (
+      SELECT userId, wpm, accuracy,
+        ROW_NUMBER() OVER (PARTITION BY userId ORDER BY ${order}) AS pick,
+        COUNT(*) OVER (PARTITION BY userId) AS races
+      FROM RaceResult
+      WHERE userId IS NOT NULL AND isBot = 0 AND finished = 1
+        AND mode IN ('PUBLIC', 'PRIVATE') ${kind} ${since}
+    )`;
   if (board === 'best') {
-    const best = results.reduce((a, b) => (b.wpm > a.wpm ? b : a));
-    return { wpm: best.wpm, accuracy: best.accuracy };
+    return Prisma.sql`${picked}
+      SELECT r.userId, u.username, u.sushi, r.wpm, r.accuracy, r.races
+      FROM r JOIN "User" u ON u.id = r.userId
+      WHERE r.pick = 1`;
   }
-  if (results.length < AVG_BOARD_MIN_RACES) return null;
-  const newest = results.slice(0, AVG_BOARD_MIN_RACES);
-  return {
-    wpm: mean(newest.map((r) => r.wpm)) ?? 0,
-    accuracy: mean(newest.flatMap((r) => (r.accuracy === null ? [] : [r.accuracy]))),
-  };
+  return Prisma.sql`${picked}
+    SELECT r.userId, u.username, u.sushi, AVG(r.wpm) AS wpm, AVG(r.accuracy) AS accuracy,
+      MAX(r.races) AS races
+    FROM r JOIN "User" u ON u.id = r.userId
+    WHERE r.pick <= ${AVG_BOARD_MIN_RACES} AND r.races >= ${AVG_BOARD_MIN_RACES}
+    GROUP BY r.userId, u.username, u.sushi`;
 }
 
 async function compute(
@@ -55,49 +81,17 @@ async function compute(
   now: number,
   language: CodeLanguage | undefined,
 ): Promise<Ranked[]> {
-  const results = await prisma.raceResult.findMany({
-    where: {
-      userId: { not: null },
-      isBot: false,
-      finished: true,
-      // a code board takes that language's results; the main board takes ranked ones
-      ...(language ? { textKind: 'code', language } : { ranked: true }),
-      mode: { in: ['PUBLIC', 'PRIVATE'] },
-      ...(period === 'week' ? { createdAt: { gte: new Date(now - WEEK_MS) } } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-    select: { userId: true, wpm: true, accuracy: true },
-  });
-  const byUser = new Map<string, Result[]>();
-  for (const r of results) {
-    if (!r.userId) continue;
-    const list = byUser.get(r.userId);
-    if (list) list.push(r);
-    else byUser.set(r.userId, [r]);
-  }
-  // filtered by relation, not by id list, so the query stays small with many users
-  const users = await prisma.user.findMany({
-    where: { results: { some: {} } },
-    select: { id: true, username: true, sushi: true },
-  });
-
-  return users
-    .flatMap((u) => {
-      const own = byUser.get(u.id);
-      const s = own && score(board, own);
-      if (!own || !s) return [];
-      return [
-        {
-          userId: u.id,
-          rank: 0,
-          username: u.username,
-          sushi: isSushiKind(u.sushi) ? u.sushi : DEFAULT_SUSHI,
-          wpm: round2(s.wpm),
-          accuracy: s.accuracy === null ? null : round2(s.accuracy),
-          races: own.length,
-        },
-      ];
-    })
+  const scores = await prisma.$queryRaw<ScoreRow[]>(scoreQuery(board, period, now, language));
+  return scores
+    .map((s) => ({
+      userId: s.userId,
+      rank: 0,
+      username: s.username,
+      sushi: isSushiKind(s.sushi) ? s.sushi : DEFAULT_SUSHI,
+      wpm: round2(s.wpm),
+      accuracy: s.accuracy === null ? null : round2(s.accuracy),
+      races: Number(s.races),
+    }))
     .sort((a, b) => b.wpm - a.wpm || a.username.localeCompare(b.username))
     .map((row, i) => ({ ...row, rank: i + 1 }));
 }

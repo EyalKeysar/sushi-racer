@@ -290,7 +290,7 @@ for that font only.
 
 **Verify.** Build size before and after; every page looks the same.
 
-## [ ] R16 – Leaderboard and profile in the database
+## [x] R16 – Leaderboard and profile in the database
 
 **Why.** `stats/leaderboard.ts` loads every finished result of every user into memory, and
 `stats/profile.ts` loads every result of one user. Both get slower with every race.
@@ -567,3 +567,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R14:** Measured: the first page's JavaScript went from 736 KB in one file to 563 KB (app 211 KB + vendor 353 KB; 191 KB gzipped). The 350 KB target was not reachable: React, React Router and Socket.IO alone are 353 KB, so R32's budget is 600 KB instead. Home, Race, Practice, Room, Login and Sign-up stay in the main bundle; every other page uses React Router's `lazy` (`later()` in `router.tsx`). A bar shows at the top while a page loads, and `<main>` is `aria-busy`.
 
 - **R15:** Imports the latin-<weight>.css files. No text in the app needs latin-ext; the arrows, check marks and Japanese neon signs were never in these fonts and use system fonts as before. Browsers already fetched only the subsets a page used, so this shrinks the build and the offline zip (web dist 2.2 MB to 1.3 MB), not page loads.
+
+- **R16:** The boards and profile totals now come from SQLite window functions and aggregates; only one row per user (boards) or 70 rows (profile) leave the database. The 30 s cache stays. Existing tests pass unchanged; stats.compare.test.ts checks every board, period and language plus 30 profiles against the old code (kept in test/reference). With 50 000 results the average board took 238 ms before and 107 ms after; SR_STATS_BENCH=1 reruns the timing.
