@@ -15,6 +15,8 @@ process.chdir(serverDir);
 if (existsSync('.env')) process.loadEnvFile('.env');
 process.env.CHECKPOINT_DISABLE = '1'; // no Prisma version check over the network
 process.env.PRISMA_HIDE_UPDATE_MESSAGE = '1';
+// R12 – keep the log after this window closes (logssushi-racer-<date>.log, 14 days)
+process.env.LOG_FILE ||= path.join(root, 'logs', 'sushi-racer.log');
 
 const serverFile = (...parts) => path.join(serverDir, ...parts);
 const load = (...parts) => import(pathToFileURL(serverFile(...parts)).href);

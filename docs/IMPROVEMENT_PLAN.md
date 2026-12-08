@@ -233,7 +233,7 @@ cannot change theirs or sign out a lost device.
 **Tests.** Server: success, wrong current, guest refused, other sessions gone, own session kept.
 Web: the form validates, shows field errors and calls the API.
 
-## [ ] R12 – Request log
+## [x] R12 – Request log
 
 **Why.** The server logs errors only. When a player says "it was slow", there is nothing to look
 at, and in the offline package the log vanishes when the window closes.
@@ -558,4 +558,6 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 
 - **R10:** `apiGet(path, signal?)`; every request gives up after `REQUEST_TIMEOUT_MS` (15 s) with "The kitchen is taking too long. Try again.". A cancelled request rejects with the browser's `AbortError`, which `useApi` ignores.
 
-- **R11:** D5 changed: an Account page (`/account`, linked from the account menu) instead of a dialog, so the command line can open it (`account` / `password`) without a password ever being typed there. Server: `POST /api/me/password` (10 tries per 5 minutes per account; signs out every other session) and `POST /api/me/signout-others`. Sockets of the signed-out devices stay connected until they reconnect or make a request (as before for admin sign-outs of a single device).
+- **R11:** D5 changed: an Account page (`/account`, linked from the account menu) instead of a dialog, so the command line can open it (`account` / `password`) without a password ever being typed there. Server: `POST /api/me/password` (10 tries per 5 minutes per account; signs out every other session) and `POST /api/me/signout-others`. Unlike the admin sign-out, the other devices' open sockets are not dropped at once; they become guests at their next request or reconnect.
+
+- **R12:** `http/requestLog.ts` logs every API request when it ends (debug; info above 500 ms; warn for 5xx; the query string is left out). `LOG_FILE` / `LOG_KEEP_DAYS` (`logFile.ts`) also write daily files; `launch.mjs` sets `LOG_FILE` to `logs\sushi-racer.log` in the package folder (D6 as recommended).

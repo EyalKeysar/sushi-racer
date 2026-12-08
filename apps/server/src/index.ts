@@ -62,6 +62,7 @@ async function main() {
         await io.close();
         server.closeAllConnections();
         await prisma.$disconnect();
+        await log.close();
       },
     })
       .catch((err: unknown) => log.error('Shutdown failed', { err: String(err) }))

@@ -21,6 +21,9 @@ const schema = z.object({
   COOKIE_SECURE: bool,
   TRUST_PROXY: bool,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  /** R12 – also write the log to daily files next to this path */
+  LOG_FILE: z.string().optional(),
+  LOG_KEEP_DAYS: z.coerce.number().int().positive().default(14),
   WEB_DIST_DIR: z.string().optional(),
   SR_BACKUP_DIR: z.string().optional(),
   /** R06 – hours between automatic backups; 0 turns them off */
