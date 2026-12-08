@@ -24,6 +24,8 @@ import {
 } from '@sushi/shared';
 import { botFinished } from './emotes';
 import { GameError } from './errors';
+import { GameTimers } from './gameTimers';
+import { stopAfterFailure } from './raceFailure';
 import { hooksFor } from './hooksFor';
 import * as members from './raceMembers';
 import * as input from './raceInput';
@@ -91,7 +93,10 @@ export class Race {
   joinSeq = 0;
   botCounter = 0;
 
-  private timers: ReturnType<typeof setTimeout>[] = [];
+  /** a timer threw; the race was stopped (raceFailure.ts) */
+  failed = false;
+
+  private readonly timers = new GameTimers((err) => stopAfterFailure(this, err));
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private nextPlace = 1;
 
@@ -262,7 +267,7 @@ export class Race {
     this.status = 'RACING';
     this.racerCountAtGo = this.racers.length;
     for (const r of this.racers) r.status = 'RACING';
-    this.tickTimer = setInterval(() => this.tick(), TICK_MS);
+    this.tickTimer = this.timers.every(TICK_MS, () => this.tick());
     this.later((this.endsAt ?? 0) - this.now(), () => this.finish());
     for (const hook of this.hooks) hook.onGo?.(this);
     this.broadcastState();
@@ -362,14 +367,17 @@ export class Race {
     this.clearTimers();
   }
 
+  /** timers still pending (tests) */
+  get pendingTimers() {
+    return this.timers.size;
+  }
+
   protected later(ms: number, fn: () => void) {
-    this.timers.push(setTimeout(fn, Math.max(0, ms)));
+    this.timers.later(ms, fn);
   }
 
   protected clearTimers() {
-    for (const t of this.timers) clearTimeout(t);
-    this.timers = [];
-    if (this.tickTimer) clearInterval(this.tickTimer);
+    this.timers.clear();
     this.tickTimer = null;
   }
 }

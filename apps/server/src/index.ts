@@ -36,6 +36,19 @@ async function main() {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
+// A promise nobody awaited failed: log it and carry on.
+process.on('unhandledRejection', (reason) => {
+  log.error('Unhandled promise rejection', {
+    err: reason instanceof Error ? reason.stack : String(reason),
+  });
+});
+// Anything else is a bug we cannot recover from safely: log and exit, so the launcher (offline
+// package) or Docker starts a clean server.
+process.on('uncaughtException', (err) => {
+  log.error('Uncaught exception, exiting', { err: err.stack ?? String(err) });
+  process.exit(1);
+});
+
 main().catch((err) => {
   log.error('Fatal startup error', { err: err instanceof Error ? err.stack : String(err) });
   process.exit(1);

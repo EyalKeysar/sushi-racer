@@ -63,7 +63,7 @@ changed, then report to the owner and wait.
 
 ---
 
-## [ ] R01 – Crash-proof game loops
+## [x] R01 – Crash-proof game loops
 
 **Why.** Races and raids run on timers. An exception inside a timer is uncaught and stops the
 whole Node process, so one bug in one race ends every game on the server.
@@ -370,7 +370,7 @@ empty" timers in their own way.
 if armed), `disarm(key)`, `clearAll()`. Both managers use it; `Race.idleTimer` goes away. Refactor:
 existing tests unchanged.
 
-## [ ] R22 – Safe timers in one helper
+## [x] R22 – Safe timers in one helper
 
 **Why.** `Race` and `Raid` each manage timer lists by hand, and R01 had to guard both.
 
@@ -532,3 +532,10 @@ before/after numbers (bundle size, leaderboard time), and anything not tested.
 | 38 | No bundle size budget in CI | Left out: R14 reports the size; add a budget later |
 | 39 | `racesById` builds a new map on every call | Left out: tiny cost at this scale |
 | 40 | The socket emitter casts away its event types inside `io.ts` | Left out: the `RaceEmitter` interface is already typed; only one line casts |
+
+## 8. Notes
+
+What later tasks need to know (deviations, traps, decisions taken). Kept here rather than in
+`docs/wave2/NOTES.md`, which had uncommitted changes of the owner while this plan was built.
+
+- **R01+R22:** Race and raid timers run through `race/gameTimers.ts` (`GameTimers`), so R22 was done with R01. A failing race is handled in `race/raceFailure.ts`, a raid in `coop/raidFailure.ts`. D1 taken as recommended: `uncaughtException` logs and exits; `launch.mjs` now runs the server as a child process and restarts it (5 times in 10 minutes at most).

@@ -17,6 +17,8 @@ import {
 import { identityKey } from '../auth/identity';
 import { takeEmoteTurn } from '../race/emotes';
 import { GameError } from '../race/errors';
+import { GameTimers } from '../race/gameTimers';
+import { stopRaidAfterFailure } from './raidFailure';
 import {
   clearTasksOf,
   completeTask,
@@ -66,6 +68,9 @@ export class Raid {
   /** health changed since the last broadcast */
   private dirty = false;
   private ticker: ReturnType<typeof setInterval> | null = null;
+  private readonly timers = new GameTimers((err) =>
+    stopRaidAfterFailure(this, this.opts.emitter, err),
+  );
 
   constructor(private readonly opts: RaidOptions) {
     this.code = opts.code;
@@ -150,7 +155,7 @@ export class Raid {
     seat.connected = false;
     seat.socketId = null;
     this.clearAway(seat);
-    seat.awayTimer = setTimeout(() => this.remove(playerId), RAID_DISCONNECT_GRACE_MS);
+    seat.awayTimer = this.timers.later(RAID_DISCONNECT_GRACE_MS, () => this.remove(playerId));
     this.broadcast();
   }
 
@@ -166,7 +171,7 @@ export class Raid {
   }
 
   private clearAway(seat: Seat) {
-    if (seat.awayTimer) clearTimeout(seat.awayTimer);
+    this.timers.cancel(seat.awayTimer);
     seat.awayTimer = null;
   }
 
@@ -190,7 +195,7 @@ export class Raid {
     this.startedAt = now;
     this.endsAt = now + RAID_TIME_LIMIT_MS;
     this.nextAttackAt = now + RAID_ATTACK_EVERY_MS[0];
-    this.ticker = setInterval(() => this.tick(), RAID_TICK_MS);
+    this.ticker = this.timers.every(RAID_TICK_MS, () => this.tick());
     this.broadcast();
   }
 
@@ -255,7 +260,7 @@ export class Raid {
 
   private end(won: boolean) {
     if (this.status !== 'FIGHT') return;
-    this.stop();
+    this.halt();
     this.status = won ? 'WON' : 'LOST';
     this.tasks = [];
     this.steamUntil = null;
@@ -301,13 +306,20 @@ export class Raid {
     this.broadcast();
   }
 
-  private stop() {
-    if (this.ticker) clearInterval(this.ticker);
+  /** stop the fight's clock (also raidFailure.ts) */
+  halt() {
+    this.timers.cancel(this.ticker);
     this.ticker = null;
   }
 
+  /** timers still pending (tests) */
+  get pendingTimers() {
+    return this.timers.size;
+  }
+
   dispose() {
-    this.stop();
+    this.halt();
     for (const s of this.seats) this.clearAway(s);
+    this.timers.clear();
   }
 }

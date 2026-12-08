@@ -1,5 +1,5 @@
 // Starts Sushi Racer from the offline package: prepare the database, then run the server.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
@@ -56,7 +56,40 @@ async function start() {
   for (const url of lan) console.log(`  Others on the LAN:   ${url}`);
   console.log('\n  Keep this window open. Press Ctrl+C to stop.\n');
 
-  await load('dist', 'index.js');
+  await serve();
+}
+
+/** restarts after a crash, at most this many times in RESTART_WINDOW_MS */
+const MAX_RESTARTS = 5;
+const RESTART_WINDOW_MS = 10 * 60 * 1000;
+
+/** Runs the server as a child process and starts it again if it crashes. */
+function serve() {
+  let stopping = false;
+  const crashes = [];
+  // Ctrl+C reaches the server too; it shuts down by itself and this window follows
+  process.on('SIGINT', () => {
+    stopping = true;
+  });
+  return new Promise((resolve) => {
+    const launch = () => {
+      const child = spawn(process.execPath, [serverFile('dist', 'index.js')], { stdio: 'inherit' });
+      child.on('exit', (code) => {
+        if (stopping || code === 0) return resolve();
+        const now = Date.now();
+        crashes.push(now);
+        while (crashes.length && now - crashes[0] > RESTART_WINDOW_MS) crashes.shift();
+        if (crashes.length > MAX_RESTARTS) {
+          console.error('\nThe server keeps stopping. See the messages above.');
+          process.exitCode = 1;
+          return resolve();
+        }
+        console.error(`\nThe server stopped (code ${code}). Starting it again in 2 seconds...\n`);
+        setTimeout(launch, 2000);
+      });
+    };
+    launch();
+  });
 }
 
 async function resetPassword(args) {
