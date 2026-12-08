@@ -19,6 +19,7 @@ import { PracticePage } from './routes/PracticePage';
 import { RacePage } from './routes/RacePage';
 import { RoomPage } from './routes/RoomPage';
 import { LoginPage } from './routes/LoginPage';
+import { AccountPage } from './routes/AccountPage';
 import { SignupPage } from './routes/SignupPage';
 import { ProfilePage } from './routes/ProfilePage';
 import { LeaderboardPage } from './routes/LeaderboardPage';
@@ -53,6 +54,7 @@ export const pages: RouteObject[] = [
   { path: '/r/:code', element: <RoomPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
+  { path: '/account', element: <AccountPage /> },
   { path: '/u/:username', element: <ProfilePage /> },
   { path: '/leaderboard', element: <LeaderboardPage /> },
   { path: '*', element: <NotFoundPage /> },

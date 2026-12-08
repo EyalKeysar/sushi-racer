@@ -217,7 +217,7 @@ a signal and aborts on unmount or path change.
 
 **Tests.** A fetch that never answers rejects after 15 s (fake timers); unmounting aborts.
 
-## [ ] R11 – Change your own password
+## [x] R11 – Change your own password
 
 **Why.** Only an admin can reset a password (`admin:reset-password` or the admin page). Players
 cannot change theirs or sign out a lost device.
@@ -557,3 +557,5 @@ What later tasks need to know (deviations, traps, decisions taken). Kept here ra
 - **R09:** `router.tsx` now exports `pages` (the page list) and `routes` (pages inside `AppShell` behind a pathless route with `errorElement: <RouteError />`).
 
 - **R10:** `apiGet(path, signal?)`; every request gives up after `REQUEST_TIMEOUT_MS` (15 s) with "The kitchen is taking too long. Try again.". A cancelled request rejects with the browser's `AbortError`, which `useApi` ignores.
+
+- **R11:** D5 changed: an Account page (`/account`, linked from the account menu) instead of a dialog, so the command line can open it (`account` / `password`) without a password ever being typed there. Server: `POST /api/me/password` (10 tries per 5 minutes per account; signs out every other session) and `POST /api/me/signout-others`. Sockets of the signed-out devices stay connected until they reconnect or make a request (as before for admin sign-outs of a single device).

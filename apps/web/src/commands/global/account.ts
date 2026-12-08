@@ -61,6 +61,15 @@ export function accountCommands(deps: GlobalDeps): Command[] {
       },
     },
     {
+      id: 'account',
+      words: ['account', 'password'],
+      summary: 'Change your password or sign out other devices',
+      group: 'account',
+      available: (ctx) => ctx.signedIn || 'Guests have no password. Sign up first.',
+      // the password itself is only ever typed on the page (§2.6)
+      run: (_args, ctx) => ctx.navigate('/account'),
+    },
+    {
       id: 'login',
       words: ['login', 'signin'],
       summary: 'Open the log-in page',

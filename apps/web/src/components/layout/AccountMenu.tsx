@@ -153,6 +153,9 @@ export function AccountMenu() {
                 >
                   Profile
                 </Link>
+                <Link role="menuitem" to="/account" className={ITEM} onClick={() => setOpen(false)}>
+                  Account
+                </Link>
                 {isAdmin && (
                   <Link role="menuitem" to="/admin" className={ITEM} onClick={() => setOpen(false)}>
                     Admin

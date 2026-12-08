@@ -138,6 +138,16 @@ describe('account', () => {
     expect(await setup().run('login')).toMatchObject({ error: 'You are already signed in.' });
   });
 
+  it('opens the account page for accounts only', async () => {
+    const { run, navigate } = setup();
+    await run('password');
+    expect(navigate).toHaveBeenLastCalledWith('/account');
+    const guest = setup({ username: null }, { signedIn: false });
+    expect(await guest.run('account')).toMatchObject({
+      error: 'Guests have no password. Sign up first.',
+    });
+  });
+
   it('asks before logging out', async () => {
     const { run, deps, navigate } = setup();
     const asked = await run('logout');
