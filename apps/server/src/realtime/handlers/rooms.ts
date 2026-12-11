@@ -18,7 +18,10 @@ export function registerRoomHandlers(socket: SrSocket, manager: RaceManager, lim
   );
   socket.on(
     'room:join',
-    wrap(schemas['room:join'], (p) => manager.rooms.join(identity, socket.id, p.code, p.spectator)),
+    wrap(schemas['room:join'], (p) => {
+      limits.join(identityKey(identity));
+      return manager.rooms.join(identity, socket.id, p.code, p.spectator);
+    }),
   );
   socket.on(
     'room:addBot',

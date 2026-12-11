@@ -328,3 +328,11 @@ Newest last. Format:
   forwarded host is checked. A bad entry stops the server at start, like `ADMIN_ALLOWED_IPS`.
   `npm run e2e:edge` passed (8/8); the dev server must be stopped first, or Prisma's engine file
   is locked and the build fails with EPERM.
+- S03 – 2026-12-11: `CreateLimits.join` allows 30 `room:join` + `raid:join` tries per player per
+  minute, failed ones included (`RATE_LIMITED` "Too many tries. Wait a minute."). New
+  `realtime/socketThrottle.ts`: `race:progress` and `raid:word` drop silently past 40 per socket
+  per second (the first drop of each second is logged). Emotes: a per-socket gate refuses inside
+  `EMOTE_COOLDOWN_MS` before the settings read and the database query. Differs from the plan in
+  one way: the cooldown starts only when an emote went out (a refused, unknown or locked emote
+  starts none, as before, which the existing emote test expects); instead every emote try,
+  refused ones included, is capped at 5 per socket per second.

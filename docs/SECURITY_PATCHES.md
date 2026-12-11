@@ -82,7 +82,7 @@ whose session was deleted is disconnected; guests are untouched.
 **Tests:** empty list allows all; a listed host passes with any case; an unlisted host gets 421
 on `/api/me` and a refused socket; behind `TRUST_PROXY` the forwarded host is the one checked.
 
-## [ ] S03 – Throttle busy socket events
+## [x] S03 – Throttle busy socket events
 
 **Goal:** One client cannot flood the server with join attempts, emotes or progress.
 

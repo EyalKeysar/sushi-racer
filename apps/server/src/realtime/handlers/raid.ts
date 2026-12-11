@@ -3,11 +3,13 @@ import { identityKey } from '../../auth/identity';
 import type { CreateLimits } from '../createLimits';
 import type { SrSocket } from '../io';
 import { schemas } from '../schemas';
+import { createEventGate } from '../socketThrottle';
 import { wrap } from '../wrap';
 
 /** The co-op raid: its table, its words and its tasks. */
 export function registerRaidHandlers(socket: SrSocket, raids: RaidManager, limits: CreateLimits) {
   const identity = socket.data.identity;
+  const words = createEventGate('raid:word');
 
   socket.on(
     'raid:create',
@@ -18,7 +20,10 @@ export function registerRaidHandlers(socket: SrSocket, raids: RaidManager, limit
   );
   socket.on(
     'raid:join',
-    wrap(schemas['raid:join'], (p) => raids.join(identity, socket.id, p.code)),
+    wrap(schemas['raid:join'], (p) => {
+      limits.join(identityKey(identity));
+      return raids.join(identity, socket.id, p.code);
+    }),
   );
   socket.on(
     'raid:start',
@@ -50,6 +55,7 @@ export function registerRaidHandlers(socket: SrSocket, raids: RaidManager, limit
   );
   // no ack; invalid payloads are dropped silently
   socket.on('raid:word', (p: unknown) => {
+    if (!words()) return;
     const parsed = schemas['raid:word'].safeParse(p);
     if (parsed.success) raids.word(socket.id, parsed.data.raidId, parsed.data.length);
   });

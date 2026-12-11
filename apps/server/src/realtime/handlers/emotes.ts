@@ -5,6 +5,7 @@ import { GameError } from '../../race/errors';
 import type { RaceManager } from '../../race/RaceManager';
 import type { SrSocket } from '../io';
 import { schemas } from '../schemas';
+import { createEmoteGate } from '../socketThrottle';
 import { wrap } from '../wrap';
 
 /** Refuses an emote the server has turned off, does not know, or this player has not unlocked. */
@@ -39,13 +40,17 @@ export function registerEmoteHandlers(
   deps: Deps,
 ) {
   const identity = socket.data.identity;
+  const cooldown = createEmoteGate();
   socket.on(
     'race:emote',
     wrap(schemas['race:emote'], async (p) => {
+      // S03 – before the settings read and the database query
+      cooldown.check();
       await checkEmote(deps, identity, p.emoteId);
       const raid = raids.seatOf(socket.id);
       if (raid) raid.raid.emote(raid.seat.playerId, p.emoteId);
       else manager.emote(socket.id, p.emoteId);
+      cooldown.sent();
       return null;
     }),
   );
