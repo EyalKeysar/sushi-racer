@@ -37,12 +37,16 @@ model Session {
   createdAt  DateTime @default(now())
   expiresAt  DateTime
   lastSeenAt DateTime @default(now())
+  /** when the password was last typed on this session (sign-in or confirm) */
+  confirmedAt DateTime @default(now())
 
   @@index([userId])
 }
 
 model Guest {
   id              String       @id
+  /** sha256 of the guest cookie, a random secret: the id itself is seen by other players */
+  tokenHash       String?      @unique
   displayName     String
   sushi           String       @default("salmon-nigiri")
   createdAt       DateTime     @default(now())

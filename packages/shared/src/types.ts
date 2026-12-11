@@ -336,7 +336,8 @@ export type ErrorCode =
   | 'NO_RACES'
   | 'NO_IDENTITY'
   | 'ALREADY_PLAYED'
-  | 'KICKED';
+  | 'KICKED'
+  | 'CONFIRM_PASSWORD';
 
 export interface ApiErrorBody {
   error: { code: ErrorCode; message: string; fields?: Record<string, string> };

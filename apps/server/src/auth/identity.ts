@@ -7,6 +7,7 @@ import {
   SESSION_COOKIE,
   type Identity,
 } from '@sushi/shared';
+import { findGuestByCookie } from './guests';
 import { getSessionUser } from './sessions';
 
 export type CookieMap = Record<string, string | undefined>;
@@ -47,12 +48,14 @@ export function identityKey(id: Pick<Identity, 'kind' | 'id'>): string {
 
 /**
  * ARCH §14.1 steps 1–2. Never creates anything; returns null when no valid identity cookie.
- * `onSessionExtended` lets HTTP callers re-issue the cookie when the expiry slid forward.
+ * `onSessionExtended` lets HTTP callers re-issue the cookie when the expiry slid forward;
+ * `onGuestToken` lets them replace an old-style guest cookie (the bare id) with a secret token.
  */
 export async function resolveIdentity(
   prisma: PrismaClient,
   cookies: CookieMap,
   onSessionExtended?: (token: string) => void,
+  onGuestToken?: (token: string) => void,
 ): Promise<Identity | null> {
   const token = cookies[SESSION_COOKIE];
   if (token) {
@@ -62,9 +65,9 @@ export async function resolveIdentity(
       return userIdentity(session.user);
     }
   }
-  const guestId = cookies[GUEST_COOKIE];
-  if (guestId) {
-    const guest = await prisma.guest.findUnique({ where: { id: guestId } });
+  const guestCookie = cookies[GUEST_COOKIE];
+  if (guestCookie) {
+    const guest = await findGuestByCookie(prisma, guestCookie, onGuestToken);
     if (guest && !guest.claimedByUserId) return guestIdentity(guest);
   }
   return null;

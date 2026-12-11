@@ -14,6 +14,8 @@ import { RaceManager } from '../race/RaceManager';
 import { saveRaceResults } from '../race/persist';
 import { createRatings } from '../stats/ratings';
 import { log } from '../logger';
+import { originAllowed, requestHost } from '../http/origin';
+import { securityEvent } from '../http/securityLog';
 import { Closing } from '../lifecycle/closing';
 import { PendingWork } from '../lifecycle/pendingWork';
 import type { RaceEmitter } from '../race/types';
@@ -64,6 +66,14 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     pingInterval: 10000,
     pingTimeout: 8000,
     maxHttpBufferSize: 64 * 1024,
+    // a page of another site (or another app on this host) must not use the player's cookies
+    allowRequest: (req, callback) => {
+      const origin = req.headers.origin;
+      const host = requestHost(req.headers, deps.config.TRUST_PROXY);
+      const ok = originAllowed(origin, host, deps.config.ALLOWED_ORIGINS);
+      if (!ok) securityEvent('socket origin refused', { origin, ip: req.socket.remoteAddress });
+      callback(null, ok);
+    },
   });
 
   const emitter: RaceEmitter = {

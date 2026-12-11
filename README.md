@@ -195,28 +195,59 @@ npm start
 
 ### Settings (`apps/server/.env`)
 
-| Variable        | Default           | Meaning                                               |
-| --------------- | ----------------- | ----------------------------------------------------- |
-| `NODE_ENV`      | `development`     | `production` makes the server serve the built web app |
-| `HOST`          | `0.0.0.0`         | address to listen on                                  |
-| `PORT`          | `3000`            | port for web, API and sockets                         |
-| `DATABASE_URL`  | `file:./sushi.db` | SQLite file, relative to `apps/server/prisma/`        |
-| `COOKIE_SECURE` | `false`           | `true` only when served over HTTPS                    |
-| `TRUST_PROXY`   | `false`           | `true` behind a reverse proxy                         |
-| `LOG_LEVEL`     | `info`            | `debug`, `info`, `warn` or `error`                    |
+| Variable            | Default           | Meaning                                                                               |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------- |
+| `NODE_ENV`          | `development`     | `production` makes the server serve the built web app                                 |
+| `HOST`              | `0.0.0.0`         | address to listen on; the LAN card's own address keeps other networks out             |
+| `PORT`              | `3000`            | port for web, API and sockets                                                         |
+| `DATABASE_URL`      | `file:./sushi.db` | SQLite file, relative to `apps/server/prisma/`                                        |
+| `COOKIE_SECURE`     | `false`           | `true` only when served over HTTPS                                                    |
+| `TRUST_PROXY`       | `false`           | `true` behind a reverse proxy                                                         |
+| `LOG_LEVEL`         | `info`            | `debug`, `info`, `warn` or `error`                                                    |
+| `ADMIN_ALLOWED_IPS` | (any)             | addresses or subnets that may open the control room, e.g. `127.0.0.1,::1,10.0.5.0/24` |
+| `ALLOWED_ORIGINS`   | (none)            | extra page addresses allowed to call the server; its own address always is            |
 
 Sign-ups, emotes and who may use the passage studio are switched in the
 [control room](#control-room).
 
 ## Firewall
 
-Allow inbound TCP 3000 on the host. Windows (PowerShell as Administrator):
+Allow inbound TCP 3000 on the host, from the local network only. Windows (PowerShell as
+Administrator):
 
 ```powershell
-New-NetFirewallRule -DisplayName "Sushi Racer" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow
+New-NetFirewallRule -DisplayName "Sushi Racer" -Direction Inbound -Protocol TCP -LocalPort 3000 -RemoteAddress LocalSubnet -Action Allow
 ```
 
-Linux with ufw: `sudo ufw allow 3000/tcp`.
+Linux with ufw (use your subnet): `sudo ufw allow from 192.168.1.0/24 to any port 3000 proto tcp`.
+
+## Security on the LAN
+
+The server is built for an isolated network: no internet, no HTTPS, no email. Built in:
+hashed passwords and sessions, a secret guest cookie, sign-in limits per address and per
+account, same-origin checks on changes and sockets, the password asked again before
+control-room changes (after 15 minutes), admin sessions ending after 8 idle hours, and
+security events in the log. The operator should also:
+
+- **Listen on one network.** Set `HOST` to the LAN card's address and keep the firewall rule
+  limited to `LocalSubnet`.
+- **Limit the control room** to the IT room or the server itself with `ADMIN_ALLOWED_IPS`.
+- **Run under its own account**, not an administrator's: a plain local user (Windows) or the
+  `sushi` user (Linux), allowed to write only to `apps/server/prisma/`, `apps/server/backups/`
+  and `logs/`. The database and its backups hold password hashes; on Windows, let only that
+  account and the administrators read those folders, for example:
+
+  ```powershell
+  icacls C:\sushi-racer\apps\server\backups /inheritance:r /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "sushi:(OI)(CI)M"
+  ```
+
+  On Linux, macOS and Docker, backups are written readable by the server's account only.
+
+- **Check each release** before it enters the network: compare the `.sha256` file next to the
+  zip with `Get-FileHash <zip> -Algorithm SHA256`, and run `npm run audit:deps` on the build
+  machine before packaging.
+- **Watch the log** for `"security":true` lines (failed sign-ins, rate limits, refused origins
+  and admin pages). Every control-room change is also logged (`"audit":true`).
 
 ## Auto-start
 
@@ -231,6 +262,8 @@ Do the production steps above once first.
    - Program/script: `C:\Program Files\nodejs\npm.cmd`
    - Add arguments: `start`
    - Start in: the project folder, for example `C:\sushi-racer`
+     Under **General → Change User or Group**, pick a plain local account made for the server
+     (see [Security on the LAN](#security-on-the-lan)), not an administrator.
 5. **Settings:** untick **Stop the task if it runs longer than**; tick **If the task fails,
    restart every** 1 minute
 6. Save, then right-click the task → **Run**
@@ -251,6 +284,11 @@ WorkingDirectory=/opt/sushi-racer
 ExecStart=/usr/bin/npm start
 Restart=always
 RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/sushi-racer/apps/server/prisma /opt/sushi-racer/apps/server/backups /opt/sushi-racer/logs
 
 [Install]
 WantedBy=multi-user.target
@@ -287,11 +325,13 @@ On a machine with internet access:
 ```bash
 docker compose build
 docker save sushi-racer:latest -o sushi-racer.tar
+sha256sum sushi-racer.tar > sushi-racer.tar.sha256
 ```
 
 Copy `sushi-racer.tar` and `docker-compose.yml` to the offline machine, then:
 
 ```bash
+sha256sum -c sushi-racer.tar.sha256
 docker load -i sushi-racer.tar
 docker compose up -d --no-build
 ```
@@ -351,11 +391,11 @@ There is no email, so an administrator resets passwords, in the control room or 
 This also signs the user out everywhere.
 
 ```powershell
-npm run admin:reset-password -w @sushi/server -- <username> <newPassword>
+npm run admin:reset-password -w @sushi/server -- <username>   # asks for the new password
 ```
 
-Passwords are 8–72 characters. The new password stays in your shell history, so ask the user to
-treat it as temporary.
+Passwords are 8–72 characters and not one of the most common ones. The password is typed without
+being shown and never lands in your shell history; still ask the user to treat it as temporary.
 
 ### Back up and restore
 

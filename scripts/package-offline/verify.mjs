@@ -201,8 +201,10 @@ try {
   const asked = await answerPrompts('admin-promote.bat', [['Username:', user]]);
   check('admin-promote.bat asks for the name', asked.includes('is now an admin'));
 
-  const reset = runBat('reset-password.bat', `${user} ${secrets[1].replace('!', '_')}`);
-  check('reset-password.bat with arguments', reset.includes('Password reset for'));
+  const piped = `${secrets[1]}\r\n${secrets[1]}\r\n`;
+  const reset = runBat('reset-password.bat', user, piped);
+  check('reset-password.bat with a name, password piped', reset.includes('Password reset for'));
+  check('the password is not echoed', !reset.includes(secrets[1]));
   check(
     'old session signed out',
     !(await (await fetch(`${base}/api/me`, { headers: { cookie } })).text()).includes(user),
@@ -212,6 +214,7 @@ try {
   const answered = await answerPrompts('reset-password.bat', [
     ['Username:', user],
     ['New password:', secrets[2]],
+    ['Type it again:', secrets[2]],
   ]);
   check('reset-password.bat with prompts', answered.includes('Password reset for'));
 

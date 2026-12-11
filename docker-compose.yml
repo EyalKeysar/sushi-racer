@@ -10,6 +10,18 @@ services:
     volumes:
       - sushi-data:/app/apps/server/prisma/data
     restart: unless-stopped
+    # security: only the rights the entrypoint needs to hand the data folders to the node user
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+    mem_limit: 1g
+    pids_limit: 256
     # R24 – a small init process passes `docker stop` on to the server, which then finishes
     # its races (R03 waits up to 20 s)
     init: true

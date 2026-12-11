@@ -95,14 +95,14 @@ function serve() {
 }
 
 async function resetPassword(args) {
-  let [username, password] = args;
-  if (!username || !password) {
+  let [username] = args;
+  if (!username) {
     const rl = createInterface({ input: process.stdin, output: process.stdout });
     username = (await rl.question('Username: ')).trim();
-    password = await rl.question('New password: ');
     rl.close();
   }
-  process.argv = [process.argv[0], 'resetPassword', username, password];
+  // the script asks for the new password itself, without showing it
+  process.argv = [process.argv[0], 'resetPassword', username];
   await load('dist', 'scripts', 'resetPassword.js');
 }
 

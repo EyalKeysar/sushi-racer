@@ -13,7 +13,7 @@ describe('app', () => {
   it('GET /api/health returns ok', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ ok: true, version: '1.0.0' });
+    expect(res.body).toEqual({ ok: true, db: true });
   });
 
   it('unknown API route returns the error shape', async () => {

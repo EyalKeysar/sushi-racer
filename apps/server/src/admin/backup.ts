@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { PrismaClient } from '@prisma/client';
 
@@ -22,13 +22,16 @@ export async function backupDatabase(
   now = new Date(),
   prefix = 'sushi',
 ): Promise<string> {
-  mkdirSync(dir, { recursive: true });
+  // backups hold password hashes: only the server's own account may read them (Linux, macOS,
+  // Docker; on Windows the folder's permissions apply, see README-OFFLINE.txt)
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
   const base = path.join(dir, `${prefix}-${stamp(now)}`);
   let file = `${base}.db`;
   // SQLite will not overwrite, so a second backup in the same second gets a number
   for (let n = 2; existsSync(file); n++) file = `${base}-${n}.db`;
   // VACUUM INTO takes a string literal, not a bound parameter: escape quotes
   await prisma.$executeRawUnsafe(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  chmodSync(file, 0o600);
   return file;
 }
 

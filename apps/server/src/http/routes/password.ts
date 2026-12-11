@@ -7,6 +7,7 @@ import type { Deps } from '../../deps';
 import { passwordSchema } from '../accountRules';
 import { HttpError } from '../errors';
 import { createRateLimiter } from '../rateLimit';
+import { securityEvent } from '../securityLog';
 
 const changeSchema = z.object({
   current: z.string().min(1, 'Enter your current password').max(200),
@@ -17,7 +18,7 @@ const changeSchema = z.object({
 export function passwordRouter(deps: Deps) {
   const { prisma } = deps;
   const r = Router();
-  const attempts = createRateLimiter({ max: 10, windowMs: 5 * 60 * 1000 });
+  const attempts = createRateLimiter({ name: 'change password', max: 10, windowMs: 5 * 60 * 1000 });
 
   /** the signed-in account, and the hash of this device's session token */
   function account(req: { identity: { kind: string; id: string }; cookies?: unknown }) {
@@ -35,6 +36,10 @@ export function passwordRouter(deps: Deps) {
     attempts.hit(userId);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!(await verifyPassword(body.current, user.passwordHash))) {
+      securityEvent('password change: current password wrong', {
+        ip: req.ip,
+        username: user.usernameLower,
+      });
       throw new HttpError(401, 'BAD_CREDENTIALS', 'Your current password is wrong', {
         current: 'Your current password is wrong',
       });

@@ -12,10 +12,37 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Asks the user to type their password again; resolves true once the server accepted it. Set by
+ * the control room while it is open (admin changes answer 403 CONFIRM_PASSWORD).
+ */
+export type PasswordConfirmer = () => Promise<boolean>;
+let confirmer: PasswordConfirmer | null = null;
+
+export function setPasswordConfirmer(fn: PasswordConfirmer | null) {
+  confirmer = fn;
+}
+
 /** R10 – a request that takes longer than this is given up */
 export const REQUEST_TIMEOUT_MS = 15_000;
 
+/** a request; when the server wants the password again, asks for it and tries once more */
 async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  try {
+    return await requestOnce<T>(method, path, body, signal);
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== 'CONFIRM_PASSWORD' || !confirmer) throw e;
+    if (!(await confirmer())) throw e;
+    return requestOnce<T>(method, path, body, signal);
+  }
+}
+
+async function requestOnce<T>(
   method: string,
   path: string,
   body?: unknown,

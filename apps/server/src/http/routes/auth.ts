@@ -4,19 +4,27 @@ import { z } from 'zod';
 import { SESSION_COOKIE, SUSHI_KINDS } from '@sushi/shared';
 import { claimGuest } from '../../auth/claimGuest';
 import { userIdentity } from '../../auth/identity';
-import { hashPassword, verifyPassword } from '../../auth/password';
-import { createSession, deleteSession } from '../../auth/sessions';
+import { hashPassword, needsRehash, verifyPassword } from '../../auth/password';
+import { confirmSession, createSession, deleteSession } from '../../auth/sessions';
 import type { Deps } from '../../deps';
 import { passwordSchema, usernameSchema, usernameTaken } from '../accountRules';
 import { clearGuestCookie, clearSessionCookie, setSessionCookie } from '../cookies';
 import { HttpError } from '../errors';
 import { createRateLimiter } from '../rateLimit';
+import { securityEvent } from '../securityLog';
 
-const signupSchema = z.object({
-  username: usernameSchema,
-  password: passwordSchema,
-  sushi: z.enum(SUSHI_KINDS).optional(),
-});
+const signupSchema = z
+  .object({
+    username: usernameSchema,
+    password: passwordSchema,
+    sushi: z.enum(SUSHI_KINDS).optional(),
+  })
+  .refine((b) => b.password.toLowerCase() !== b.username.toLowerCase(), {
+    message: 'Your password cannot be your username.',
+    path: ['password'],
+  });
+
+const confirmSchema = z.object({ password: z.string().min(1).max(200) });
 
 const loginSchema = z.object({
   username: z.string().min(1).max(100),
@@ -29,10 +37,25 @@ const badCredentials = () => new HttpError(401, 'BAD_CREDENTIALS', 'Wrong userna
 export function authRouter(deps: Deps) {
   const { prisma, config } = deps;
   const r = Router();
-  const signups = createRateLimiter({ max: 5, windowMs: 10 * 60 * 1000 });
-  const logins = createRateLimiter({ max: 10, windowMs: 5 * 60 * 1000 });
+  const signups = createRateLimiter({ name: 'signup', max: 5, windowMs: 10 * 60 * 1000 });
+  const logins = createRateLimiter({ name: 'login', max: 10, windowMs: 5 * 60 * 1000 });
   // R13 – one address trying many names
-  const loginsPerIp = createRateLimiter({ max: 50, windowMs: 5 * 60 * 1000 });
+  const loginsPerIp = createRateLimiter({
+    name: 'login per address',
+    max: 50,
+    windowMs: 5 * 60 * 1000,
+  });
+  // one name tried from many addresses (a room full of machines)
+  const loginsPerName = createRateLimiter({
+    name: 'login per account',
+    max: 30,
+    windowMs: 15 * 60 * 1000,
+  });
+  const confirms = createRateLimiter({
+    name: 'confirm password',
+    max: 10,
+    windowMs: 5 * 60 * 1000,
+  });
   // verified against when the user doesn't exist, so both failures take as long
   const dummyHash = hashPassword('not a real password');
 
@@ -86,16 +109,46 @@ export function authRouter(deps: Deps) {
     const key = `${req.ip ?? 'unknown'}|${usernameLower}`;
     const ip = req.ip ?? 'unknown';
     loginsPerIp.check(ip);
+    loginsPerName.check(usernameLower);
     logins.check(key);
     loginsPerIp.hit(ip);
+    loginsPerName.hit(usernameLower);
     logins.hit(key);
     const user = await prisma.user.findUnique({ where: { usernameLower } });
     const ok = await verifyPassword(body.password, user?.passwordHash ?? (await dummyHash));
-    if (!user || !ok) throw badCredentials();
+    if (!user || !ok) {
+      securityEvent('sign-in failed', { ip, username: usernameLower, known: !!user });
+      throw badCredentials();
+    }
+    if (needsRehash(user.passwordHash)) {
+      // the password is known right now: store it with the current, stronger settings
+      const passwordHash = await hashPassword(body.password);
+      await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    }
     const previous = sessionToken(req.cookies);
     if (previous) await deleteSession(prisma, previous);
     setSessionCookie(res, config, await createSession(prisma, user.id));
     res.json({ identity: userIdentity(user) });
+  });
+
+  /** an admin types the password again before a change (CONFIRM_PASSWORD) */
+  r.post('/auth/confirm', async (req, res) => {
+    const token = sessionToken(req.cookies);
+    if (req.identity.kind !== 'user' || !token) {
+      throw new HttpError(401, 'UNAUTHENTICATED', 'Sign in first.');
+    }
+    const { password } = confirmSchema.parse(req.body);
+    confirms.check(req.identity.id);
+    confirms.hit(req.identity.id);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.identity.id } });
+    if (!(await verifyPassword(password, user.passwordHash))) {
+      securityEvent('password confirm failed', { ip: req.ip, username: user.usernameLower });
+      throw new HttpError(401, 'BAD_CREDENTIALS', 'That password is wrong', {
+        password: 'That password is wrong',
+      });
+    }
+    await confirmSession(prisma, token);
+    res.status(204).end();
   });
 
   r.post('/auth/logout', async (req, res) => {

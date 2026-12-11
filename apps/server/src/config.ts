@@ -13,6 +13,17 @@ const optionalInt = z
   .transform((v) => (v === undefined || v === '' ? undefined : Number.parseInt(v, 10)))
   .pipe(z.number().int().nonnegative().optional());
 
+/** a comma-separated list; empty entries are dropped */
+const list = z
+  .string()
+  .optional()
+  .transform((v) =>
+    (v ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean),
+  );
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   HOST: z.string().default('0.0.0.0'),
@@ -20,6 +31,10 @@ const schema = z.object({
   DATABASE_URL: z.string().default('file:./sushi.db'),
   COOKIE_SECURE: bool,
   TRUST_PROXY: bool,
+  /** extra browser origins allowed to call the API and sockets (the server's own always is) */
+  ALLOWED_ORIGINS: list,
+  /** addresses or IPv4/IPv6 subnets that may use the admin pages; empty = any */
+  ADMIN_ALLOWED_IPS: list,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   /** R12 – also write the log to daily files next to this path */
   LOG_FILE: z.string().optional(),

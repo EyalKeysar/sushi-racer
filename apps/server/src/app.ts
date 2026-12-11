@@ -7,6 +7,7 @@ import type { Deps } from './deps';
 import { errorHandler, HttpError } from './http/errors';
 import { requireJson } from './http/requireJson';
 import { requestLog } from './http/requestLog';
+import { requireSameOrigin } from './http/origin';
 import { identityMiddleware } from './http/identityMiddleware';
 import { healthRouter } from './http/routes/health';
 import { meRouter } from './http/routes/me';
@@ -60,6 +61,7 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
 
   const api = express.Router();
   api.use(requestLog);
+  api.use(requireSameOrigin(config));
   // imports are large; the parser below skips a body this one has already read
   api.use('/studio', express.json({ limit: '6mb' }));
   api.use(express.json({ limit: '64kb' }));

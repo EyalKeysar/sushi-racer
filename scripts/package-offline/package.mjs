@@ -1,5 +1,6 @@
 // Builds the self-contained Windows x64 zip from the built app: npm run package:offline
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -114,6 +115,10 @@ write(
     'COOKIE_SECURE=false',
     'TRUST_PROXY=false',
     'LOG_LEVEL=info',
+    '# computers that may open the control room, e.g. 127.0.0.1,::1,192.168.1.0/24 (empty = any)',
+    'ADMIN_ALLOWED_IPS=',
+    '# extra page addresses allowed to call the server (its own always is)',
+    'ALLOWED_ORIGINS=',
     '',
   ].join('\n'),
 );
@@ -154,6 +159,14 @@ const result = spawnSync(tar, ['-a', '-c', '-f', zip, '-C', stageRoot, 'sushi-ra
   stdio: 'inherit',
 });
 if (result.status !== 0) throw new Error('zip failed');
+// the checksum travels with the zip, so whoever carries it into the network can check it
+const sha256 = createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
+fs.writeFileSync(
+  `${zip}.sha256`,
+  `${sha256}  ${path.basename(zip)}
+`,
+);
 console.log(`packages: ${packages.size}, files: ${files}`);
 console.log(`longest path in zip (${longest.length}): ${longest}`);
 console.log(`${zip}  ${(fs.statSync(zip).size / 1024 / 1024).toFixed(1)} MB`);
+console.log(`SHA256 ${sha256}  (also in ${path.basename(zip)}.sha256)`);

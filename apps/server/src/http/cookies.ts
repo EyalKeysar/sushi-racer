@@ -6,8 +6,8 @@ function base(config: Config): CookieOptions {
   return { httpOnly: true, sameSite: 'lax', secure: config.COOKIE_SECURE, path: '/' };
 }
 
-export function setGuestCookie(res: Response, config: Config, guestId: string) {
-  res.cookie(GUEST_COOKIE, guestId, { ...base(config), maxAge: GUEST_TTL_MS });
+export function setGuestCookie(res: Response, config: Config, token: string) {
+  res.cookie(GUEST_COOKIE, token, { ...base(config), maxAge: GUEST_TTL_MS });
 }
 
 export function clearGuestCookie(res: Response, config: Config) {

@@ -23,6 +23,7 @@
     "e2e": "playwright test",
     "e2e:edge": "playwright test -c playwright.edge.config.ts",
     "size": "node scripts/check-bundle.mjs",
+    "audit:deps": "npm audit --omit=dev",
     "package:offline": "npm run build && node scripts/package-offline/package.mjs",
     "db:migrate": "npm run db:migrate -w @sushi/server",
     "db:deploy": "npm run db:deploy -w @sushi/server",

@@ -16,6 +16,7 @@ declare module 'express-serve-static-core' {
 export function identityMiddleware(deps: Deps): RequestHandler {
   // R13 – one address cannot create guests without end (each is a database row)
   const newGuests = createRateLimiter({
+    name: 'new guests',
     max: deps.config.SR_NEW_GUESTS_PER_10_MIN,
     windowMs: 10 * 60 * 1000,
     message: 'Too many new visitors from this address. Try again in a few minutes.',
@@ -23,8 +24,11 @@ export function identityMiddleware(deps: Deps): RequestHandler {
   return async (req, res, next) => {
     try {
       const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
-      const existing = await resolveIdentity(deps.prisma, cookies, (token) =>
-        setSessionCookie(res, deps.config, token),
+      const existing = await resolveIdentity(
+        deps.prisma,
+        cookies,
+        (token) => setSessionCookie(res, deps.config, token),
+        (token) => setGuestCookie(res, deps.config, token),
       );
       if (existing) {
         req.identity = existing;
@@ -32,8 +36,8 @@ export function identityMiddleware(deps: Deps): RequestHandler {
         const ip = req.ip ?? 'unknown';
         newGuests.check(ip);
         newGuests.hit(ip);
-        const guest = await createGuest(deps.prisma);
-        setGuestCookie(res, deps.config, guest.id);
+        const { guest, token } = await createGuest(deps.prisma);
+        setGuestCookie(res, deps.config, token);
         req.identity = guestIdentity(guest);
       }
       next();

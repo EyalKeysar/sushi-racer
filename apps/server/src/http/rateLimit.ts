@@ -1,4 +1,5 @@
 import { HttpError } from './errors';
+import { securityEvent } from './securityLog';
 
 export interface RateLimiter {
   /** throws 429 when the key has used up its window */
@@ -9,6 +10,8 @@ export interface RateLimiter {
 
 /** In-memory fixed-window limiter (single process, ARCH A2). */
 export function createRateLimiter(opts: {
+  /** names the limiter in the security log */
+  name?: string;
   max: number;
   windowMs: number;
   message?: string;
@@ -27,6 +30,7 @@ export function createRateLimiter(opts: {
   return {
     check(key) {
       if ((current(key)?.count ?? 0) >= opts.max) {
+        securityEvent('rate limited', { limiter: opts.name ?? 'unnamed', key });
         throw new HttpError(
           429,
           'RATE_LIMITED',

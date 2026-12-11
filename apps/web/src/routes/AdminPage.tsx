@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AdminUserRow } from '@sushi/shared';
 import { adminCommands } from '../commands/pages/admin';
 import { useCommands } from '../commands/useCommands';
+import { ConfirmPasswordHost } from '../components/admin/ConfirmPassword';
 import { LiveTab } from '../components/admin/LiveTab';
 import { NoticeTab } from '../components/admin/NoticeTab';
 import { PassagesTab } from '../components/admin/PassagesTab';
@@ -52,6 +53,7 @@ function ControlRoom() {
         <Tabs label="Control room" options={[...TABS]} value={tab} onChange={setTab} />
       </div>
       {tab === 'players' && reset ? <PlayersTab key={reset.n} resetFor={reset.user} /> : <Panel />}
+      <ConfirmPasswordHost />
     </div>
   );
 }

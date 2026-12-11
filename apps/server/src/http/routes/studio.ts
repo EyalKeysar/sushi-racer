@@ -16,6 +16,7 @@ import { isAdmin } from '../../auth/requireAdmin';
 import type { Deps } from '../../deps';
 import { keepOnePlayable } from '../../passages/keepOnePlayable';
 import { HttpError, notFound } from '../errors';
+import { createRateLimiter } from '../rateLimit';
 
 const previewBody = z.object({ text: z.string().min(1).max(STUDIO_MAX_TEXT_CHARS) });
 
@@ -33,6 +34,20 @@ const publishBody = z.object({
 export function studioRouter(deps: Deps) {
   const { prisma, passages } = deps;
   const r = Router();
+  // imports are large and every account may use the studio when the settings say so
+  const changes = createRateLimiter({
+    name: 'studio',
+    max: 60,
+    windowMs: 10 * 60 * 1000,
+    message: 'That is a lot of imports at once. Wait a few minutes and try again.',
+  });
+  r.use((req, _res, next) => {
+    if (req.method === 'POST') {
+      changes.check(req.identity.id);
+      changes.hit(req.identity.id);
+    }
+    next();
+  });
 
   r.post('/preview', (req, res) => {
     const { text } = previewBody.parse(req.body);
