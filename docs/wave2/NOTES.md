@@ -313,3 +313,12 @@ Newest last. Format:
   passing run, so the same can happen on another install.
 - Not tested: official Chromium `e2e` run, CI, a raid with 3 real browser windows, `Alt+1…8`
   in Firefox.
+
+## Security patches
+
+- S01 – 2026-12-11: sockets keep `sessionHash` (hash of the session cookie, null for guests).
+  `disconnectSessions` (realtime) drops an account's sockets: all (admin reset/sign-out/delete),
+  all but this device (`/me/password`, `/me/signout-others`) or one session (logout, and the old
+  session a sign-in replaces). A socket recovered after a drop re-checks its session and is
+  dropped if the session is gone; a failed lookup also drops it (the reconnect runs the full
+  check). `passwordRouter` and `authRouter` now take the optional `LiveServices`.

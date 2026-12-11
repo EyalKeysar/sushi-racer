@@ -70,8 +70,8 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   api.use(healthRouter(deps.prisma)); // before identity: health checks don't create guests
   api.use(identityMiddleware(deps));
   api.use(meRouter(deps));
-  api.use(passwordRouter(deps));
-  api.use(authRouter(deps));
+  api.use(passwordRouter(deps, live));
+  api.use(authRouter(deps, live));
   api.use(usersRouter(deps));
   api.use(leaderboardRouter(deps));
   api.use(passagesRouter(deps));

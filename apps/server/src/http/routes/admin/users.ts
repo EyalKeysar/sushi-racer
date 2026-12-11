@@ -6,6 +6,7 @@ import { writeAudit } from '../../../admin/audit';
 import type { LiveServices } from '../../../app';
 import { hashPassword } from '../../../auth/password';
 import type { Deps } from '../../../deps';
+import { disconnectSessions } from '../../../realtime/disconnectSessions';
 import { forgetUser } from '../../../race/raceAdmin';
 import { clearLeaderboardCache } from '../../../stats/leaderboard';
 import { HttpError, notFound } from '../../errors';
@@ -29,12 +30,7 @@ export function adminUsersRouter(deps: Deps, live?: LiveServices) {
   }
 
   /** drops every open connection of an account; its pages then ask who they are again */
-  function disconnect(userId: string) {
-    for (const socket of live?.io.sockets.sockets.values() ?? []) {
-      const who = socket.data.identity;
-      if (who.kind === 'user' && who.id === userId) socket.disconnect(true);
-    }
-  }
+  const disconnect = (userId: string) => disconnectSessions(live?.io, userId);
 
   r.get('/users', async (req, res) => {
     const { q, page } = listQuery.parse(req.query);

@@ -5,8 +5,10 @@ import { SESSION_COOKIE, SUSHI_KINDS } from '@sushi/shared';
 import { claimGuest } from '../../auth/claimGuest';
 import { userIdentity } from '../../auth/identity';
 import { hashPassword, needsRehash, verifyPassword } from '../../auth/password';
-import { confirmSession, createSession, deleteSession } from '../../auth/sessions';
+import { confirmSession, createSession, deleteSession, hashToken } from '../../auth/sessions';
+import type { LiveServices } from '../../app';
 import type { Deps } from '../../deps';
+import { disconnectSessions } from '../../realtime/disconnectSessions';
 import { passwordSchema, usernameSchema, usernameTaken } from '../accountRules';
 import { clearGuestCookie, clearSessionCookie, setSessionCookie } from '../cookies';
 import { HttpError } from '../errors';
@@ -34,7 +36,7 @@ const loginSchema = z.object({
 const badCredentials = () => new HttpError(401, 'BAD_CREDENTIALS', 'Wrong username or password');
 
 /** ARCH A4–A6 */
-export function authRouter(deps: Deps) {
+export function authRouter(deps: Deps, live?: LiveServices) {
   const { prisma, config } = deps;
   const r = Router();
   const signups = createRateLimiter({ name: 'signup', max: 5, windowMs: 10 * 60 * 1000 });
@@ -61,6 +63,17 @@ export function authRouter(deps: Deps) {
 
   const sessionToken = (cookies: unknown) =>
     (cookies as Record<string, string | undefined> | undefined)?.[SESSION_COOKIE];
+
+  /** S01 – ends a session and the sockets that signed in with it */
+  async function endSession(token: string) {
+    const tokenHash = hashToken(token);
+    const session = await prisma.session.findUnique({
+      where: { tokenHash },
+      select: { userId: true },
+    });
+    await deleteSession(prisma, token);
+    if (session) disconnectSessions(live?.io, session.userId, { only: tokenHash });
+  }
 
   r.post('/auth/signup', async (req, res) => {
     if (!(await deps.settings.get()).registrationOpen) {
@@ -94,7 +107,7 @@ export function authRouter(deps: Deps) {
 
     signups.hit(ip);
     const previous = sessionToken(req.cookies);
-    if (previous) await deleteSession(prisma, previous);
+    if (previous) await endSession(previous);
     setSessionCookie(res, config, created.token);
     clearGuestCookie(res, config);
     res.status(201).json({
@@ -126,7 +139,7 @@ export function authRouter(deps: Deps) {
       await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
     }
     const previous = sessionToken(req.cookies);
-    if (previous) await deleteSession(prisma, previous);
+    if (previous) await endSession(previous);
     setSessionCookie(res, config, await createSession(prisma, user.id));
     res.json({ identity: userIdentity(user) });
   });
@@ -153,7 +166,7 @@ export function authRouter(deps: Deps) {
 
   r.post('/auth/logout', async (req, res) => {
     const token = sessionToken(req.cookies);
-    if (token) await deleteSession(prisma, token);
+    if (token) await endSession(token);
     clearSessionCookie(res, config);
     clearGuestCookie(res, config); // the next /api/me starts a fresh guest
     res.status(204).end();

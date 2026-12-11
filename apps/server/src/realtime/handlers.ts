@@ -16,6 +16,8 @@ export { wrap };
 
 export interface SocketData {
   identity: Identity;
+  /** S01 – hash of the session cookie the socket signed in with; null for guests */
+  sessionHash: string | null;
 }
 
 export function registerHandlers(

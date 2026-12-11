@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { SESSION_COOKIE } from '@sushi/shared';
 import { hashPassword, verifyPassword } from '../../auth/password';
 import { hashToken } from '../../auth/sessions';
+import type { LiveServices } from '../../app';
 import type { Deps } from '../../deps';
+import { disconnectSessions } from '../../realtime/disconnectSessions';
 import { passwordSchema } from '../accountRules';
 import { HttpError } from '../errors';
 import { createRateLimiter } from '../rateLimit';
@@ -15,7 +17,7 @@ const changeSchema = z.object({
 });
 
 /** R11 – a player changes their own password and signs out their other devices. */
-export function passwordRouter(deps: Deps) {
+export function passwordRouter(deps: Deps, live?: LiveServices) {
   const { prisma } = deps;
   const r = Router();
   const attempts = createRateLimiter({ name: 'change password', max: 10, windowMs: 5 * 60 * 1000 });
@@ -49,6 +51,7 @@ export function passwordRouter(deps: Deps) {
       prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
       prisma.session.deleteMany({ where: { userId, tokenHash: { not: keep } } }),
     ]);
+    disconnectSessions(live?.io, userId, { keep });
     res.json({ signedOut: signedOut.count });
   });
 
@@ -57,6 +60,7 @@ export function passwordRouter(deps: Deps) {
     const { count } = await prisma.session.deleteMany({
       where: { userId, tokenHash: { not: keep } },
     });
+    disconnectSessions(live?.io, userId, { keep });
     res.json({ signedOut: count });
   });
 

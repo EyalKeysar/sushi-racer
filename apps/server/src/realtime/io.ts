@@ -3,6 +3,7 @@ import { parse } from 'cookie';
 import { Server, type Socket } from 'socket.io';
 import {
   RECONNECT_GRACE_MS,
+  SESSION_COOKIE,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@sushi/shared';
@@ -10,6 +11,7 @@ import { RaidManager } from '../coop/RaidManager';
 import { saveRaid } from '../coop/saveRaid';
 import type { Deps } from '../deps';
 import { resolveIdentity } from '../auth/identity';
+import { hashToken } from '../auth/sessions';
 import { RaceManager } from '../race/RaceManager';
 import { saveRaceResults } from '../race/persist';
 import { createRatings } from '../stats/ratings';
@@ -53,6 +55,21 @@ function emitTo<E extends keyof ServerToClientEvents>(
   const room = io.to(socketId);
   const emit = room.emit as (ev: E, p: Parameters<ServerToClientEvents[E]>[0]) => boolean;
   emit.call(room, event, payload);
+}
+
+/** whether the session with this token hash still exists and has not expired */
+async function sessionAlive(deps: Deps, tokenHash: string): Promise<boolean> {
+  try {
+    const session = await deps.prisma.session.findUnique({
+      where: { tokenHash },
+      select: { expiresAt: true },
+    });
+    return !!session && session.expiresAt.getTime() > Date.now();
+  } catch (err) {
+    // a fresh connection runs the full check
+    log.warn('Could not check a recovered socket', { err: String(err) });
+    return false;
+  }
 }
 
 export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
@@ -106,13 +123,21 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     resolveIdentity(deps.prisma, cookies)
       .then((identity) => {
         if (!identity) return next(new Error('NO_IDENTITY'));
+        const token = cookies[SESSION_COOKIE];
         socket.data.identity = identity;
+        socket.data.sessionHash = identity.kind === 'user' && token ? hashToken(token) : null;
         next();
       })
       .catch(() => next(new Error('NO_IDENTITY')));
   });
 
   io.on('connection', (socket) => {
+    // S01 – a recovered socket skipped the middleware: its session may have ended meanwhile
+    if (socket.recovered && socket.data.sessionHash) {
+      void sessionAlive(deps, socket.data.sessionHash).then((alive) => {
+        if (!alive) socket.disconnect(true);
+      });
+    }
     // warm the cache before this user can be in a race that adds bots
     ratings.refresh(socket.data.identity).catch((err: unknown) => {
       log.warn('Could not load rating', { err: String(err) });
