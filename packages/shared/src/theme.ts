@@ -38,9 +38,35 @@ export const BELT_STYLES = [
   'bubbles',
   'metal',
   'scanline',
+  'frost',
+  'magma',
+  'lacquer',
 ] as const;
-export const SCENERY = ['none', 'neon', 'woodblock', 'pixel', 'sea', 'space', 'terminal'] as const;
-export const PARTICLES = ['none', 'petals', 'bubbles', 'stars', 'rain', 'bits'] as const;
+export const SCENERY = [
+  'none',
+  'neon',
+  'woodblock',
+  'pixel',
+  'sea',
+  'space',
+  'terminal',
+  'onsen',
+  'volcano',
+  'lanterns',
+  'temple',
+] as const;
+export const PARTICLES = [
+  'none',
+  'petals',
+  'bubbles',
+  'stars',
+  'rain',
+  'bits',
+  'snow',
+  'embers',
+  'leaves',
+  'fireflies',
+] as const;
 
 export interface ThemeSpec {
   id: string;

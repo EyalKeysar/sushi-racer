@@ -152,6 +152,30 @@
     repeating-linear-gradient(90deg, var(--sr-belt-slat) 0 2px, transparent 2px 24px);
   --belt-size: 24px 100%, 24px 100%;
 }
+[data-belt='frost'] {
+  --belt-image: repeating-linear-gradient(
+    60deg,
+    var(--sr-belt-slat) 0 3px,
+    transparent 3px 12px,
+    var(--sr-belt-edge) 12px 13px,
+    transparent 13px 24px
+  );
+  --belt-size: 24px 100%;
+}
+[data-belt='magma'] {
+  --belt-image:
+    radial-gradient(ellipse 6px 3px, var(--sr-belt-edge) 0 2px, transparent 4px),
+    repeating-linear-gradient(90deg, var(--sr-belt-slat) 0 8px, transparent 8px 12px);
+  --belt-size: 24px 15px, 12px 100%;
+}
+[data-belt='lacquer'] {
+  --belt-image: repeating-linear-gradient(
+    90deg,
+    var(--sr-belt-slat) 0 18px,
+    var(--sr-belt-edge) 18px 20px,
+    transparent 20px 24px
+  );
+}
 @keyframes belt-move {
   from {
     background-position-x: 0;

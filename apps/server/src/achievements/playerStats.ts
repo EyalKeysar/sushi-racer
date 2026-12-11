@@ -65,35 +65,48 @@ async function gameStats(prisma: PrismaClient, userId: string): Promise<GameStat
 export async function playerStats(prisma: PrismaClient, userId: string): Promise<PlayerStats> {
   const finished = { userId, finished: true };
   const won = { userId, place: 1, race: { racerCount: { gte: 2 } } };
-  const [finishedRaces, wins, best, spotless, suddenRows, foggy, codeFinishes, days, games] =
-    await Promise.all([
-      prisma.raceResult.count({ where: { ...finished, mode: { in: RACES } } }),
-      prisma.raceResult.count({ where: { ...won, mode: { in: RACES } } }),
-      prisma.raceResult.aggregate({ where: { ...finished, ranked: true }, _max: { wpm: true } }),
-      prisma.raceResult.count({
-        where: { ...finished, accuracy: 100, progressChars: { gte: SPOTLESS_MIN_CHARS } },
-      }),
-      prisma.raceResult.findMany({
-        where: { ...won, mode: 'PRIVATE', rules: { contains: 'SD' } },
-        select: { rules: true },
-      }),
-      prisma.raceResult.findMany({
-        where: { ...finished, rules: { contains: 'FOG:' } },
-        select: { rules: true },
-      }),
-      prisma.raceResult.count({ where: { ...finished, textKind: 'code' } }),
-      prisma.dailyAttempt.findMany({
-        where: { userId, finishedAt: { not: null } },
-        select: { date: true },
-      }),
-      gameStats(prisma, userId),
-    ]);
+  const [
+    finishedRaces,
+    wins,
+    best,
+    spotless,
+    suddenRows,
+    foggy,
+    codeFinishes,
+    days,
+    games,
+    practiceFinishes,
+  ] = await Promise.all([
+    prisma.raceResult.count({ where: { ...finished, mode: { in: RACES } } }),
+    prisma.raceResult.count({ where: { ...won, mode: { in: RACES } } }),
+    prisma.raceResult.aggregate({ where: { ...finished, ranked: true }, _max: { wpm: true } }),
+    prisma.raceResult.count({
+      where: { ...finished, accuracy: 100, progressChars: { gte: SPOTLESS_MIN_CHARS } },
+    }),
+    prisma.raceResult.findMany({
+      where: { ...won, mode: 'PRIVATE', rules: { contains: 'SD' } },
+      select: { rules: true },
+    }),
+    prisma.raceResult.findMany({
+      where: { ...finished, rules: { contains: 'FOG:' } },
+      select: { rules: true },
+    }),
+    prisma.raceResult.count({ where: { ...finished, textKind: 'code' } }),
+    prisma.dailyAttempt.findMany({
+      where: { userId, finishedAt: { not: null } },
+      select: { date: true },
+    }),
+    gameStats(prisma, userId),
+    prisma.raceResult.count({ where: { ...finished, mode: 'PRACTICE' } }),
+  ]);
   return {
     ...games,
     finishedRaces,
     wins,
     bestWpm: best._max.wpm ?? 0,
     spotless: Math.min(1, spotless),
+    spotlessRaces: spotless,
+    practiceFinishes,
     dailyStreak: longestStreak(days.map((d) => d.date)),
     suddenWins: suddenRows.filter((r) => decodeRules(r.rules).suddenDeath).length,
     whiteout: foggy.filter((r) => decodeRules(r.rules).fog === 'WHITEOUT').length,

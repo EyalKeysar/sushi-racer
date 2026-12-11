@@ -30,4 +30,29 @@ export const ACCESSORY_ART: Record<Accessory, ReactNode> = {
       <circle cx={37.5} cy={10} r={1.2} fill="#1E88E5" />
     </g>
   ),
+  bow: (
+    <g fill="#EC407A" stroke="#AD1457" strokeWidth={0.8} strokeLinejoin="round">
+      <path d="M32 9 L22 3 Q19 9 22 15 Z" />
+      <path d="M32 9 L42 3 Q45 9 42 15 Z" />
+      <circle cx={32} cy={9} r={2.6} />
+    </g>
+  ),
+  'sakura-pin': (
+    <g transform="translate(46 12)">
+      {[0, 72, 144, 216, 288].map((angle) => (
+        <ellipse
+          key={angle}
+          cx={0}
+          cy={-3.4}
+          rx={2.4}
+          ry={3.4}
+          fill="#F8BBD0"
+          stroke="#C2185B"
+          strokeWidth={0.5}
+          transform={`rotate(${angle})`}
+        />
+      ))}
+      <circle r={1.4} fill="#FFD54F" />
+    </g>
+  ),
 };

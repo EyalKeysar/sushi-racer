@@ -1,4 +1,5 @@
 import type { ThemeSpec } from '@sushi/shared';
+import { EXTRA_WORLDS } from './extraWorlds';
 
 /** The built-in worlds. `classic` is not listed: it is the stylesheet's own light and dark. */
 export const WORLDS: readonly ThemeSpec[] = [
@@ -200,4 +201,5 @@ export const WORLDS: readonly ThemeSpec[] = [
       'plate-inner': '#d6ffe0',
     },
   },
+  ...EXTRA_WORLDS,
 ];

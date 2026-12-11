@@ -25,6 +25,42 @@ const ART: Record<Trail, ReactNode> = {
       <path d={star(5, 11, 3.5)} />
     </g>
   ),
+  comet: (
+    <g>
+      <path d="M32 18 L2 8 L8 18 L2 28 Z" fill="#80DEEA" opacity={0.6} />
+      <path d="M32 18 L12 12 L16 18 L12 24 Z" fill="#E0F7FA" />
+      <circle cx={28} cy={18} r={4} fill="#FFFFFF" stroke="#4DD0E1" strokeWidth={0.8} />
+    </g>
+  ),
+  embers: (
+    <g>
+      {[
+        [26, 12, 3],
+        [18, 22, 2.6],
+        [10, 9, 2],
+        [6, 25, 1.6],
+        [28, 26, 1.8],
+      ].map(([x = 0, y = 0, r = 0]) => (
+        <circle
+          key={`${x}-${y}`}
+          cx={x}
+          cy={y}
+          r={r}
+          fill="#FF7043"
+          stroke="#FFCA28"
+          strokeWidth={0.8}
+        />
+      ))}
+    </g>
+  ),
+  bubbles: (
+    <g fill="#B3E5FC" fillOpacity={0.4} stroke="#29B6F6" strokeWidth={1}>
+      <circle cx={25} cy={12} r={5} />
+      <circle cx={13} cy={22} r={4} />
+      <circle cx={5} cy={10} r={2.5} />
+      <circle cx={24} cy={28} r={2} />
+    </g>
+  ),
 };
 
 /** What streams behind a sushi. Gone with reduced motion (`.sushi-trail`). */

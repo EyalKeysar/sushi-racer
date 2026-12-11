@@ -77,10 +77,16 @@ describe('achievements', () => {
       wins: 1,
       bestWpm: 70,
       spotless: 0,
+      spotlessRaces: 0,
+      practiceFinishes: 1,
     });
     await race(id, { accuracy: 100, progressChars: 200, mode: 'PRACTICE' });
     await race(id, { accuracy: 100, progressChars: 500, mode: 'PRACTICE' });
-    expect((await playerStats(prisma, id)).spotless).toBe(1);
+    expect(await playerStats(prisma, id)).toMatchObject({
+      spotless: 1,
+      spotlessRaces: 2,
+      practiceFinishes: 3,
+    });
   });
 
   it('reads the table rules and the kind of text', async () => {
@@ -147,6 +153,27 @@ describe('achievements', () => {
     expect((await evaluateUser(prisma, id)).sort()).toEqual(['first-bite', 'quick-roll']);
     expect(await evaluateUser(prisma, id)).toEqual([]);
     expect(await prisma.unlock.count({ where: { userId: id } })).toBe(2);
+  });
+
+  it('unlocks the later feats from practice, accuracy and game results', async () => {
+    const { id } = await createUser('ach');
+    for (let i = 0; i < 9; i++) {
+      await race(id, { mode: 'PRACTICE', place: null, accuracy: 100, progressChars: 250 });
+    }
+    await game(id, 'ENDLESS', 299);
+    for (let i = 0; i < 4; i++) await game(id, 'RAID', 1, { teamDowned: true });
+    await game(id, 'RUN', 1);
+    await game(id, 'RUN', 1);
+    const later = ['warm-up', 'perfectionist', 'long-haul', 'brigade', 'tasting-menu'];
+    const before = await evaluateUser(prisma, id);
+    for (const feat of later) expect(before).not.toContain(feat);
+    await race(id, { mode: 'PRACTICE', place: null, accuracy: 100, progressChars: 250 });
+    await game(id, 'ENDLESS', 300);
+    await game(id, 'RAID', 1, { teamDowned: true });
+    await game(id, 'RUN', 1);
+    expect(await evaluateUser(prisma, id)).toEqual(expect.arrayContaining(later));
+    for (let i = 0; i < 10; i++) await game(id, 'BOSS', 1);
+    expect(await evaluateUser(prisma, id)).toEqual(expect.arrayContaining(['fearless']));
   });
 
   it('catches up on old results when asked, and gives guests nothing', async () => {

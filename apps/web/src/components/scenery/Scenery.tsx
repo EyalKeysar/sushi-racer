@@ -1,12 +1,16 @@
 import type { ComponentType } from 'react';
 import type { ThemeSpec } from '@sushi/shared';
 import { useWorldSpec } from '../../context/PrefsContext';
+import { LanternScenery } from './LanternScenery';
 import { NeonScenery } from './NeonScenery';
+import { OnsenScenery } from './OnsenScenery';
 import { Particles } from './Particles';
 import { PixelScenery } from './PixelScenery';
 import { SeaScenery } from './SeaScenery';
 import { SpaceScenery } from './SpaceScenery';
+import { TempleScenery } from './TempleScenery';
 import { TerminalScenery } from './TerminalScenery';
+import { VolcanoScenery } from './VolcanoScenery';
 import { WoodblockScenery } from './WoodblockScenery';
 
 const SCENES: Record<Exclude<ThemeSpec['scenery'], 'none'>, ComponentType> = {
@@ -16,6 +20,10 @@ const SCENES: Record<Exclude<ThemeSpec['scenery'], 'none'>, ComponentType> = {
   sea: SeaScenery,
   space: SpaceScenery,
   terminal: TerminalScenery,
+  onsen: OnsenScenery,
+  volcano: VolcanoScenery,
+  lanterns: LanternScenery,
+  temple: TempleScenery,
 };
 
 /** The world behind the page. Decoration only: it takes no clicks and says nothing. */

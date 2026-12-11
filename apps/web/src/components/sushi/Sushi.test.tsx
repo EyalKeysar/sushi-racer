@@ -2,9 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { SUSHI_KINDS, SUSHI_NAMES, type SushiKind } from '@sushi/shared';
+import {
+  ACCESSORIES,
+  SKINS,
+  SUSHI_KINDS,
+  SUSHI_NAMES,
+  TRAILS,
+  type SushiKind,
+} from '@sushi/shared';
 import { Sushi } from './Sushi';
 import { SushiPicker } from './SushiPicker';
+import { TrailArt } from './TrailArt';
 
 describe('Sushi', () => {
   it.each(SUSHI_KINDS)('renders %s with its display name', (kind) => {
@@ -15,6 +23,23 @@ describe('Sushi', () => {
   it('face={false} renders no eyes', () => {
     const { container } = render(<Sushi kind="salmon-nigiri" face={false} />);
     expect(container.querySelectorAll('circle[r="2"]')).toHaveLength(0);
+  });
+
+  it.each(SKINS)('draws the %s skin with a face', (skin) => {
+    const { container } = render(<Sushi kind="tamago" cosmetics={{ skin }} />);
+    expect(container.querySelectorAll('circle[r="2"]')).toHaveLength(2);
+    expect(container.querySelector('svg')!.childElementCount).toBeGreaterThan(3);
+  });
+
+  it.each(ACCESSORIES)('draws the %s on top', (accessory) => {
+    const bare = render(<Sushi kind="tamago" />).container.innerHTML;
+    const worn = render(<Sushi kind="tamago" cosmetics={{ accessory }} />).container.innerHTML;
+    expect(worn.length).toBeGreaterThan(bare.length);
+  });
+
+  it.each(TRAILS)('draws the %s trail', (kind) => {
+    render(<TrailArt kind={kind} />);
+    expect(screen.getByTestId(`trail-${kind}`).childElementCount).toBe(1);
   });
 
   it('renders eyes by default', () => {

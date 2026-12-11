@@ -22,7 +22,7 @@ describe('built-in themes', () => {
   });
 
   it('has the six worlds, each with its own id', () => {
-    expect(new Set(WORLDS.map((w) => w.id)).size).toBe(6);
+    expect(new Set(WORLDS.map((w) => w.id)).size).toBe(10);
   });
 });
 

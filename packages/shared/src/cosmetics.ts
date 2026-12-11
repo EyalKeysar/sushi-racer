@@ -10,22 +10,27 @@ export const SKINS = [
   'shadow-roll',
   'golden-gunkan',
   'chef-special',
+  'crystal-nigiri',
+  'onigiri',
+  'temaki',
 ] as const;
 export type Skin = (typeof SKINS)[number];
 
-export const ACCESSORIES = ['chef-hat', 'headband', 'crown'] as const;
+export const ACCESSORIES = ['chef-hat', 'headband', 'crown', 'bow', 'sakura-pin'] as const;
 export type Accessory = (typeof ACCESSORIES)[number];
 
-export const PLATES = ['green', 'pearl', 'jade'] as const;
+export const PLATES = ['green', 'pearl', 'jade', 'sky', 'copper'] as const;
 export type Plate = (typeof PLATES)[number];
 /** plate rim colours */
 export const PLATE_COLORS: Record<Plate, string> = {
   green: '#4caf50',
   pearl: '#e8e4f0',
   jade: '#00a86b',
+  sky: '#64b5f6',
+  copper: '#b87333',
 };
 
-export const BELTS = ['red', 'gold', 'sakura', 'terminal'] as const;
+export const BELTS = ['red', 'gold', 'sakura', 'terminal', 'ocean', 'black'] as const;
 export type Belt = (typeof BELTS)[number];
 /** the belt's background in your lane */
 export const BELT_COLORS: Record<Belt, string> = {
@@ -33,9 +38,11 @@ export const BELT_COLORS: Record<Belt, string> = {
   gold: '#b8860b',
   sakura: '#c76b8f',
   terminal: '#0f5f2c',
+  ocean: '#1f5f8b',
+  black: '#1c1c22',
 };
 
-export const TRAILS = ['lightning', 'rocket', 'stars'] as const;
+export const TRAILS = ['lightning', 'rocket', 'stars', 'comet', 'embers', 'bubbles'] as const;
 export type Trail = (typeof TRAILS)[number];
 
 export interface Loadout {

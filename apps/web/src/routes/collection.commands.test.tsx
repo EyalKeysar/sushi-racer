@@ -106,7 +106,7 @@ it('tells a guest to log in before wearing anything', async () => {
 it('finds an achievement and says how far you are', async () => {
   vi.stubGlobal('fetch', mockFetch({ 'GET /api/achievements': NEWS }));
   page('/achievements', <AchievementsPage />, USER);
-  await screen.findByText('1 of 22 earned');
+  await screen.findByText('1 of 34 earned');
   await command('show regular');
   expect(document.activeElement).toHaveTextContent('Regular Customer');
   expect(await screen.findByText('Regular Customer: Finish 25 races. 12/25 so far.')).toBeVisible();

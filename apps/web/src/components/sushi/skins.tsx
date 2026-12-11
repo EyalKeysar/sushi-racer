@@ -113,4 +113,51 @@ export const SKIN_ART: Record<Skin, { body: ReactNode; face: FaceSpec }> = {
     ),
     face: { ex1: 27, ex2: 37, ey: 19 },
   },
+  'crystal-nigiri': {
+    body: (
+      <>
+        <RiceBlock />
+        <path
+          d="M8 26 L16 13 L32 10 L48 13 L56 26 Q32 32 8 26 Z"
+          fill="#B3E5FC"
+          stroke="#4FC3F7"
+          strokeWidth={1}
+          strokeLinejoin="round"
+        />
+        <path d="M16 13 L24 26 L32 10 L40 26 L48 13" fill="none" stroke="#E1F5FE" />
+        <path d="M18 16 L22 22" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" />
+      </>
+    ),
+    face: { ex1: 27, ex2: 37, ey: 20 },
+  },
+  onigiri: {
+    body: (
+      <>
+        <path
+          d="M32 6 Q38 6 48 22 Q56 36 50 40 Q32 44 14 40 Q8 36 16 22 Q26 6 32 6 Z"
+          fill={RICE}
+          stroke="#E8DFCF"
+          strokeWidth={1}
+        />
+        <rect x={20} y={30} width={24} height={12} rx={2} fill={NORI} />
+        {[24, 34, 41].map((x, i) => (
+          <ellipse key={x} cx={x} cy={12 + i * 3} rx={0.9} ry={0.6} fill="#2E2E2E" />
+        ))}
+      </>
+    ),
+    face: { ex1: 27, ex2: 37, ey: 21 },
+  },
+  temaki: {
+    body: (
+      <>
+        <path d="M14 14 Q32 6 54 12 L34 44 Z" fill={NORI} />
+        <ellipse cx={34} cy={13} rx={20} ry={6} fill={RICE} />
+        <path d="M20 12 Q24 4 30 10 Z" fill="#6DBE45" />
+        <path d="M30 11 Q36 2 44 10 Z" fill="#FF8A65" />
+        <circle cx={46} cy={11} r={2.5} fill="#FF5A36" />
+        <circle cx={41} cy={13} r={2.2} fill="#FF5A36" />
+      </>
+    ),
+    face: { ex1: 29, ex2: 39, ey: 25, fc: RICE },
+  },
 };

@@ -32,6 +32,10 @@ export interface PlayerStats {
   /** teammates rescued or revived */
   rescues: number;
   runWins: number;
+  /** finished solo practice races */
+  practiceFinishes: number;
+  /** finishes with 100% accuracy on 200 characters or more, counted */
+  spotlessRaces: number;
 }
 
 export const NO_STATS: Readonly<PlayerStats> = {
@@ -52,6 +56,8 @@ export const NO_STATS: Readonly<PlayerStats> = {
   raidClean: 0,
   rescues: 0,
   runWins: 0,
+  practiceFinishes: 0,
+  spotlessRaces: 0,
 };
 
 export const SPOTLESS_MIN_CHARS = 200;
@@ -99,6 +105,32 @@ const ROWS: Row[] = [
   ['no-crumbs', 'No Crumbs Left', 'Win a raid with nobody downed', 'raidClean', 1, 'trail:stars'],
   ['lifeguard', 'Lifeguard', 'Rescue or revive 10 teammates', 'rescues', 10, 'emote:got-you'],
   ['omakase', 'Omakase Master', 'Win a Sushi Run', 'runWins', 1, 'accessory:crown'],
+  ['local-legend', 'Local Legend', 'Finish 500 races', 'finishedRaces', 500, 'belt:ocean'],
+  ['head-chef', 'Head Chef', 'Win 50 races', 'wins', 50, 'accessory:bow'],
+  ['sound-barrier', 'Sound Barrier', 'Reach 150 WPM', 'bestWpm', 150, 'trail:comet'],
+  ['warm-up', 'Warm-Up Lap', 'Finish 10 practice races', 'practiceFinishes', 10, 'plate:sky'],
+  [
+    'perfectionist',
+    'Perfectionist',
+    '100% accuracy on 200+ characters, 10 times',
+    'spotlessRaces',
+    10,
+    'skin:crystal-nigiri',
+  ],
+  [
+    'daily-30',
+    'Devoted Diner',
+    '30 Daily Specials in a row',
+    'dailyStreak',
+    30,
+    'accessory:sakura-pin',
+  ],
+  ['black-belt', 'Black Belt', 'Complete 25 Sensei lessons', 'senseiLessons', 25, 'belt:black'],
+  ['fearless', 'Fearless', 'Win 10 boss fights', 'bossWins', 10, 'trail:embers'],
+  ['full-stack', 'Full Stack', 'Finish 50 code snippets', 'codeFinishes', 50, 'trail:bubbles'],
+  ['long-haul', 'Long Haul', 'Survive Endless Belt 5 minutes', 'endlessBest', 300, 'skin:onigiri'],
+  ['brigade', 'Kitchen Brigade', 'Defeat the Hungry Chef 5 times', 'raidWins', 5, 'plate:copper'],
+  ['tasting-menu', 'Tasting Menu', 'Win 3 Sushi Runs', 'runWins', 3, 'skin:temaki'],
 ];
 
 export const ACHIEVEMENTS: readonly Achievement[] = ROWS.map(

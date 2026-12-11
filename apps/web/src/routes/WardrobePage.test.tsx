@@ -114,7 +114,7 @@ describe('AchievementsPage', () => {
     renderRoutes([{ path: '/achievements', element: <AchievementsPage /> }], '/achievements', {
       identity: USER,
     });
-    expect(await screen.findByText('1 of 22 earned')).toBeInTheDocument();
+    expect(await screen.findByText('1 of 34 earned')).toBeInTheDocument();
     const card = (name: string) =>
       screen.getByRole('progressbar', { name: `${name} progress` }).closest('li')!;
     expect(card('Quick Roll')).toHaveTextContent('Earned');
