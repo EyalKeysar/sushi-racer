@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
+import { HttpError } from '../http/errors';
 
 /**
  * scrypt cost. 2^15 × 8 × 128 bytes = 32 MiB per hash: stronger than the old 2^14, while a
@@ -12,12 +13,49 @@ const SALT_LEN = 16;
 /** Node refuses scrypt above 32 MiB unless told otherwise; leave room for older/stronger hashes */
 const MAX_MEM = 256 * 1024 * 1024;
 
-function derive(password: string, salt: Buffer, len: number, opts: ScryptOptions): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    scrypt(password, salt, len, { ...opts, maxmem: MAX_MEM }, (err, key) =>
-      err ? reject(err) : resolve(key),
-    );
-  });
+/** S04 – hashes run at once (each takes 32 MiB); the rest wait their turn */
+export const HASH_PARALLEL = 4;
+/** S04 – past this many waiting, a new hash is refused at once */
+export const HASH_QUEUE_MAX = 64;
+
+let running = 0;
+const waiting: (() => void)[] = [];
+
+/** waits for a free slot; the caller must call `release` when done */
+async function takeSlot(): Promise<void> {
+  if (running < HASH_PARALLEL) {
+    running++;
+    return;
+  }
+  if (waiting.length >= HASH_QUEUE_MAX) {
+    throw new HttpError(503, 'RATE_LIMITED', 'The server is busy. Try again in a moment.');
+  }
+  // the slot is handed over by `release`, so `running` stays the same
+  await new Promise<void>((resolve) => waiting.push(resolve));
+}
+
+function release() {
+  const next = waiting.shift();
+  if (next) next();
+  else running--;
+}
+
+async function derive(
+  password: string,
+  salt: Buffer,
+  len: number,
+  opts: ScryptOptions,
+): Promise<Buffer> {
+  await takeSlot();
+  try {
+    return await new Promise<Buffer>((resolve, reject) => {
+      scrypt(password, salt, len, { ...opts, maxmem: MAX_MEM }, (err, key) =>
+        err ? reject(err) : resolve(key),
+      );
+    });
+  } finally {
+    release();
+  }
 }
 
 /** ARCH §14.2 – `scrypt$N$r$p$<saltBase64>$<hashBase64>` (Node core, no native modules). */

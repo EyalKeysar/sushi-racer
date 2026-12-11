@@ -105,7 +105,7 @@ a second emote inside the cooldown never reaches the database (spy on `prisma.un
 progress events in one second reach `manager.progress` 40 times; a normal race in the existing
 integration tests still passes.
 
-## [ ] S04 – Limit parallel password hashing
+## [x] S04 – Limit parallel password hashing
 
 **Goal:** A burst of sign-ins cannot run the server out of memory.
 

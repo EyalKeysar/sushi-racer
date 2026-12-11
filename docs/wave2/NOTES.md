@@ -336,3 +336,8 @@ Newest last. Format:
   one way: the cooldown starts only when an emote went out (a refused, unknown or locked emote
   starts none, as before, which the existing emote test expects); instead every emote try,
   refused ones included, is capped at 5 per socket per second.
+- S04 – 2026-12-11: `auth/password.ts` runs at most `HASH_PARALLEL` (4) scrypt hashes at once;
+  others wait in order, and with `HASH_QUEUE_MAX` (64) waiting a new one gets 503
+  `RATE_LIMITED` "The server is busy. Try again in a moment." Every hash and check goes through
+  it (sign-up, sign-in and its dummy hash, confirm, password change, admin reset, scripts), so
+  `auth.ts` needed no change.
