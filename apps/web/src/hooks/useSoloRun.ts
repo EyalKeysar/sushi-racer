@@ -56,11 +56,20 @@ export function useSoloRun({ countdownMs, onFinish, pausable = false }: SoloRunO
     goTimer.current = null;
   }, []);
 
-  useEffect(() => clearGoTimer, [clearGoTimer]);
+  /** false once unmounted: a passage that arrives later must not start a countdown */
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearGoTimer();
+    };
+  }, [clearGoTimer]);
 
   const goIn = useCallback(
     (ms: number) => {
       clearGoTimer();
+      if (!mounted.current) return;
       goTimer.current = setTimeout(() => {
         setPerfGo(performance.now() - carried.current);
         setPhase('racing');

@@ -31,6 +31,22 @@ describe('useSoloRun', () => {
     resetCommandLineForTests();
   });
 
+  it('starts no countdown after unmounting (a passage that arrives late)', () => {
+    const { hook, run } = setup();
+    const start = run().start;
+    hook.unmount();
+    start(TEXT);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('clears a running countdown on unmount', () => {
+    const { hook, start } = setup();
+    start();
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    hook.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('starts idle and locked', () => {
     const { run, type } = setup();
     expect(run().phase).toBe('idle');
