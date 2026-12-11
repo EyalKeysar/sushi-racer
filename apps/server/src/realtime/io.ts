@@ -16,7 +16,7 @@ import { RaceManager } from '../race/RaceManager';
 import { saveRaceResults } from '../race/persist';
 import { createRatings } from '../stats/ratings';
 import { log } from '../logger';
-import { originAllowed, requestHost } from '../http/origin';
+import { createHostAllowList, originAllowed, requestHost } from '../http/origin';
 import { securityEvent } from '../http/securityLog';
 import { Closing } from '../lifecycle/closing';
 import { PendingWork } from '../lifecycle/pendingWork';
@@ -73,6 +73,7 @@ async function sessionAlive(deps: Deps, tokenHash: string): Promise<boolean> {
 }
 
 export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
+  const hostAllowed = createHostAllowList(deps.config.ALLOWED_HOSTS);
   const io: SrServer = new Server(httpServer, {
     path: '/socket.io',
     serveClient: false,
@@ -87,6 +88,10 @@ export function createRealtime(httpServer: http.Server, deps: Deps): Realtime {
     allowRequest: (req, callback) => {
       const origin = req.headers.origin;
       const host = requestHost(req.headers, deps.config.TRUST_PROXY);
+      if (!hostAllowed(host)) {
+        securityEvent('socket host refused', { host, ip: req.socket.remoteAddress });
+        return callback(null, false);
+      }
       const ok = originAllowed(origin, host, deps.config.ALLOWED_ORIGINS);
       if (!ok) securityEvent('socket origin refused', { origin, ip: req.socket.remoteAddress });
       callback(null, ok);

@@ -279,6 +279,7 @@ LOG_LEVEL=info
 | `COOKIE_SECURE` | bool, `false` | set `true` only when served over HTTPS |
 | `TRUST_PROXY` | bool, `false` | `app.set("trust proxy", 1)` when behind a reverse proxy |
 | `LOG_LEVEL` | `debug\|info\|warn\|error`, `info` | |
+| `ALLOWED_HOSTS` | comma list, empty | S02 – `host` or `host:port` the server answers to (a name without a port allows any port); others get 421 `FORBIDDEN` and refused sockets. Empty = any host |
 | `WEB_DIST_DIR` | path, default `fileURLToPath(new URL("../../web/dist", import.meta.url))` | static files dir |
 | `SR_COUNTDOWN_MS` | int, default `COUNTDOWN_MS` | override for e2e (e2e uses 1500) |
 | `SR_LOBBY_FILL_MS` | int, default `LOBBY_FILL_MS` | |

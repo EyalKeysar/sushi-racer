@@ -322,3 +322,9 @@ Newest last. Format:
   session a sign-in replaces). A socket recovered after a drop re-checks its session and is
   dropped if the session is gone; a failed lookup also drops it (the reconnect runs the full
   check). `passwordRouter` and `authRouter` now take the optional `LiveServices`.
+- S02 – 2026-12-11: `ALLOWED_HOSTS` (empty = any). `requireAllowedHost` runs first on the whole
+  app (static files too) and answers 421 `FORBIDDEN` "Unknown host name."; Socket.IO's
+  `allowRequest` refuses too. A name without a port allows any port. Behind `TRUST_PROXY` the
+  forwarded host is checked. A bad entry stops the server at start, like `ADMIN_ALLOWED_IPS`.
+  `npm run e2e:edge` passed (8/8); the dev server must be stopped first, or Prisma's engine file
+  is locked and the build fails with EPERM.

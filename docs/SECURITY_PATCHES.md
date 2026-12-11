@@ -63,7 +63,7 @@ HTTP on the LAN, HSTS (ARCH §8.3). Do not add them.
 on session B is disconnected; logout disconnects only that session's sockets; a recovered socket
 whose session was deleted is disconnected; guests are untouched.
 
-## [ ] S02 – Optional allowed host names
+## [x] S02 – Optional allowed host names
 
 **Goal:** An operator can list the host names the server answers to, which stops DNS rebinding.
 

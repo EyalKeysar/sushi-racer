@@ -33,6 +33,8 @@ const schema = z.object({
   TRUST_PROXY: bool,
   /** extra browser origins allowed to call the API and sockets (the server's own always is) */
   ALLOWED_ORIGINS: list,
+  /** S02 – host names (optionally `:port`) the server answers to; empty = any (DNS rebinding) */
+  ALLOWED_HOSTS: list,
   /** addresses or IPv4/IPv6 subnets that may use the admin pages; empty = any */
   ADMIN_ALLOWED_IPS: list,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),

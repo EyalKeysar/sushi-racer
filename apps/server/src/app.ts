@@ -7,7 +7,7 @@ import type { Deps } from './deps';
 import { errorHandler, HttpError } from './http/errors';
 import { requireJson } from './http/requireJson';
 import { requestLog } from './http/requestLog';
-import { requireSameOrigin } from './http/origin';
+import { requireAllowedHost, requireSameOrigin } from './http/origin';
 import { identityMiddleware } from './http/identityMiddleware';
 import { healthRouter } from './http/routes/health';
 import { meRouter } from './http/routes/me';
@@ -44,6 +44,8 @@ export function createApp(deps: Deps, live?: LiveServices): Express {
   const app = express();
   app.disable('x-powered-by');
   if (config.TRUST_PROXY) app.set('trust proxy', 1);
+  // S02 – before anything else, static files included
+  app.use(requireAllowedHost(config));
 
   app.use(
     helmet({

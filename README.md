@@ -206,6 +206,7 @@ npm start
 | `LOG_LEVEL`         | `info`            | `debug`, `info`, `warn` or `error`                                                    |
 | `ADMIN_ALLOWED_IPS` | (any)             | addresses or subnets that may open the control room, e.g. `127.0.0.1,::1,10.0.5.0/24` |
 | `ALLOWED_ORIGINS`   | (none)            | extra page addresses allowed to call the server; its own address always is            |
+| `ALLOWED_HOSTS`     | (any)             | names and addresses players type to reach the server, e.g. `sushi.lan,10.0.5.2:3000`  |
 
 Sign-ups, emotes and who may use the passage studio are switched in the
 [control room](#control-room).
@@ -232,6 +233,9 @@ security events in the log. The operator should also:
 - **Listen on one network.** Set `HOST` to the LAN card's address and keep the firewall rule
   limited to `LocalSubnet`.
 - **Limit the control room** to the IT room or the server itself with `ADMIN_ALLOWED_IPS`.
+- **List the server's names** in `ALLOWED_HOSTS`: every name and address players type to reach
+  it (and `localhost` if you open it on the server itself). Other names are refused, which stops
+  a web page from reaching the server through a name of its own (DNS rebinding).
 - **Run under its own account**, not an administrator's: a plain local user (Windows) or the
   `sushi` user (Linux), allowed to write only to `apps/server/prisma/`, `apps/server/backups/`
   and `logs/`. The database and its backups hold password hashes; on Windows, let only that
