@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
 import type { ApiErrorBody, ErrorCode } from '@sushi/shared';
 import { log } from '../logger';
+// keeps zod's own messages worded as before (zod 3); must load before any request is parsed
+import './zodMessages';
 
 export class HttpError extends Error {
   constructor(

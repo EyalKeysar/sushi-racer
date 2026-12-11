@@ -8,13 +8,17 @@ import { HttpError } from './errors';
 const USERNAME_MESSAGE = 'Username must be 3–20 letters, numbers or _';
 const TOO_SHORT = `Password must be at least ${PASSWORD_MIN} characters`;
 
+/** the message when the field is missing; other type errors keep the usual one */
+const ifMissing = (message: string) => (issue: { input?: unknown }) =>
+  issue.input === undefined ? message : undefined;
+
 export const usernameSchema = z
-  .string({ required_error: USERNAME_MESSAGE })
+  .string({ error: ifMissing(USERNAME_MESSAGE) })
   .regex(USERNAME_RE, USERNAME_MESSAGE)
   .refine((u) => !USERNAME_RE.test(u) || isValidUsername(u), "That username isn't available");
 
 export const passwordSchema = z
-  .string({ required_error: TOO_SHORT })
+  .string({ error: ifMissing(TOO_SHORT) })
   .min(PASSWORD_MIN, TOO_SHORT)
   .max(PASSWORD_MAX, `Password must be at most ${PASSWORD_MAX} characters`)
   .refine((p) => !isCommonPassword(p), 'That password is too common. Pick another one.');

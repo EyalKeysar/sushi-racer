@@ -16,7 +16,7 @@ const bodySchema = z.object({
   game: z.string(),
   score: z.number().int().min(0).max(GAME_SCORE_MAX),
   durationMs: z.number().int().min(0).max(GAME_DURATION_MAX_MS),
-  meta: z.record(z.unknown()),
+  meta: z.record(z.string(), z.unknown()),
 });
 
 /** Results and leaderboards of the games that are not races. */
