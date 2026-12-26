@@ -154,7 +154,7 @@ function Practice({ countdownMs }: { countdownMs?: number }) {
           {guide && (s.phase === 'countdown' || s.phase === 'racing') && (
             <FingerGuide next={s.passage.text[s.engine.progressChars]} />
           )}
-          <p className="text-sm text-muted">
+          <p className="-ml-2 w-fit rounded-md bg-bg/85 px-2 text-sm text-muted">
             {s.passage.title} — {s.passage.author} ({s.passage.year})
           </p>
         </>

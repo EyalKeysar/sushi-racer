@@ -59,7 +59,7 @@ export function DailyPage({ countdownMs }: { countdownMs?: number }) {
               ) : null
             }
           />
-          <p className="text-sm text-muted">
+          <p className="-ml-2 w-fit rounded-md bg-bg/85 px-2 text-sm text-muted">
             {passage.title} — {passage.author} ({passage.year})
           </p>
         </>

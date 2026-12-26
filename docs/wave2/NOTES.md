@@ -322,6 +322,15 @@ Newest last. Format:
 - The pop-up word box ignores spaces. A space pressed within 1 s after the pop-up closes is also
   ignored, unless the passage expects one there.
 
+## World scenery redrawn – 2026-12-26
+- All ten worlds have new art in depth layers. Each scene is a lazily loaded file; shared pieces are
+  in `components/scenery/scene.tsx`, ways of moving (`.sc-*`) in `styles/sceneryMotion.css`.
+- `<Move kind s at>` animates its children and rests where it is drawn with reduced motion.
+- Colours are theme tokens mixed into `--sr-bg` (`mix()`), so scenes also follow player themes.
+- `<Side at>` pulls the edges of the drawing into view on narrow windows.
+- `.scenery-wash` tints the content column with the background; text standing on the scenery (footer,
+  passage credit) has a `bg-bg/85` backing.
+
 ## Security patches
 
 - S01 – 2026-12-11: sockets keep `sessionHash` (hash of the session cookie, null for guests).

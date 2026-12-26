@@ -1,58 +1,106 @@
 /* World scenery and particles. Only transforms and opacity move. */
 
-@keyframes scenery-flicker {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  45% {
-    opacity: 0.3;
-  }
-  50% {
-    opacity: 0.7;
-  }
+/*
+ * The sky of each world, over the whole window. Only a tint of the theme's own colours, because
+ * headings stand right on it.
+ */
+[data-scene='neon'] {
+  --sky: linear-gradient(var(--sr-bg) 20%, color-mix(in srgb, var(--sr-noren) 22%, var(--sr-bg)));
 }
-.scenery-flicker {
-  opacity: 0.55;
-  animation: scenery-flicker 5s ease-in-out infinite;
+[data-scene='woodblock'] {
+  --sky: linear-gradient(
+    color-mix(in srgb, var(--sr-warning-bg) 70%, var(--sr-bg)),
+    var(--sr-bg) 35% 60%,
+    color-mix(in srgb, var(--sr-primary) 14%, var(--sr-bg))
+  );
+}
+[data-scene='pixel'] {
+  /* bands, as an old machine would */
+  --sky: linear-gradient(
+    var(--sr-bg) 40%,
+    color-mix(in srgb, var(--sr-noren) 10%, var(--sr-bg)) 40% 58%,
+    color-mix(in srgb, var(--sr-noren) 20%, var(--sr-bg)) 58% 74%,
+    color-mix(in srgb, var(--sr-noren) 30%, var(--sr-bg)) 74%
+  );
+}
+[data-scene='sea'] {
+  --sky: linear-gradient(
+    color-mix(in srgb, var(--sr-noren) 36%, var(--sr-bg)),
+    var(--sr-bg) 55%,
+    color-mix(in srgb, var(--sr-belt-edge) 60%, var(--sr-bg))
+  );
+}
+[data-scene='space'] {
+  --sky: linear-gradient(
+    160deg,
+    var(--sr-bg) 30%,
+    color-mix(in srgb, var(--sr-noren) 18%, var(--sr-bg))
+  );
+}
+[data-scene='terminal'] {
+  --sky: radial-gradient(
+    ellipse at 50% 75%,
+    color-mix(in srgb, var(--sr-success) 14%, var(--sr-bg)),
+    var(--sr-bg) 60%
+  );
+}
+[data-scene='onsen'] {
+  --sky: linear-gradient(color-mix(in srgb, var(--sr-belt) 34%, var(--sr-bg)), var(--sr-bg) 55%);
+}
+[data-scene='volcano'] {
+  --sky: linear-gradient(var(--sr-bg) 15%, color-mix(in srgb, var(--sr-noren) 26%, var(--sr-bg)));
+}
+[data-scene='lanterns'] {
+  --sky: linear-gradient(var(--sr-bg) 25%, color-mix(in srgb, var(--sr-border) 55%, var(--sr-bg)));
+}
+[data-scene='temple'] {
+  --sky: linear-gradient(
+    color-mix(in srgb, var(--sr-warning-bg) 45%, var(--sr-bg)),
+    var(--sr-bg) 60%
+  );
+}
+.scenery {
+  background: var(--sky);
+}
+/* a wash behind the content column, so text outside the cards stays easy to read */
+.scenery-wash {
+  position: absolute;
+  inset: 0;
+  margin-inline: auto;
+  max-width: 1120px;
+  background: var(--sr-bg);
+  opacity: 0.25;
+  mask-image: linear-gradient(90deg, transparent, black 15% 85%, transparent);
 }
 
-@keyframes scenery-drift {
-  from {
-    transform: translateX(0);
+/* a narrow window shows only the middle of the drawing: bring both edges into it */
+@media (max-aspect-ratio: 9/10) {
+  .scenery-wash {
+    opacity: 0.5;
+    mask-image: none;
   }
-  to {
-    transform: translateX(60px);
+  .scene-left {
+    transform: translateX(100px);
   }
-}
-.scenery-drift {
-  animation: scenery-drift 12s ease-in-out infinite alternate;
-}
-
-@keyframes scenery-sway {
-  from {
-    transform: rotate(-4deg);
-  }
-  to {
-    transform: rotate(4deg);
+  .scene-right {
+    transform: translateX(-100px);
   }
 }
-.scenery-sway {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: scenery-sway 6s ease-in-out infinite alternate;
-}
-
-@keyframes scenery-float {
-  from {
-    transform: translateY(-8px);
+@media (max-aspect-ratio: 7/10) {
+  .scene-left {
+    transform: translateX(200px);
   }
-  to {
-    transform: translateY(8px);
+  .scene-right {
+    transform: translateX(-200px);
   }
 }
-.scenery-float {
-  animation: scenery-float 9s ease-in-out infinite alternate;
+@media (max-aspect-ratio: 11/20) {
+  .scene-left {
+    transform: translateX(285px);
+  }
+  .scene-right {
+    transform: translateX(-285px);
+  }
 }
 
 /* one small change while someone is near the finish */
@@ -67,10 +115,22 @@
 .scenery-appear {
   opacity: 0;
 }
+.scenery-lit {
+  opacity: 0.72;
+}
+.scenery-flag {
+  transform: translateY(104px);
+  opacity: 0;
+}
 body:has(.race-near-finish) .scenery-dim {
   opacity: 0.85;
 }
-body:has(.race-near-finish) .scenery-appear {
+body:has(.race-near-finish) .scenery-appear,
+body:has(.race-near-finish) .scenery-lit {
+  opacity: 1;
+}
+body:has(.race-near-finish) .scenery-flag {
+  transform: none;
   opacity: 1;
 }
 body:has(.race-near-finish) .scenery-rise {

@@ -265,7 +265,7 @@ export function RaceView({
               />
             </Card>
           )}
-          <p className="text-sm text-muted">
+          <p className="-ml-2 w-fit rounded-md bg-bg/85 px-2 text-sm text-muted">
             {snap.passage.title} — {snap.passage.author} ({snap.passage.year})
           </p>
         </>

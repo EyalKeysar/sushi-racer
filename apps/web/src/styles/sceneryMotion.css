@@ -1,0 +1,294 @@
+/*
+ * How things in the worlds move. Each `.sc-*` class is one kind of movement; the drawing gives the
+ * duration, the starting point and the distances, so every layer has its own speed.
+ * Only transforms and opacity move. `.scenery-anim` (scenery.css) stops them with reduced motion,
+ * and then everything rests where it is drawn.
+ */
+
+/* from one place to another: clouds, trains, fish, waves */
+@keyframes sc-cross {
+  from {
+    transform: translate(var(--from, 0), 0);
+  }
+  to {
+    transform: translate(var(--to, 0), var(--drop, 0));
+  }
+}
+.sc-cross {
+  animation: sc-cross 20s var(--ease, linear) infinite var(--turn, normal);
+}
+
+/* floating on water or in the air */
+@keyframes sc-bob {
+  from {
+    transform: translateY(var(--amp, 6px)) rotate(calc(var(--deg, 0deg) * -1));
+  }
+  to {
+    transform: translateY(calc(var(--amp, 6px) * -1)) rotate(var(--deg, 0deg));
+  }
+}
+.sc-bob {
+  transform-box: fill-box;
+  animation: sc-bob 6s ease-in-out infinite alternate;
+}
+
+/* hanging or rooted at one end */
+@keyframes sc-swing {
+  from {
+    transform: rotate(calc(var(--deg, 4deg) * -1));
+  }
+  to {
+    transform: rotate(var(--deg, 4deg));
+  }
+}
+.sc-swing {
+  transform-box: fill-box;
+  animation: sc-swing 6s ease-in-out infinite alternate;
+}
+
+/* steam, smoke, paper lanterns: up, spreading and fading */
+@keyframes sc-rise {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: var(--peak, 0.7);
+  }
+  70% {
+    opacity: calc(var(--peak, 0.7) * 0.6);
+  }
+  100% {
+    transform: translate(var(--drift, 0), var(--up, -160px)) scale(var(--grow, 2));
+    opacity: 0;
+  }
+}
+.sc-rise {
+  transform-box: fill-box;
+  opacity: 0.6;
+  animation: sc-rise 9s linear infinite;
+}
+
+@keyframes sc-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: var(--lo, 0.45);
+  }
+}
+.sc-pulse {
+  animation: sc-pulse 5s ease-in-out infinite alternate;
+}
+
+/* a neon tube: steady, with a rare soft dip (never a strobe) */
+@keyframes sc-neon {
+  0%,
+  78%,
+  100% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 0.45;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  92% {
+    opacity: 0.6;
+  }
+}
+.sc-neon {
+  animation: sc-neon 8s ease-in-out infinite;
+}
+
+/* 8-bit: things change in jumps */
+@keyframes sc-step {
+  50% {
+    opacity: var(--lo, 0.3);
+  }
+}
+.sc-step {
+  animation: sc-step 2s step-end infinite;
+}
+@keyframes sc-hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  70%,
+  90% {
+    transform: translateY(var(--up, -8px));
+  }
+}
+.sc-hop {
+  animation: sc-hop 6s steps(4) infinite;
+}
+@keyframes sc-coin {
+  50% {
+    transform: scaleX(0.2);
+  }
+}
+.sc-coin {
+  transform-box: fill-box;
+  animation: sc-coin 1.2s steps(3) infinite;
+}
+
+/* a jellyfish squeezing water out */
+@keyframes sc-jelly {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.86, 1.1);
+  }
+}
+.sc-jelly {
+  transform-box: fill-box;
+  animation: sc-jelly 3s ease-in-out infinite;
+}
+
+/* seen for a moment, then a long wait */
+@keyframes sc-meteor {
+  0% {
+    transform: translate(150px, -56px);
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.7;
+  }
+  7%,
+  100% {
+    transform: translate(-190px, 70px);
+    opacity: 0;
+  }
+}
+.sc-meteor {
+  opacity: 0;
+  animation: sc-meteor 12s linear infinite;
+}
+
+@keyframes sc-code {
+  from {
+    transform: translateY(-560px);
+  }
+  to {
+    transform: translateY(600px);
+  }
+}
+.sc-code {
+  animation: sc-code 16s var(--ease, linear) infinite;
+}
+
+@keyframes sc-blink {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  70%,
+  90% {
+    opacity: 0.2;
+  }
+}
+.sc-blink {
+  animation: sc-blink 2s ease-in-out infinite;
+}
+
+@keyframes sc-ripple {
+  from {
+    transform: scale(0.45);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.sc-ripple {
+  transform-box: fill-box;
+  opacity: 0.6;
+  animation: sc-ripple 6s ease-out infinite;
+}
+
+/* a bamboo spout: fills slowly, tips, knocks back */
+@keyframes sc-tip {
+  0%,
+  72%,
+  100% {
+    transform: rotate(0deg);
+  }
+  78%,
+  86% {
+    transform: rotate(-26deg);
+  }
+  91% {
+    transform: rotate(4deg);
+  }
+}
+.sc-tip {
+  transform-box: fill-box;
+  animation: sc-tip 7s ease-in-out infinite;
+}
+
+/* a drop of lava thrown up and falling back */
+@keyframes sc-spurt {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(calc(var(--aside) * 0.5), var(--up));
+    animation-timing-function: ease-in;
+  }
+  90% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(var(--aside), 40px);
+    opacity: 0;
+  }
+}
+.sc-spurt {
+  opacity: 0;
+  animation: sc-spurt 3s linear infinite;
+}
+@keyframes sc-flame {
+  0%,
+  100% {
+    transform: scale(1, 0.85) skewX(-3deg);
+  }
+  50% {
+    transform: scale(0.9, 1.15) skewX(4deg);
+  }
+}
+.sc-flame {
+  transform-box: fill-box;
+  animation: sc-flame 1s ease-in-out infinite;
+}
+
+/* a firework: opens softly, then a long dark */
+@keyframes sc-burst {
+  0% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.55;
+  }
+  18%,
+  100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+.sc-burst {
+  transform-box: fill-box;
+  opacity: 0.22;
+  animation: sc-burst 9s ease-out infinite;
+}

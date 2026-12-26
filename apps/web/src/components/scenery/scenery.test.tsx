@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PrefsProvider } from '../../context/PrefsContext';
 import { applyTheme } from '../../themes/applyTheme';
@@ -8,7 +8,8 @@ import { Track } from '../race/Track';
 import { PARTICLE_COUNT } from './Particles';
 import { Scenery } from './Scenery';
 
-describe('scenery', () => {
+// scenes load on demand, which takes a while on a busy machine
+describe('scenery', { timeout: 15_000 }, () => {
   afterEach(() => {
     cleanup();
     applyTheme(null);
@@ -30,14 +31,21 @@ describe('scenery', () => {
     expect(screen.queryByTestId('scenery')).toBeNull();
   });
 
+  /** the scene's code arrives a moment after the page */
+  const drawn = async () => {
+    const find = () => screen.getByTestId('scenery').querySelector('svg');
+    await waitFor(() => expect(find()?.childElementCount).toBeGreaterThan(0), { timeout: 10_000 });
+    return find()!;
+  };
+
   it.each(WORLDS.map((w) => [w.name, w] as const))(
     '%s draws behind the page, hidden from assistive tech',
-    (_, world) => {
+    async (_, world) => {
       show(world.id);
       const layer = screen.getByTestId('scenery');
       expect(layer).toHaveAttribute('aria-hidden', 'true');
       expect(layer).toHaveClass('pointer-events-none', 'fixed');
-      expect(layer.querySelector('svg')!.childElementCount).toBeGreaterThan(0);
+      await drawn();
       expect(PARTICLE_COUNT[world.particles as keyof typeof PARTICLE_COUNT]).toBeLessThanOrEqual(
         30,
       );
@@ -47,20 +55,46 @@ describe('scenery', () => {
     },
   );
 
-  it('puts particles in the same places every time', () => {
+  it.each(WORLDS.map((w) => [w.name, w] as const))(
+    '%s moves in layers and answers the finish',
+    async (_, world) => {
+      show(world.id);
+      const svg = await drawn();
+      const moving = [...svg.querySelectorAll<SVGElement>('[class*="sc-"]')];
+      // whatever moves must be stoppable with reduced motion
+      expect(moving.every((el) => el.classList.contains('scenery-anim'))).toBe(true);
+      const speeds = new Set(moving.map((el) => el.style.animationDuration));
+      expect(speeds.size).toBeGreaterThanOrEqual(5);
+      expect(svg.querySelector('.scenery-react')).not.toBeNull();
+    },
+  );
+
+  it.each(WORLDS.map((w) => [w.name, w] as const))(
+    '%s has every gradient it uses',
+    async (_, w) => {
+      show(w.id);
+      const svg = await drawn();
+      const used = [...svg.innerHTML.matchAll(/url\(#([\w-]+)\)/g)].map((m) => m[1]!);
+      expect(used.filter((id) => !svg.querySelector(`[id="${id}"]`))).toEqual([]);
+    },
+  );
+
+  it('puts particles in the same places every time', async () => {
     const places = () => screen.getAllByTestId('particle').map((p) => p.getAttribute('style'));
     show('deep-sea');
+    await drawn();
     const first = places();
     cleanup();
     show('deep-sea');
+    await drawn();
     expect(places()).toEqual(first);
   });
 
-  it('has no particles with reduced motion', () => {
+  it('has no particles with reduced motion', async () => {
     document.documentElement.classList.add('reduce-motion');
     localStorage.setItem('sr.reduceMotion', '1');
     show('neon-tokyo');
-    expect(screen.getByTestId('scenery')).toBeInTheDocument();
+    await drawn();
     expect(screen.queryByTestId('particle')).toBeNull();
   });
 });

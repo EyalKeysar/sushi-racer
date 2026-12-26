@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './tokens.css';
 @import './scenery.css';
+@import './sceneryMotion.css';
 @import './animations.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
