@@ -32,6 +32,9 @@ let failures = 0;
 const check = (name, ok, extra = '') => {
   if (!ok) failures += 1;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? `  (${extra})` : ''}`);
+  if (!ok && process.env.GITHUB_ACTIONS) {
+    console.log(`::error::${name} ${extra}`.replace(/\r?\n/g, '%0A'));
+  }
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const bat = (file) => ['/d', '/s', '/c', `""${path.join(dir, file)}"`];
@@ -228,11 +231,14 @@ try {
     (p) => p[4] === serverPid && p[3] !== 'LISTENING' && !/^(127\.|0\.0\.0\.0|\[::)/.test(p[2]),
   );
   check('server has no outbound connections', Boolean(serverPid) && outbound.length === 0);
-  const image = spawnSync(
-    path.join(system32, 'wbem', 'WMIC.exe'),
-    ['process', 'where', `ProcessId=${serverPid}`, 'get', 'ExecutablePath'],
-    { encoding: 'utf8' },
-  ).stdout;
+  // not WMIC: newer Windows versions no longer have it
+  const image = String(
+    spawnSync(
+      path.join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ['-NoProfile', '-Command', `(Get-Process -Id ${serverPid}).Path`],
+      { encoding: 'utf8' },
+    ).stdout,
+  );
   check('server runs on the bundled node.exe', image.includes(path.join(dir, 'node', 'node.exe')));
 
   stop(server.child);
