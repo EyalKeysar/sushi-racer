@@ -29,6 +29,7 @@ export function raidSnapshot(raid: Raid, forPlayerId: string | null): RaidSnapsh
     })),
     tasks: raid.tasks.map((t) => ({ ...t })),
     steamUntil: raid.steamUntil,
+    windingUp: raid.windingUp,
     endsAt: raid.endsAt,
     seed: raid.seed,
     you: forPlayerId && raid.seat(forPlayerId) ? forPlayerId : null,

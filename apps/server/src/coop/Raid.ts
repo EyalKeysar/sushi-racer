@@ -26,6 +26,7 @@ import {
   settleAttack,
   standing,
   startAttack,
+  updateWindup,
 } from './attacks';
 import { raidSnapshot } from './raidOutput';
 import type { RaidEmitter, RaidOutcome, Seat } from './types';
@@ -63,6 +64,7 @@ export class Raid {
   seed = 0;
   attacking = false;
   nextAttackAt = 0;
+  windingUp = false;
   teamDowned = false;
   private joinSeq = 0;
   /** health changed since the last broadcast */
@@ -248,6 +250,7 @@ export class Raid {
     if (this.checkDefeat()) return;
     settleAttack(this);
     if (!this.attacking && now >= this.nextAttackAt && startAttack(this)) changed = true;
+    if (updateWindup(this)) changed = true;
     if (changed || this.dirty) this.broadcast();
   }
 
@@ -265,6 +268,7 @@ export class Raid {
     this.tasks = [];
     this.steamUntil = null;
     this.attacking = false;
+    this.windingUp = false;
     for (const s of this.seats) s.grabbed = false;
     this.broadcast();
     if (this.seats.length === 0) return;

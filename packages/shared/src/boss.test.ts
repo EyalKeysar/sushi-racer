@@ -4,6 +4,7 @@ import {
   BOSS_HEARTS,
   bossKind,
   bossWords,
+  bossWarning,
   createBoss,
   hitBoss,
   shieldMs,
@@ -68,6 +69,18 @@ describe('fighting', () => {
     expect(s).toMatchObject({ attack: null, hearts: 3, nextAttackAt: 25_000 });
     s = tickBoss(s, 12_000);
     expect(s.attack!.id).not.toBe(attack.id);
+  });
+
+  it('warns for the two seconds before an attack, and only then', () => {
+    let s = tickBoss(boss(), 9999);
+    expect(bossWarning(s)).toBe(false);
+    s = tickBoss(s, 1);
+    expect(bossWarning(s)).toBe(true);
+    s = tickBoss(s, 2000);
+    expect(s.attack).not.toBeNull();
+    expect(bossWarning(s)).toBe(false);
+    expect(bossWarning(blockAttack(s, s.attack!.id))).toBe(false);
+    expect(bossWarning({ ...tickBoss(boss(), 11_000), status: 'WON' })).toBe(false);
   });
 
   it('takes a heart for each missed attack and loses on the last one', () => {

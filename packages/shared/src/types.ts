@@ -309,6 +309,8 @@ export interface RaidSnapshot {
   players: RaidPlayer[];
   tasks: RaidTask[];
   steamUntil: number | null;
+  /** the chef is about to attack */
+  windingUp: boolean;
   endsAt: number | null;
   seed: number;
   you: string | null;

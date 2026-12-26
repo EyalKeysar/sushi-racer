@@ -44,8 +44,11 @@ export function ShieldPrompt({
         autoCorrect="off"
         spellCheck={false}
         onChange={(e) => {
-          setValue(e.target.value);
-          if (e.target.value === word) onBlock();
+          // the word has no spaces, so one typed or pasted here is ignored
+          const next = e.target.value.replace(/\s/g, '');
+          if (next === value) return;
+          setValue(next);
+          if (next === word) onBlock();
         }}
       />
       {msLeft !== undefined && (

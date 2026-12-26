@@ -1,3 +1,4 @@
+import { BossGlow } from '../boss/AttackWarning';
 import { BossBar } from '../boss/BossBar';
 
 const INK = '#1F1A17';
@@ -27,34 +28,47 @@ function Face({ phase }: { phase: 1 | 2 | 3 }) {
 }
 
 /** The Hungry Chef: a face for each phase, and how much of them is left. */
-export function ChefBoss({ phase, hp, maxHp }: { phase: 1 | 2 | 3; hp: number; maxHp: number }) {
+export function ChefBoss({
+  phase,
+  hp,
+  maxHp,
+  warning,
+}: {
+  phase: 1 | 2 | 3;
+  hp: number;
+  maxHp: number;
+  /** about to attack */
+  warning: boolean;
+}) {
   return (
     <div className="flex flex-col items-center gap-3">
-      <svg
-        viewBox="0 0 200 200"
-        role="img"
-        aria-label={`The Hungry Chef, ${MOODS[phase]}`}
-        className="h-44 w-44"
-      >
-        <path
-          d="M58 62 Q30 58 38 34 Q48 14 70 24 Q76 2 100 8 Q124 2 130 24 Q156 14 162 36 Q170 60 142 62 Z"
-          fill="#FFFFFF"
-          stroke="#8D8D8D"
-          strokeWidth={2}
-        />
-        <rect x={58} y={54} width={84} height={16} rx={3} fill="#FFFFFF" stroke="#8D8D8D" />
-        <ellipse cx={100} cy={110} rx={50} ry={46} fill={phase === 1 ? '#F2C49B' : '#EE9F7F'} />
-        <path d="M52 156 Q100 140 148 156 L164 198 L36 198 Z" fill="#FFFFFF" stroke="#8D8D8D" />
-        <path d="M84 158 L100 176 L116 158 Z" fill="#D9483B" />
-        <Face phase={phase} />
-        {/* a cleaver, raised once things get serious */}
-        {phase > 1 && (
-          <g transform={phase === 3 ? 'rotate(-18 170 130)' : undefined}>
-            <rect x={164} y={92} width={30} height={38} rx={4} fill="#B8C0CC" stroke={INK} />
-            <rect x={174} y={130} width={9} height={26} rx={3} fill="#7A5638" />
-          </g>
-        )}
-      </svg>
+      <BossGlow warning={warning}>
+        <svg
+          viewBox="0 0 200 200"
+          role="img"
+          aria-label={`The Hungry Chef, ${MOODS[phase]}`}
+          className="h-44 w-44"
+        >
+          <path
+            d="M58 62 Q30 58 38 34 Q48 14 70 24 Q76 2 100 8 Q124 2 130 24 Q156 14 162 36 Q170 60 142 62 Z"
+            fill="#FFFFFF"
+            stroke="#8D8D8D"
+            strokeWidth={2}
+          />
+          <rect x={58} y={54} width={84} height={16} rx={3} fill="#FFFFFF" stroke="#8D8D8D" />
+          <ellipse cx={100} cy={110} rx={50} ry={46} fill={phase === 1 ? '#F2C49B' : '#EE9F7F'} />
+          <path d="M52 156 Q100 140 148 156 L164 198 L36 198 Z" fill="#FFFFFF" stroke="#8D8D8D" />
+          <path d="M84 158 L100 176 L116 158 Z" fill="#D9483B" />
+          <Face phase={phase} />
+          {/* a cleaver, raised once things get serious */}
+          {phase > 1 && (
+            <g transform={phase === 3 ? 'rotate(-18 170 130)' : undefined}>
+              <rect x={164} y={92} width={30} height={38} rx={4} fill="#B8C0CC" stroke={INK} />
+              <rect x={174} y={130} width={9} height={26} rx={3} fill="#7A5638" />
+            </g>
+          )}
+        </svg>
+      </BossGlow>
       <BossBar hp={hp} maxHp={maxHp} />
     </div>
   );

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RaidSnapshot, RaidTask } from '@sushi/shared';
 import { useCountdown } from '../../hooks/useCountdown';
+import { useIgnoreHabitSpace } from '../../hooks/useIgnoreHabitSpace';
 import type { RaidSession } from '../../hooks/useRaidSession';
 import { useRaidTasks } from '../../hooks/useRaidTasks';
 import { useRaidTyping } from '../../hooks/useRaidTyping';
 import { toLocalTime } from '../../lib/clock';
 import { formatDuration } from '../../lib/format';
+import { AttackBadge } from '../boss/AttackWarning';
 import { ShieldPrompt } from '../boss/ShieldPrompt';
 import { PassageText } from '../race/PassageText';
 import { TypingInput } from '../race/TypingInput';
@@ -46,7 +48,7 @@ function warning(snap: RaidSnapshot, current: RaidTask | null): string {
   const me = snap.players.find((p) => p.playerId === snap.you);
   if (me?.downed) return 'You are down. A teammate can revive you.';
   if (me?.frozen) return 'The chef grabbed you! A teammate must rescue you.';
-  return '';
+  return snap.windingUp ? 'Attack incoming!' : '';
 }
 
 /** The fight: the chef, your words, and the tasks. */
@@ -64,6 +66,7 @@ export function RaidFight({
   const engine = useRaidTyping(snap, locked, session.sendWord);
   const timeLeft = useCountdown(snap.endsAt === null ? null : toLocalTime(snap.endsAt));
   const input = useRef<HTMLInputElement>(null);
+  const dispatch = useIgnoreHabitSpace(!!current, engine.state, engine.dispatch);
 
   // back to your own words whenever nothing else wants the focus
   useEffect(() => {
@@ -86,7 +89,7 @@ export function RaidFight({
         >
           {formatDuration(Math.ceil(timeLeft / 1000) * 1000)}
         </span>
-        <ChefBoss phase={snap.phase} hp={snap.hp} maxHp={snap.maxHp} />
+        <ChefBoss phase={snap.phase} hp={snap.hp} maxHp={snap.maxHp} warning={snap.windingUp} />
       </Card>
 
       <p aria-live="assertive" className="sr-only" data-testid="raid-warning">
@@ -103,7 +106,8 @@ export function RaidFight({
       )}
       <TaskList snapshot={snap} helping={helping} choosing={choosing} />
 
-      <Card className="flex flex-col gap-4">
+      <Card className="relative flex flex-col gap-4">
+        {snap.windingUp && !out && !current && <AttackBadge />}
         {out && (
           <p role="status" className="font-medium text-error">
             {me?.downed
@@ -128,7 +132,7 @@ export function RaidFight({
           state={engine.state}
           hasError={engine.hasError}
           locked={locked}
-          onAction={engine.dispatch}
+          onAction={dispatch}
         />
       </Card>
     </div>

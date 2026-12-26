@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { BOSS_HEARTS, bossKind, shieldMs } from '@sushi/shared';
+import { BOSS_HEARTS, bossKind, bossWarning, shieldMs } from '@sushi/shared';
 import type { useBossFight } from '../../hooks/useBossFight';
 import { useCountdown } from '../../hooks/useCountdown';
+import { useIgnoreHabitSpace } from '../../hooks/useIgnoreHabitSpace';
 import { CountdownOverlay } from '../race/CountdownOverlay';
 import { PassageText } from '../race/PassageText';
 import { TypingInput } from '../race/TypingInput';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Spinner } from '../ui/Spinner';
+import { AttackBadge, BossGlow } from './AttackWarning';
 import { BossArt } from './BossArt';
 import { BossBar, Hearts } from './BossBar';
 import { ShieldPrompt } from './ShieldPrompt';
@@ -23,6 +25,8 @@ export function BossPlay({
   const { stage, boss, engine } = game;
   const attack = stage === 'fight' ? (boss?.attack ?? null) : null;
   const locked = stage !== 'fight' || !!attack;
+  const warning = stage === 'fight' && !!boss && bossWarning(boss);
+  const dispatch = useIgnoreHabitSpace(!!attack, engine.state, engine.dispatch);
   const msLeft = useCountdown(stage === 'countdown' ? game.goAt : null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -44,7 +48,9 @@ export function BossPlay({
       {boss && stage !== 'over' && (
         <Card className="flex flex-col items-center gap-3">
           <h2 className="font-display text-xl font-semibold">{boss.name}</h2>
-          <BossArt kind={bossKind(boss.name)} phase={boss.phase} name={boss.name} />
+          <BossGlow warning={warning}>
+            <BossArt kind={bossKind(boss.name)} phase={boss.phase} name={boss.name} />
+          </BossGlow>
           <BossBar hp={boss.hp} maxHp={boss.maxHp} />
           <Hearts hearts={boss.hearts} max={BOSS_HEARTS} />
           {stage === 'ready' && (
@@ -64,7 +70,7 @@ export function BossPlay({
       )}
 
       <p aria-live="assertive" className="sr-only">
-        {attack ? `Attack! Type ${attack.word} to block.` : ''}
+        {attack ? `Attack! Type ${attack.word} to block.` : warning ? 'Attack incoming!' : ''}
       </p>
 
       {boss && attack && (
@@ -79,6 +85,7 @@ export function BossPlay({
 
       {playing && (
         <Card className="relative flex flex-col gap-4">
+          {warning && <AttackBadge />}
           <PassageText
             text={engine.state.text}
             committed={engine.state.committed}
@@ -90,7 +97,7 @@ export function BossPlay({
             state={engine.state}
             hasError={engine.hasError}
             locked={locked}
-            onAction={engine.dispatch}
+            onAction={dispatch}
             placeholder={stage === 'countdown' ? 'Get ready…' : undefined}
           />
           {stage === 'countdown' && <CountdownOverlay msLeft={msLeft} />}

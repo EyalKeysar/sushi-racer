@@ -314,6 +314,14 @@ Newest last. Format:
 - Not tested: official Chromium `e2e` run, CI, a raid with 3 real browser windows, `Alt+1…8`
   in Firefox.
 
+## Playtest fixes – 2026-12-01
+- Boss fights (Weakness Boss, Sushi Run, Hungry Chef) warn for 2 s (`BOSS_WARNING_MS`) before an
+  attack: the boss pulses red, a badge on the typing card reads `Attack incoming! Finish your word.`
+  and screen readers hear `Attack incoming!`. With reduced motion the glow does not pulse.
+  `RaidSnapshot` gained `windingUp`. The raid warns before every attack, steam and grabs included.
+- The pop-up word box ignores spaces. A space pressed within 1 s after the pop-up closes is also
+  ignored, unless the passage expects one there.
+
 ## Security patches
 
 - S01 – 2026-12-11: sockets keep `sessionHash` (hash of the session cookie, null for guests).

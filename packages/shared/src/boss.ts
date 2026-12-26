@@ -10,6 +10,8 @@ export const BOSS_WEAK_MULTIPLIER = 2;
 export const BOSS_ATTACK_EVERY_MS: readonly [number, number, number] = [12_000, 10_000, 8_000];
 export const BOSS_SHIELD_SLACK = 2.5;
 export const BOSS_SHIELD_MIN_MS = 3000;
+/** how long a boss shows it is about to attack */
+export const BOSS_WARNING_MS = 2000;
 export const BOSS_NAMES = ['Kraken', 'Oni', 'Tanuki', 'Dragon'] as const;
 export type BossKind = (typeof BOSS_NAMES)[number];
 
@@ -104,6 +106,11 @@ function shieldWord(rng: Rng, items: readonly string[]): string {
   const sized = WORDS.filter((w) => w.length >= min && w.length <= max);
   const weak = sized.filter((w) => hasItem(w, items));
   return rng.pick(weak.length ? weak : sized);
+}
+
+/** The next attack is close enough to warn about. */
+export function bossWarning(s: BossState): boolean {
+  return s.status === 'FIGHT' && !s.attack && s.nextAttackAt - s.elapsedMs <= BOSS_WARNING_MS;
 }
 
 /** Moves the clock: starts an attack when one is due, and takes a heart for a missed one. */

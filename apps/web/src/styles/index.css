@@ -258,6 +258,22 @@
   animation: slow-spin 12s linear infinite;
 }
 
+/*
+ * A boss about to attack glows red and pulses twice a second, under the limit for flashing
+ * content. With reduced motion the glow stays still.
+ */
+@keyframes boss-windup {
+  50% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.boss-windup {
+  background-color: color-mix(in srgb, var(--sr-error) 40%, transparent);
+  box-shadow: 0 0 28px 12px color-mix(in srgb, var(--sr-error) 70%, transparent);
+  animation: boss-windup 500ms ease-in-out infinite;
+}
+
 /* DESIGN §9 – these animations are removed entirely with reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .belt-move,
@@ -268,6 +284,7 @@
   .countdown-go,
   .caret-blink,
   .slow-spin,
+  .boss-windup,
   .animate-pulse {
     animation: none !important;
   }
@@ -280,6 +297,7 @@
 .reduce-motion .countdown-go,
 .reduce-motion .caret-blink,
 .reduce-motion .slow-spin,
+.reduce-motion .boss-windup,
 .reduce-motion .animate-pulse {
   animation: none !important;
 }

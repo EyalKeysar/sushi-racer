@@ -96,6 +96,63 @@ describe('BossPage', () => {
     expect(screen.getByText('3 hearts')).toBeInTheDocument();
   });
 
+  const BADGE = 'Attack incoming! Finish your word.';
+  const shield = () => screen.getByRole('textbox', { name: 'Shield word' });
+
+  it('warns before an attack while you can still finish your word', async () => {
+    await open();
+    await fight();
+    await wait(9000);
+    expect(screen.queryByText(BADGE)).toBeNull();
+    await wait(1500);
+    expect(screen.getByText(BADGE)).toBeInTheDocument();
+    expect(screen.getByText('Attack incoming!')).toHaveAttribute('aria-live', 'assertive');
+    expect(document.querySelector('.boss-windup')).not.toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Shield word' })).toBeNull();
+    expect(main()).not.toHaveAttribute('readonly');
+    await wait(1500);
+    expect(shield()).toHaveFocus();
+    expect(screen.queryByText(BADGE)).toBeNull();
+    expect(document.querySelector('.boss-windup')).toBeNull();
+  });
+
+  it('ignores spaces in the shield word, and the one typed after it', async () => {
+    await open();
+    await fight();
+    await wait(12_000);
+    const attack = screen.getByTestId('shield-word').textContent!;
+    fireEvent.change(shield(), { target: { value: ' ' } });
+    expect(shield()).toHaveValue('');
+    fireEvent.change(shield(), { target: { value: `${attack.slice(0, 2)} ` } });
+    expect(shield()).toHaveValue(attack.slice(0, 2));
+    expect(shield()).toHaveAttribute('aria-invalid', 'false');
+    fireEvent.change(shield(), { target: { value: `${attack} ` } });
+    await wait(0);
+    expect(screen.queryByRole('textbox', { name: 'Shield word' })).toBeNull();
+    type(' ');
+    expect(main()).toHaveValue('');
+    expect(main()).not.toHaveAttribute('aria-invalid');
+    const word = passage().split(' ')[0]!;
+    type(`${word} `);
+    await wait(0);
+    expect(health()).toBeLessThan(300);
+  });
+
+  it('keeps the space your own word was waiting for', async () => {
+    await open();
+    await fight();
+    const word = passage().split(' ')[0]!;
+    type(word);
+    await wait(12_000);
+    fireEvent.change(shield(), {
+      target: { value: screen.getByTestId('shield-word').textContent },
+    });
+    await wait(0);
+    type(' ');
+    await wait(0);
+    expect(health()).toBe(300 - word.length);
+  });
+
   it('is lost after three missed attacks, posts one result and offers another fight', async () => {
     await open();
     await fight();

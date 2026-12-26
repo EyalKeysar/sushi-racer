@@ -169,6 +169,19 @@ describe('the fight', () => {
     expect(raid.tasks).toEqual([]);
   });
 
+  it('tells everyone two seconds before it attacks', () => {
+    const t = table(2);
+    t.raid.start(id(1));
+    wait(RAID_ATTACK_EVERY_MS[0] - 2250);
+    expect(t.raid.windingUp).toBe(false);
+    wait(250);
+    expect(t.last().windingUp).toBe(true);
+    expect(t.raid.attacking).toBe(false);
+    wait(2000);
+    expect(t.raid.attacking).toBe(true);
+    expect(t.last().windingUp).toBe(false);
+  });
+
   it('steam: fogs everyone for six seconds', () => {
     const { raid, last } = fight(2);
     startAttack(raid, 'STEAM');

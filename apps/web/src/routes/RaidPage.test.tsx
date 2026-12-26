@@ -36,6 +36,7 @@ const snapshot = (over: Partial<RaidSnapshot> = {}): RaidSnapshot => ({
   players: [player(ME), player(FRIEND)],
   tasks: [],
   steamUntil: null,
+  windingUp: false,
   endsAt: Date.now() + 300_000,
   seed: 9,
   you: ME,
@@ -123,6 +124,28 @@ describe('raid screen', () => {
     push({});
     expect(screen.queryByRole('textbox', { name: 'Shield word' })).toBeNull();
     expect(main()).toHaveFocus();
+  });
+
+  it('warns before the chef attacks, and ignores spaces around the word', async () => {
+    const { sent, push } = await open(snapshot());
+    push({ windingUp: true });
+    expect(screen.getByText('Attack incoming! Finish your word.')).toBeInTheDocument();
+    expect(screen.getByTestId('raid-warning')).toHaveTextContent('Attack incoming!');
+    expect(document.querySelector('.boss-windup')).not.toBeNull();
+    expect(main()).not.toHaveAttribute('readonly');
+    const task = { id: 't1', kind: 'SHIELD' as const, assignee: ME, target: ME };
+    push({ tasks: [{ ...task, word: 'ladle', endsAt: Date.now() + 8000 }] });
+    expect(screen.queryByText('Attack incoming! Finish your word.')).toBeNull();
+    fireEvent.change(shield(), { target: { value: 'la ' } });
+    expect(shield()).toHaveValue('la');
+    fireEvent.change(shield(), { target: { value: 'ladle' } });
+    // still waiting for the server: a space must not send the word a second time
+    fireEvent.change(shield(), { target: { value: 'ladle ' } });
+    expect(sent('raid:task')).toHaveLength(1);
+    push({});
+    type(' ');
+    expect(main()).toHaveValue('');
+    expect(main()).not.toHaveAttribute('aria-invalid');
   });
 
   it('opens a teammate’s rescue with Escape and its number', async () => {

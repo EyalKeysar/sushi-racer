@@ -1,4 +1,5 @@
 import {
+  BOSS_WARNING_MS,
   RAID_ATTACK_EVERY_MS,
   RAID_FEAST_MS,
   RAID_FEAST_WORDS,
@@ -95,6 +96,14 @@ export function settleAttack(raid: Raid) {
   if (!raid.attacking || attackLive(raid)) return;
   raid.attacking = false;
   raid.nextAttackAt = raid.now() + (RAID_ATTACK_EVERY_MS[raid.phase - 1] ?? 0);
+}
+
+/** Notes whether the chef is about to attack. Returns whether that changed. */
+export function updateWindup(raid: Raid): boolean {
+  const windingUp = !raid.attacking && raid.nextAttackAt - raid.now() <= BOSS_WARNING_MS;
+  if (windingUp === raid.windingUp) return false;
+  raid.windingUp = windingUp;
+  return true;
 }
 
 /** Drops every task that is about this player or that only they could do. */
