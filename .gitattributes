@@ -3,3 +3,6 @@
 
 # shell scripts run inside Linux containers
 *.sh text eol=lf
+
+# Windows batch files need CRLF
+*.bat text eol=crlf
