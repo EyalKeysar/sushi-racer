@@ -6,8 +6,10 @@ const SKIN = '#F2C49B';
 
 const face = (cy: number) => (
   <g fill={INK}>
-    <circle cx={-5} cy={cy} r={2} />
-    <circle cx={5} cy={cy} r={2} />
+    <g className="sushi-eyes">
+      <circle cx={-5} cy={cy} r={2} />
+      <circle cx={5} cy={cy} r={2} />
+    </g>
     <path d={`M-4 ${cy + 6} q4 4 8 0`} stroke={INK} strokeWidth={1.6} fill="none" />
   </g>
 );
@@ -70,7 +72,7 @@ const ART: Record<CustomerKind, React.ReactNode> = {
 
 /** the drawing never changes, so it is not drawn again on every step */
 const Art = memo(function Art({ kind }: { kind: CustomerKind }) {
-  return <>{ART[kind]}</>;
+  return <g className="customer-waddle">{ART[kind]}</g>;
 });
 
 export interface CustomerProps {

@@ -4,6 +4,7 @@ import { progressPct, type RaceSnapshot } from '@sushi/shared';
 import type { RaceSession } from '../../hooks/useRaceSession';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useElapsed } from '../../hooks/useElapsed';
+import { useTypingStreak } from '../../hooks/useTypingStreak';
 import { toLocalTime } from '../../lib/clock';
 import { formatDuration, ordinal } from '../../lib/format';
 import { ConnectionBanner } from '../layout/ConnectionBanner';
@@ -66,6 +67,7 @@ export function RaceView({
   const me = snap.racers.find((r) => r.racerId === snap.you);
   const goLeft = useCountdown(status === 'COUNTDOWN' && snap.goAt ? toLocalTime(snap.goAt) : null);
   const elapsed = useElapsed(perfGo, status === 'RACING');
+  const streak = useTypingStreak(engine.state);
   const finishedMs = state.myResult?.durationMs ?? null;
   const eaten = session.eliminated || !!me?.eliminated;
   const midRace =
@@ -154,6 +156,10 @@ export function RaceView({
           ownProgressChars={
             me && (canType || engine.state.finished) ? engine.progressChars : undefined
           }
+          ownError={me && canType ? engine.hasError : false}
+          ownStreak={me && canType ? streak.streak : 0}
+          ownWordPulse={me && canType ? streak.wordPulse : 0}
+          ownErrorPulse={me && canType ? streak.errorPulse : 0}
           onRemoveBot={status === 'WAITING' ? onRemoveBot : undefined}
           bubbles={muted ? undefined : session.emotes.bubbles}
           overlay={status === 'COUNTDOWN' ? <CountdownOverlay msLeft={goLeft} /> : null}

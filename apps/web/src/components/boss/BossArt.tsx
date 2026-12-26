@@ -82,14 +82,14 @@ const BODIES: Record<BossKind, React.ReactNode> = {
 
 const MOODS: Record<BossPhase, string> = { 1: 'smug', 2: 'angry', 3: 'panicking' };
 
-/** The boss: one drawing per kind, with an expression for each phase. */
+/** The boss: one drawing per kind, with an expression and motion for each phase. */
 export function BossArt({ kind, phase, name }: { kind: BossKind; phase: BossPhase; name: string }) {
   return (
     <svg
       viewBox="0 0 200 190"
       role="img"
       aria-label={`${name}, ${MOODS[phase]}`}
-      className="h-40 w-40"
+      className={`h-40 w-40 boss-phase-${phase}`}
     >
       {BODIES[kind]}
       <Face phase={phase} />

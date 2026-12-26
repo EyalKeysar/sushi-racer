@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from '@sushi/shared';
 import { apiGet } from '../lib/api';
 import { HeroBelt } from '../components/race/HeroBelt';
+import { ModeArt } from '../components/games/ModeArt';
+import { Sushi } from '../components/sushi/Sushi';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
 import { YourStats } from '../components/profile/YourStats';
@@ -11,6 +13,7 @@ import { Button, buttonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useToast } from '../components/ui/Toast';
 import { emitAck } from '../hooks/raceJoin';
+import { MODES } from '../modes/registry';
 
 interface LiveStats {
   racesRunning: number;
@@ -69,6 +72,14 @@ export function HomePage() {
       <section className="grid items-center gap-8 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
           <div>
+            <div aria-hidden="true" className="mb-2 flex items-center gap-2">
+              <span className="menu-wobble inline-flex">
+                <Sushi kind="salmon-nigiri" mood="hype" size={34} decorative />
+              </span>
+              <span className="rounded-full bg-surface-2 px-3 py-0.5 text-xs font-semibold text-link">
+                Fresh off the conveyor belt
+              </span>
+            </div>
             <h1 tabIndex={-1} className="font-display text-[2.5rem] leading-[3rem] font-bold">
               Type fast. Eat first.
             </h1>
@@ -77,7 +88,10 @@ export function HomePage() {
             </p>
           </div>
           <div className="flex flex-col gap-3">
-            <Link to="/race" className={buttonClasses('primary', 'lg', 'self-start')}>
+            <Link
+              to="/race"
+              className={buttonClasses('primary', 'lg', 'menu-card self-start shadow-card')}
+            >
               {spectator ? 'Watch a live race' : 'Race now'}
             </Link>
             <div className="flex flex-wrap gap-3">
@@ -112,9 +126,77 @@ export function HomePage() {
         </div>
       </section>
 
+      <section aria-labelledby="home-menu-heading" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <div aria-hidden="true" className="menu-float">
+              <Sushi kind="ebi-nigiri" mood="celebrate" size={40} decorative />
+            </div>
+            <div>
+              <h2 id="home-menu-heading" className="font-display text-2xl font-bold">
+                On the menu
+              </h2>
+              <p className="text-sm text-muted">
+                Every game mode in the kitchen — pick a plate to jump in.
+              </p>
+            </div>
+          </div>
+          <Link to="/play" className="text-sm font-semibold text-link hover:underline">
+            Full menu →
+          </Link>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {MODES.map((m, idx) => (
+            <li
+              key={m.id}
+              className="menu-card-in flex"
+              style={{ '--stagger': `${Math.min(idx, 9) * 40}ms` } as CSSProperties}
+            >
+              <Link
+                to={m.to}
+                className="menu-card group flex flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card hover:border-primary"
+              >
+                <ModeArt id={m.id} compact />
+                <div className="flex flex-1 flex-col gap-1 p-3">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-display text-base font-semibold text-text group-hover:text-link">
+                      {m.name}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-sm text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-link"
+                    >
+                      →
+                    </span>
+                  </div>
+                  <span className="text-xs leading-relaxed text-muted">{m.description}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <h2 className="font-display text-xl font-semibold">Live now</h2>
+        <Card className="menu-card flex flex-col">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
+                {!offline && (
+                  <span className="live-pulse absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
+                )}
+                <span
+                  className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                    offline ? 'bg-muted' : 'bg-success'
+                  }`}
+                />
+              </span>
+              <h2 className="font-display text-xl font-semibold">Live now</h2>
+            </div>
+            <div aria-hidden="true" className="menu-wobble">
+              <Sushi kind="ikura-gunkan" mood="focused" size={34} decorative />
+            </div>
+          </div>
           {offline ? (
             <p className="mt-2 text-muted">Kitchen is offline. Retrying…</p>
           ) : (
@@ -130,9 +212,14 @@ export function HomePage() {
         </Card>
         <DailyCard />
         <YourStats />
-        <Card>
-          <h2 className="font-display text-xl font-semibold">How it works</h2>
-          <ol className="mt-2 list-inside list-decimal text-muted">
+        <Card className="menu-card flex flex-col">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-semibold">How it works</h2>
+            <div aria-hidden="true" className="menu-float">
+              <Sushi kind="kappa-maki" mood="celebrate" size={34} decorative />
+            </div>
+          </div>
+          <ol className="mt-2 list-inside list-decimal space-y-1 text-muted">
             <li>Type the text</li>
             <li>Fix typos</li>
             <li>Reach the counter</li>

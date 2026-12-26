@@ -1,6 +1,7 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { ENDLESS_MAX_GAP, ENDLESS_START_WPM, type Loadout, type SushiKind } from '@sushi/shared';
 import { useReducedMotion } from '../../hooks/useMediaQuery';
+import type { SushiMood } from '../sushi/parts';
 import { Sushi } from '../sushi/Sushi';
 
 const SUSHI_W = 56;
@@ -8,11 +9,22 @@ const STICKS_W = 56;
 /** the belt's slat animation at the starting speed */
 const BELT_SECONDS = 2.4;
 
-function Chopsticks() {
+function Chopsticks({ moving, danger }: { moving: boolean; danger: boolean }) {
+  const chompStyle = { '--chomp-dur': danger ? '360ms' : '720ms' } as CSSProperties;
   return (
     <svg width={STICKS_W} height="56" viewBox="0 0 56 56" aria-hidden="true">
-      <path d="M0 6 L54 24 L53 28 L0 18 Z" fill="var(--sr-wood)" />
-      <path d="M0 50 L54 32 L53 28 L0 38 Z" fill="var(--sr-wood-dark)" />
+      <path
+        className={moving ? 'chopstick-top' : undefined}
+        style={chompStyle}
+        d="M0 6 L54 24 L53 28 L0 18 Z"
+        fill="var(--sr-wood)"
+      />
+      <path
+        className={moving ? 'chopstick-bottom' : undefined}
+        style={chompStyle}
+        d="M0 50 L54 32 L53 28 L0 38 Z"
+        fill="var(--sr-wood-dark)"
+      />
     </svg>
   );
 }
@@ -34,6 +46,9 @@ export function EndlessBelt({ gap, wpm, sushi, cosmetics, moving, overlay }: End
   const reduced = useReducedMotion();
   const meterId = useId();
   const lead = Math.min(ENDLESS_MAX_GAP, Math.max(0, gap));
+  const danger = lead < ENDLESS_MAX_GAP * 0.3;
+  const cruising = lead > ENDLESS_MAX_GAP * 0.72;
+  const mood: SushiMood = !moving ? 'idle' : danger ? 'wince' : cruising ? 'hype' : 'focused';
 
   return (
     <div className="relative rounded-lg border border-border bg-surface p-3 shadow-card">
@@ -60,7 +75,7 @@ export function EndlessBelt({ gap, wpm, sushi, cosmetics, moving, overlay }: End
             style={{ animationDuration: `${(BELT_SECONDS * ENDLESS_START_WPM) / wpm}s` }}
           />
           <div className="absolute top-0 left-0 z-10">
-            <Chopsticks />
+            <Chopsticks moving={moving} danger={danger} />
           </div>
           <div
             data-testid="endless-sushi"
@@ -71,7 +86,9 @@ export function EndlessBelt({ gap, wpm, sushi, cosmetics, moving, overlay }: End
               })`,
             }}
           >
-            <Sushi kind={sushi} cosmetics={cosmetics} size={SUSHI_W} decorative />
+            <div className={moving ? (cruising ? 'sushi-turbo' : 'sushi-race') : 'sushi-idle'}>
+              <Sushi kind={sushi} cosmetics={cosmetics} mood={mood} size={SUSHI_W} decorative />
+            </div>
           </div>
         </div>
       )}
