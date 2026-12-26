@@ -119,6 +119,8 @@ write(
     'ADMIN_ALLOWED_IPS=',
     '# extra page addresses allowed to call the server (its own always is)',
     'ALLOWED_ORIGINS=',
+    '# names and addresses players type to reach the server, e.g. 192.168.1.20,localhost (empty = any)',
+    'ALLOWED_HOSTS=',
     '',
   ].join('\n'),
 );

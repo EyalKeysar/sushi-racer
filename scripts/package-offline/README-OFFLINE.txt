@@ -46,6 +46,9 @@ Edit apps\server\.env with Notepad, then restart the server.
   ADMIN_ALLOWED_IPS=     computers that may open the control room, for example
                          127.0.0.1,::1,192.168.1.0/24   (empty = any computer)
   ALLOWED_ORIGINS=       leave empty; only for pages served from another address
+  ALLOWED_HOSTS=         recommended: every name and address players type to reach the
+                         server, for example 192.168.1.20,sushi.lan,localhost
+                         Any other name is refused (empty = any name)
   COOKIE_SECURE=false    keep false unless you serve the site over HTTPS
 
 YOUR DATA
