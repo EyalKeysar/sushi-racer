@@ -331,6 +331,15 @@ Newest last. Format:
 - `.scenery-wash` tints the content column with the background; text standing on the scenery (footer,
   passage credit) has a `bg-bg/85` backing.
 
+## Docker and releases – 2026-12-27
+- `scripts/docker-smoke.sh` runs the built image like an operator would: health, host names, accounts,
+  backup, replaced container, clean stop, restore, no network. CI runs it on every push to `main`.
+- Fixed: backups were lost with the container (now the `sushi-backups` volume); the health check failed
+  with `ALLOWED_HOSTS` set (`scripts/docker-health.mjs`); `docker stop` could not reach the server
+  (`KILL` capability, and the entrypoint starts Node directly); compose now passes the settings on.
+- To release: write `.github/release-notes/<tag>.md`, push a branch `release/<tag>` to try the build,
+  then push the tag. `.github/workflows/release.yml` publishes the zip and both Docker images.
+
 ## Security patches
 
 - S01 – 2026-12-11: sockets keep `sessionHash` (hash of the session cookie, null for guests).

@@ -1,14 +1,25 @@
+# Settings: put a file named .env next to this one (see "Docker" in the README), for example
+#   ALLOWED_HOSTS=192.168.1.20,localhost
+# then run: docker compose up -d --no-build
 services:
   sushi-racer:
     build: .
     image: sushi-racer:latest
     ports:
-      - '3000:3000'
+      - '${SUSHI_PORT:-3000}:3000'
     environment:
       NODE_ENV: production
       DATABASE_URL: file:./data/sushi.db
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SR_NEW_GUESTS_PER_10_MIN: ${SR_NEW_GUESTS_PER_10_MIN:-120}
     volumes:
       - sushi-data:/app/apps/server/prisma/data
+      - sushi-backups:/app/apps/server/backups
     restart: unless-stopped
     # security: only the rights the entrypoint needs to hand the data folders to the node user
     security_opt:
@@ -20,6 +31,8 @@ services:
       - SETUID
       - SETGID
       - DAC_OVERRIDE
+      # lets the init process (root) pass `docker stop` on to the server (node)
+      - KILL
     mem_limit: 1g
     pids_limit: 256
     # R24 – a small init process passes `docker stop` on to the server, which then finishes
@@ -29,3 +42,4 @@ services:
 
 volumes:
   sushi-data:
+  sushi-backups:

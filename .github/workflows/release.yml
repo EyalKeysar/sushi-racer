@@ -1,0 +1,79 @@
+name: Release
+
+# A tag such as v1.0.0 builds, tests and publishes a release with the notes in
+# .github/release-notes/<tag>.md. A branch named release/... does the same without publishing.
+on:
+  push:
+    tags: ['v*']
+    branches: ['release/**']
+
+permissions:
+  contents: read
+
+jobs:
+  windows-zip:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run package:offline
+      - name: Test the zip
+        run: |
+          Expand-Archive release/sushi-racer-offline-win-x64.zip -DestinationPath $env:RUNNER_TEMP/zip
+          node scripts/package-offline/verify.mjs $env:RUNNER_TEMP/zip/sushi-racer .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-zip
+          path: |
+            release/*.zip
+            release/*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  docker-image:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-latest }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    env:
+      FILE: sushi-racer-docker-${{ matrix.arch }}.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: bash scripts/docker-smoke.sh
+      - run: docker save sushi-racer:latest | gzip > "$FILE" && sha256sum "$FILE" > "$FILE.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker-${{ matrix.arch }}
+          path: sushi-racer-docker-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-zip, docker-image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: |
+          (cd files && sha256sum -c ./*.sha256)
+          gh release create "$TAG" --verify-tag --title "Sushi Racer $TAG" \
+            --notes-file ".github/release-notes/$TAG.md" files/* docker-compose.yml

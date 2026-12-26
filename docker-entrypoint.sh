@@ -7,4 +7,6 @@ if [ "$(id -u)" = "0" ]; then
   exec env HOME=/home/node setpriv --reuid=node --regid=node --init-groups "$0" "$@"
 fi
 npm run db:deploy
-exec npm start
+# the server itself, not npm: `docker stop` then reaches it and it can finish cleanly
+cd apps/server
+exec node dist/index.js

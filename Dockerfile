@@ -10,7 +10,12 @@ COPY . .
 RUN npm ci && npm run build
 
 FROM base AS runtime
-ENV NODE_ENV=production
+# no version checks over the network: the server is usually offline
+ENV NODE_ENV=production \
+  DATABASE_URL=file:./data/sushi.db \
+  CHECKPOINT_DISABLE=1 \
+  PRISMA_HIDE_UPDATE_MESSAGE=1 \
+  NPM_CONFIG_UPDATE_NOTIFIER=false
 # the whole built tree: node_modules includes tsx and the Prisma CLI used by db:deploy
 COPY --from=build /app /app
 # tolerate a checkout with Windows line endings
@@ -22,5 +27,5 @@ RUN mkdir -p apps/server/prisma/data apps/server/backups \
 EXPOSE 3000
 # R24 – healthy only while the server answers and its database does (R04)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+  CMD ["node", "scripts/docker-health.mjs"]
 ENTRYPOINT ["./docker-entrypoint.sh"]

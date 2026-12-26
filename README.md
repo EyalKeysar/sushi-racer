@@ -16,6 +16,19 @@ public-domain passage correctly moves yours toward the chef's counter.
 Playing needs a physical keyboard; phones and tablets can watch races. There is deliberately no
 anti-cheat: it is meant for people who trust each other.
 
+## Download and run
+
+Get the files from the [latest release](https://github.com/EyalKeysar/sushi-racer/releases/latest):
+
+| You have               | Download                                               | Then                                                                                          |
+| ---------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Windows (64-bit)       | `sushi-racer-offline-win-x64.zip`                      | Extract it and double-click `start-server.bat`. Nothing to install                            |
+| Docker                 | `sushi-racer-docker-….tar.gz` and `docker-compose.yml` | Follow [Docker](#docker)                                                                      |
+| The source and Node.js | this repository                                        | On Windows double-click `start.bat` to try it, or see [Quick start](#quick-start-development) |
+
+Players on the same network open `http://<server-ip>:3000`. Before others play, read
+[Security on the LAN](#security-on-the-lan).
+
 ## Ways to play
 
 Everything except private rooms is on the **Play** page.
@@ -106,6 +119,8 @@ The names and scores below are demo data.
 - Node.js **22.12 or newer** (22 LTS) with npm
 - Internet access **once**, to install packages (or see [Offline install](#offline-install-options))
 
+The Windows zip and the Docker image from a release bring their own Node.js.
+
 ## Quick start (development)
 
 PowerShell, from the project folder:
@@ -125,6 +140,9 @@ npm run db:deploy
 ```powershell
 npm run dev
 ```
+
+On Windows, `start.bat` does all of this: it installs what is missing, starts the game and opens the
+browser.
 
 Open <http://localhost:5173>. The web app runs on port 5173 and forwards API and socket traffic to
 the server on port 3000. (On macOS or Linux use `cp` instead of `Copy-Item`.)
@@ -310,7 +328,8 @@ The `sushi` user needs write access to `apps/server/prisma/`.
 
 ### Windows zip (nothing to install)
 
-On a Windows 64-bit machine with the packages installed (stop the dev server first):
+Download it from the [latest release](https://github.com/EyalKeysar/sushi-racer/releases/latest), or
+build it yourself. On a Windows 64-bit machine with the packages installed (stop the dev server first):
 
 ```powershell
 npm run package:offline
@@ -324,24 +343,63 @@ the zip into an empty folder and run
 
 ### Docker
 
-On a machine with internet access:
+Works with Docker Engine on Linux, Docker Desktop on Windows and macOS, and most NAS systems that run
+Docker. You need Docker with Compose v2 (the `docker compose` command).
 
-```bash
-docker compose build
-docker save sushi-racer:latest -o sushi-racer.tar
-sha256sum sushi-racer.tar > sushi-racer.tar.sha256
+1. From the [latest release](https://github.com/EyalKeysar/sushi-racer/releases/latest), download
+   `docker-compose.yml` and the image for the server's processor into one folder:
+   - `sushi-racer-docker-amd64.tar.gz` for Intel and AMD (most PCs, servers and NAS boxes)
+   - `sushi-racer-docker-arm64.tar.gz` for ARM (64-bit Raspberry Pi, Apple silicon)
+2. In that folder, load the image (use the name you downloaded):
+
+   ```bash
+   docker load -i sushi-racer-docker-amd64.tar.gz
+   ```
+
+3. Start it:
+
+   ```bash
+   docker compose up -d --no-build
+   ```
+
+4. Open `http://<server-ip>:3000`. `docker compose ps` shows `healthy` once it is ready.
+
+The server needs no internet for this: copy the two files over on a USB stick. It starts again by
+itself after a reboot, as long as Docker does.
+
+**Settings.** Create a file named `.env` next to `docker-compose.yml` and run step 3 again:
+
+```ini
+ALLOWED_HOSTS=192.168.1.20,localhost
+SUSHI_PORT=3000
 ```
 
-Copy `sushi-racer.tar` and `docker-compose.yml` to the offline machine, then:
+`SUSHI_PORT` is the port players use. `ALLOWED_HOSTS`, `ALLOWED_ORIGINS`, `ADMIN_ALLOWED_IPS`,
+`COOKIE_SECURE`, `TRUST_PROXY` and `LOG_LEVEL` mean the same as in
+[Settings](#settings-appsserverenv). With Docker Desktop, and some other setups, every player seems to
+come from one address. `ADMIN_ALLOWED_IPS` then cannot tell computers apart, so leave it empty, and
+sign-in limits count everyone together. If more than 120 new guests join within 10 minutes, raise
+`SR_NEW_GUESTS_PER_10_MIN`.
+
+**Everyday commands**
+
+| To                    | Run                                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| Read the log          | `docker compose logs -f`                                                                              |
+| Stop                  | `docker compose stop`                                                                                 |
+| Start again           | `docker compose up -d --no-build`                                                                     |
+| Make an administrator | `docker compose exec -u node sushi-racer npm run admin:promote -w @sushi/server -- <username>`        |
+| Reset a password      | `docker compose exec -u node sushi-racer npm run admin:reset-password -w @sushi/server -- <username>` |
+
+**Upgrade.** [Back up](#back-up-and-restore), load the new image (step 2), then run step 3. Accounts and
+results are in the `sushi-data` volume and backups in `sushi-backups`; both survive upgrades. Never add
+`-v` to `docker compose down`: it deletes them.
+
+**Build the image yourself** (needs internet), from this repository:
 
 ```bash
-sha256sum -c sushi-racer.tar.sha256
-docker load -i sushi-racer.tar
-docker compose up -d --no-build
+docker compose up -d --build
 ```
-
-The database lives in the `sushi-data` volume and survives upgrades. Migrations and passage
-loading run automatically each time the container starts.
 
 ### Copy a prepared folder (no Docker)
 
@@ -413,11 +471,19 @@ The copy appears in `apps/server/backups/sushi-YYYYMMDD-HHmmss.db`. To restore: 
 replace `apps/server/prisma/sushi.db` with the backup, delete any `sushi.db-wal` and
 `sushi.db-shm` next to it, and start the server again.
 
-In Docker:
+In Docker, make a backup and copy all of them to the current folder:
 
 ```bash
-docker compose exec sushi-racer npm run db:backup -w @sushi/server
+docker compose exec -u node sushi-racer npm run db:backup -w @sushi/server
 docker compose cp sushi-racer:/app/apps/server/backups ./backups
+```
+
+To restore one in Docker, put its file name in the second command:
+
+```bash
+docker compose stop
+docker compose run --rm --no-deps --entrypoint sh sushi-racer -c "cd apps/server && rm -f prisma/data/sushi.db-wal prisma/data/sushi.db-shm && cp backups/sushi-YYYYMMDD-HHmmss.db prisma/data/sushi.db"
+docker compose up -d --no-build
 ```
 
 ### Add or retire built-in passages

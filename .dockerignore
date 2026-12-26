@@ -8,8 +8,9 @@
 apps/server/backups
 logs
 release
-coverage
+**/coverage
 test-results
 playwright-report
 .git
 .claude
+trailer
