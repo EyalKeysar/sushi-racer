@@ -46,6 +46,14 @@ describe('Sushi', () => {
     const { container } = render(<Sushi kind="salmon-nigiri" />);
     expect(container.querySelectorAll('circle[r="2"]')).toHaveLength(2);
   });
+
+  it.each(['idle', 'focused', 'hype', 'wince', 'celebrate', 'dizzy', 'sleep'] as const)(
+    'renders mood %s on the face group',
+    (mood) => {
+      const { container } = render(<Sushi kind="ebi-nigiri" mood={mood} />);
+      expect(container.querySelector(`[data-mood="${mood}"]`)).toBeInTheDocument();
+    },
+  );
 });
 
 describe('SushiPicker', () => {

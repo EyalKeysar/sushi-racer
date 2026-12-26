@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 import { accuracy, progressPct, typedLength, wpm, type TextKind } from '@sushi/shared';
 import type { TypingEngine } from '../../hooks/useTypingEngine';
+import { streakLabel, useTypingStreak } from '../../hooks/useTypingStreak';
 import { formatAcc, formatWpm } from '../../lib/format';
 import type { Fog } from '../../lib/fog';
 import { typedOnly } from '../../lib/typingAnalysis';
@@ -39,6 +40,8 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
     const liveWpm = elapsedMs < 1000 ? 0 : wpm(typed, elapsedMs);
     const acc = accuracy(state.correctKeystrokes, state.totalKeystrokes);
     const pct = progressPct(engine.progressChars, state.text.length);
+    const { streak } = useTypingStreak(state);
+    const combo = !state.finished && !over ? streakLabel(streak) : null;
 
     // DESIGN §4.12 – once finished, the passage becomes a speed heatmap + keyboard report
     const report = state.finished && engine.recording.reachedAt.length > 0;
@@ -75,9 +78,26 @@ export const TypingPanel = forwardRef<HTMLInputElement | null, TypingPanelProps>
             onFocus={onFocus}
           />
         )}
-        <p className="text-sm text-muted tabular-nums" aria-live="off">
-          {formatWpm(liveWpm)} WPM · {formatAcc(acc)} accuracy · {Math.floor(pct)}%
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted tabular-nums">
+          <p aria-live="off">
+            {formatWpm(liveWpm)} WPM · {formatAcc(acc)} accuracy · {Math.floor(pct)}%
+          </p>
+          {combo && (
+            <span
+              key={streak}
+              data-testid="streak-badge"
+              className={`streak-pop inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                streak >= 10
+                  ? 'bg-primary text-on-primary shadow-card'
+                  : streak >= 5
+                    ? 'bg-warning-bg text-text'
+                    : 'bg-surface-2 text-text'
+              }`}
+            >
+              {combo}
+            </span>
+          )}
+        </div>
       </div>
     );
   },

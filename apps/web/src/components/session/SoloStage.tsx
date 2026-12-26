@@ -10,6 +10,8 @@ import {
 import { useCountdown } from '../../hooks/useCountdown';
 import { useElapsed } from '../../hooks/useElapsed';
 import type { SoloPhase, SoloRun } from '../../hooks/useSoloRun';
+import { useTypingStreak } from '../../hooks/useTypingStreak';
+import { burstConfetti, hop } from '../race/confetti';
 import { CountdownOverlay } from '../race/CountdownOverlay';
 import { Track } from '../race/Track';
 import { TypingPanel } from '../race/TypingPanel';
@@ -56,13 +58,31 @@ const TRACK_STATUS: Record<SoloPhase, RaceStatus> = {
 export function SoloStage(props: SoloStageProps) {
   const { run, racer, placeholder, fog, kind, finishedSlot, between, pacerChars } = props;
   const inputRef = useRef<HTMLInputElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const msLeft = useCountdown(run.phase === 'countdown' ? run.goAt : null);
   const elapsed = useElapsed(run.perfGo, run.phase === 'racing');
   const { engine, result } = run;
+  const streak = useTypingStreak(engine.state);
 
   // focus the input at GO
   useEffect(() => {
     if (run.phase === 'racing') inputRef.current?.focus();
+  }, [run.phase]);
+
+  // celebratory hop + confetti on finishing a solo run
+  useEffect(() => {
+    if (run.phase !== 'finished') return;
+    const t = setTimeout(() => {
+      const wrap = trackRef.current;
+      const sushi = wrap?.querySelector<HTMLElement>('[data-testid="sushi-me"]');
+      if (!wrap || !sushi) return;
+      const inner = sushi.firstElementChild as HTMLElement | null;
+      if (inner) hop(inner);
+      const a = sushi.getBoundingClientRect();
+      const b = wrap.getBoundingClientRect();
+      burstConfetti(wrap, a.left - b.left + a.width / 2, a.top - b.top + a.height / 2);
+    }, 350);
+    return () => clearTimeout(t);
   }, [run.phase]);
 
   const me = makeRacer({
@@ -91,16 +111,22 @@ export function SoloStage(props: SoloStageProps) {
 
   return (
     <>
-      <Track
-        racers={pacer ? [me, pacer] : [me]}
-        you="me"
-        status={TRACK_STATUS[run.phase]}
-        passageLength={engine.state.text.length}
-        maxRacers={pacer ? 2 : 1}
-        showEmptySlots={false}
-        ownProgressChars={engine.progressChars}
-        overlay={run.phase === 'countdown' ? <CountdownOverlay msLeft={msLeft} /> : null}
-      />
+      <div ref={trackRef} className="relative">
+        <Track
+          racers={pacer ? [me, pacer] : [me]}
+          you="me"
+          status={TRACK_STATUS[run.phase]}
+          passageLength={engine.state.text.length}
+          maxRacers={pacer ? 2 : 1}
+          showEmptySlots={false}
+          ownProgressChars={engine.progressChars}
+          ownError={run.phase === 'racing' ? engine.hasError : false}
+          ownStreak={run.phase === 'racing' ? streak.streak : 0}
+          ownWordPulse={run.phase === 'racing' ? streak.wordPulse : 0}
+          ownErrorPulse={run.phase === 'racing' ? streak.errorPulse : 0}
+          overlay={run.phase === 'countdown' ? <CountdownOverlay msLeft={msLeft} /> : null}
+        />
+      </div>
 
       {between}
 

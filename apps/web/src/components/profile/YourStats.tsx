@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
-import type { ProfileDTO } from '@sushi/shared';
+import { DEFAULT_SUSHI, type ProfileDTO } from '@sushi/shared';
 import { useIdentity } from '../../context/IdentityContext';
 import { useApi } from '../../hooks/useApi';
 import { formatWpm } from '../../lib/format';
+import { Sushi } from '../sushi/Sushi';
 import { buttonClasses } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { LoadState } from '../ui/LoadState';
@@ -17,8 +18,19 @@ export function YourStats() {
   const p = data?.profile;
 
   return (
-    <Card>
-      <h2 className="font-display text-xl font-semibold">Your stats</h2>
+    <Card className="menu-card flex flex-col">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-display text-xl font-semibold">Your stats</h2>
+        <div aria-hidden="true" className="menu-float">
+          <Sushi
+            kind={identity?.sushi ?? DEFAULT_SUSHI}
+            cosmetics={identity?.cosmetics}
+            mood="idle"
+            size={34}
+            decorative
+          />
+        </div>
+      </div>
       {!username ? (
         <>
           <p className="mt-2 text-muted">Sign up to keep your stats forever.</p>

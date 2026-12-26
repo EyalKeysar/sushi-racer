@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import type { ModeBest, ModeDef } from '../../modes/registry';
+import { ModeArt } from '../games/ModeArt';
 import { Sushi } from '../sushi/Sushi';
-import { Card } from '../ui/Card';
 
 /** "Your best: 2:41" once it has loaded; nothing while loading, on error or with no games yet. */
 function YourBest({ best }: { best: ModeBest }) {
@@ -14,14 +14,18 @@ function YourBest({ best }: { best: ModeBest }) {
 }
 
 /**
- * R26 – one way to play: its sushi, name, a line about it and, for scored games, your best.
- * R39 – a small card on a phone shows only the sushi and name; screen readers still get the line.
+ * R26 – one way to play: its scene, sushi, name, a line about it and, for scored games, your best.
+ * R39 – a small card on a phone shows only the art and name; screen readers still get the line.
  */
 export function ModeCard({ mode, small = false }: { mode: ModeDef; small?: boolean }) {
   return (
-    <Link to={mode.to} className="block h-full rounded-lg">
-      <Card
-        className={`flex h-full gap-3 hover:bg-surface-2 ${
+    <Link
+      to={mode.to}
+      className="menu-card flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card hover:border-primary"
+    >
+      <ModeArt id={mode.id} compact={small} />
+      <div
+        className={`flex flex-1 gap-3 p-4 ${
           small
             ? 'flex-col items-center text-center sm:flex-row sm:items-start sm:text-left'
             : 'items-start'
@@ -37,7 +41,7 @@ export function ModeCard({ mode, small = false }: { mode: ModeDef; small?: boole
           </span>
           {mode.best && <YourBest best={mode.best} />}
         </span>
-      </Card>
+      </div>
     </Link>
   );
 }

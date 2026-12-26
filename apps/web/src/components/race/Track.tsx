@@ -15,6 +15,14 @@ export interface TrackProps {
   showEmptySlots: boolean;
   /** local engine progress for your own sushi (instant feedback) */
   ownProgressChars?: number;
+  /** true while your own typing input is in an error state */
+  ownError?: boolean;
+  /** your current clean-word streak */
+  ownStreak?: number;
+  /** increments on every committed word */
+  ownWordPulse?: number;
+  /** increments on every typo start */
+  ownErrorPulse?: number;
   /** extra content over the track (countdown overlay) */
   overlay?: React.ReactNode;
   /** racerId → an emote to show above that sushi */
@@ -35,6 +43,10 @@ export function Track({
   maxRacers,
   showEmptySlots,
   ownProgressChars,
+  ownError,
+  ownStreak,
+  ownWordPulse,
+  ownErrorPulse,
   overlay,
   onRemoveBot,
   bubbles,
@@ -48,6 +60,7 @@ export function Track({
   const nearFinish =
     status === 'RACING' &&
     sorted.some((r) => progressPct(progressOf(r), passageLength) >= NEAR_FINISH_PCT);
+  const anyFinished = sorted.some((r) => r.status === 'FINISHED');
 
   return (
     <div
@@ -61,7 +74,7 @@ export function Track({
       >
         <div ref={measureRef} className="h-0 self-start" style={{ gridColumn: 2, gridRow: 1 }} />
         <div style={{ gridColumn: 3, gridRow: `1 / span ${rows}` }}>
-          <ChefCounter />
+          <ChefCounter celebrating={anyFinished} />
         </div>
 
         {sorted.map((r, i) => {
@@ -84,6 +97,10 @@ export function Track({
                 beltWidth={beltWidth}
                 progressChars={progressOf(r)}
                 bubble={bubbles?.[r.racerId]}
+                ownError={isYou ? ownError : undefined}
+                ownStreak={isYou ? ownStreak : undefined}
+                ownWordPulse={isYou ? ownWordPulse : undefined}
+                ownErrorPulse={isYou ? ownErrorPulse : undefined}
               />
             </div>,
             <div

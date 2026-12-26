@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import { Link, useNavigate } from 'react-router';
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from '@sushi/shared';
 import { apiGet } from '../lib/api';
 import { HeroBelt } from '../components/race/HeroBelt';
+import { Sushi } from '../components/sushi/Sushi';
 import { SpectatorBanner } from '../components/layout/SpectatorBanner';
 import { useSpectatorDevice } from '../hooks/useSpectatorDevice';
 import { YourStats } from '../components/profile/YourStats';
@@ -53,17 +61,26 @@ const IN_HERO = new Set(['public', 'practice']);
 function MoreWays() {
   return (
     <section aria-labelledby="more-ways" className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="more-ways" className="font-display text-xl font-semibold">
-          More ways to play
-        </h2>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div aria-hidden="true" className="menu-float">
+            <Sushi kind="ebi-nigiri" mood="celebrate" size={40} decorative />
+          </div>
+          <h2 id="more-ways" className="font-display text-2xl font-bold">
+            More ways to play
+          </h2>
+        </div>
         <Link to="/play" className="font-medium text-link underline">
           See all
         </Link>
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {MODES.filter((m) => !IN_HERO.has(m.id)).map((m) => (
-          <li key={m.id}>
+        {MODES.filter((m) => !IN_HERO.has(m.id)).map((m, i) => (
+          <li
+            key={m.id}
+            className="menu-card-in"
+            style={{ '--stagger': `${Math.min(i, 9) * 40}ms` } as CSSProperties}
+          >
             <ModeCard mode={m} small />
           </li>
         ))}
@@ -102,6 +119,14 @@ export function HomePage() {
       <section className="grid items-center gap-8 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
           <div>
+            <div aria-hidden="true" className="mb-2 flex items-center gap-2">
+              <span className="menu-wobble inline-flex">
+                <Sushi kind="salmon-nigiri" mood="hype" size={34} decorative />
+              </span>
+              <span className="rounded-full bg-surface-2 px-3 py-0.5 text-xs font-semibold text-link">
+                Fresh off the conveyor belt
+              </span>
+            </div>
             <h1 tabIndex={-1} className="font-display text-[2.5rem] leading-[3rem] font-bold">
               Type fast. Eat first.
             </h1>
@@ -110,7 +135,10 @@ export function HomePage() {
             </p>
           </div>
           <div className="flex flex-col gap-3">
-            <Link to="/race" className={buttonClasses('primary', 'lg', 'self-start')}>
+            <Link
+              to="/race"
+              className={buttonClasses('primary', 'lg', 'menu-card self-start shadow-card')}
+            >
               {spectator ? 'Watch a live race' : 'Race now'}
             </Link>
             <div className="flex flex-wrap gap-3">
@@ -153,8 +181,25 @@ export function HomePage() {
       <MoreWays />
 
       <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <h2 className="font-display text-xl font-semibold">Live now</h2>
+        <Card className="menu-card flex flex-col">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="relative flex h-2.5 w-2.5">
+                {!offline && (
+                  <span className="live-pulse absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
+                )}
+                <span
+                  className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                    offline ? 'bg-muted' : 'bg-success'
+                  }`}
+                />
+              </span>
+              <h2 className="font-display text-xl font-semibold">Live now</h2>
+            </div>
+            <div aria-hidden="true" className="menu-wobble">
+              <Sushi kind="ikura-gunkan" mood="focused" size={34} decorative />
+            </div>
+          </div>
           {offline ? (
             <p className="mt-2 text-muted">Kitchen is offline. Retrying…</p>
           ) : (
@@ -170,9 +215,14 @@ export function HomePage() {
         </Card>
         <DailyCard />
         <YourStats />
-        <Card>
-          <h2 className="font-display text-xl font-semibold">How it works</h2>
-          <ol className="mt-2 list-inside list-decimal text-muted">
+        <Card className="menu-card flex flex-col">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-semibold">How it works</h2>
+            <div aria-hidden="true" className="menu-float">
+              <Sushi kind="kappa-maki" mood="celebrate" size={34} decorative />
+            </div>
+          </div>
+          <ol className="mt-2 list-inside list-decimal space-y-1 text-muted">
             <li>Type the text</li>
             <li>Fix typos</li>
             <li>Reach the counter</li>

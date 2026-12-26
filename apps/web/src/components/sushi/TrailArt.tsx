@@ -72,7 +72,7 @@ export function TrailArt({ kind, className = '' }: { kind: Trail; className?: st
       height={32}
       aria-hidden="true"
       data-testid={`trail-${kind}`}
-      className={`sushi-trail ${className}`}
+      className={`sushi-trail sushi-trail-anim ${className}`}
     >
       {ART[kind]}
     </svg>

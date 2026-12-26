@@ -1,8 +1,32 @@
 import { PLATE_COLORS, SUSHI_NAMES, type Loadout, type SushiKind } from '@sushi/shared';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ACCESSORY_ART } from './accessories';
-import { Face, FACE, NORI, RICE, RiceBlock, stripe, type FaceSpec } from './parts';
+import { Face, FACE, NORI, RICE, RiceBlock, stripe, type FaceSpec, type SushiMood } from './parts';
 import { SKIN_ART } from './skins';
+
+/** Short personality traits for each sushi character. */
+export const SUSHI_TRAITS: Record<SushiKind, string> = {
+  'salmon-nigiri': 'Classic sprinter',
+  'tuna-maki': 'Cool & steady',
+  tamago: 'Sweet & bouncy',
+  'ebi-nigiri': 'Tail-wagging turbo',
+  'kappa-maki': 'Crisp & quirky',
+  'ikura-gunkan': 'Sparkling showstopper',
+  'unagi-nigiri': 'Glazed legend',
+  inari: 'Cozy & quick',
+};
+
+/** Staggered blink phase per sushi kind so a row of sushi blinks naturally. */
+const BLINK_DELAY: Record<SushiKind, string> = {
+  'salmon-nigiri': '0s',
+  'tuna-maki': '1.3s',
+  tamago: '0.6s',
+  'ebi-nigiri': '2.1s',
+  'kappa-maki': '0.9s',
+  'ikura-gunkan': '1.8s',
+  'unagi-nigiri': '2.6s',
+  inari: '0.3s',
+};
 
 /** DESIGN §7 – all pieces share viewBox 0 0 64 48: plate → piece → face. */
 
@@ -60,7 +84,7 @@ const PIECES: Record<SushiKind, { body: ReactNode; face: FaceSpec }> = {
       <>
         <RiceBlock />
         <path d="M8 24 Q12 12 30 13 Q48 14 53 22 Q44 31 30 30 Q12 30 8 24 Z" fill="#FF9E6B" />
-        <path d="M52 22 L60 15 L59 31 Z" fill="#E8573A" />
+        <path className="sushi-tail" d="M52 22 L60 15 L59 31 Z" fill="#E8573A" />
         {stripe('M18 15 L18 29', '#FFD3BD', 2, 1)}
         {stripe('M41 15 L41 28', '#FFD3BD', 2, 1)}
       </>
@@ -76,10 +100,18 @@ const PIECES: Record<SushiKind, { body: ReactNode; face: FaceSpec }> = {
       <>
         <rect x={12} y={16} width={40} height={24} rx={8} fill={NORI} />
         <ellipse cx={32} cy={17} rx={20} ry={6} fill={RICE} />
-        {ROE.map(([cx, cy]) => (
+        {ROE.map(([cx, cy], idx) => (
           <g key={`${cx}-${cy}`}>
             <circle cx={cx} cy={cy} r={3.2} fill="#FF5A36" />
-            <circle cx={cx - 1} cy={cy - 1} r={1} fill="#FFFFFF" opacity={0.8} />
+            <circle
+              cx={cx - 1}
+              cy={cy - 1}
+              r={1}
+              fill="#FFFFFF"
+              opacity={0.8}
+              className="sushi-roe-glint"
+              style={{ '--glint-delay': `${idx * 0.28}s` } as CSSProperties}
+            />
           </g>
         ))}
       </>
@@ -129,6 +161,8 @@ export interface SushiProps {
   rim?: string;
   /** unlocked looks being worn */
   cosmetics?: Loadout;
+  /** facial expression */
+  mood?: SushiMood;
   /** width in px; height is 0.75 × width */
   size?: number;
   face?: boolean;
@@ -142,6 +176,7 @@ export function Sushi({
   kind,
   rim = '#FF7A59',
   cosmetics,
+  mood = 'idle',
   size = 56,
   face = true,
   plate = true,
@@ -167,7 +202,7 @@ export function Sushi({
         </>
       )}
       {piece.body}
-      {face && <Face {...piece.face} />}
+      {face && <Face {...piece.face} mood={mood} blinkDelay={BLINK_DELAY[kind]} />}
       {cosmetics?.accessory && ACCESSORY_ART[cosmetics.accessory]}
     </svg>
   );
