@@ -3,6 +3,7 @@ import { useApi } from '../../hooks/useApi';
 import type { ModeBest, ModeDef } from '../../modes/registry';
 import { ModeArt } from '../games/ModeArt';
 import { Sushi } from '../sushi/Sushi';
+import { hasModeLogo, ModeLogo } from './ModeLogo';
 
 /** "Your best: 2:41" once it has loaded; nothing while loading, on error or with no games yet. */
 function YourBest({ best }: { best: ModeBest }) {
@@ -31,7 +32,11 @@ export function ModeCard({ mode, small = false }: { mode: ModeDef; small?: boole
             : 'items-start'
         }`}
       >
-        <Sushi kind={mode.art} size={small ? 40 : 52} decorative className="shrink-0" />
+        {hasModeLogo(mode.id) ? (
+          <ModeLogo id={mode.id} size={small ? 44 : 52} className="shrink-0" />
+        ) : (
+          <Sushi kind={mode.art} size={small ? 40 : 52} decorative className="shrink-0" />
+        )}
         <span className="flex min-w-0 flex-col gap-1">
           <span className={`font-display font-semibold ${small ? 'text-base' : 'text-lg'}`}>
             {mode.name}

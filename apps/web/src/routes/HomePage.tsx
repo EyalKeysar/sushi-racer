@@ -22,6 +22,7 @@ import { emitAck } from '../hooks/raceJoin';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useVisibleInterval } from '../hooks/useVisibleInterval';
 import { ModeCard } from '../components/play/ModeCard';
+import { ModeLogo } from '../components/play/ModeLogo';
 import { MODES } from '../modes/registry';
 
 interface LiveStats {
@@ -137,8 +138,9 @@ export function HomePage() {
           <div className="flex flex-col gap-3">
             <Link
               to="/race"
-              className={buttonClasses('primary', 'lg', 'menu-card self-start shadow-card')}
+              className={buttonClasses('primary', 'lg', 'menu-card self-start ps-2 shadow-card')}
             >
+              <ModeLogo id="public" size={36} />
               {spectator ? 'Watch a live race' : 'Race now'}
             </Link>
             <div className="flex flex-wrap gap-3">
@@ -150,7 +152,8 @@ export function HomePage() {
               >
                 Race friends
               </Button>
-              <Link to="/practice" className={buttonClasses('secondary', 'lg')}>
+              <Link to="/practice" className={buttonClasses('secondary', 'lg', 'ps-2')}>
+                <ModeLogo id="practice" size={36} />
                 Practice
               </Link>
             </div>

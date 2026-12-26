@@ -45,6 +45,12 @@ describe('ModeCard', () => {
     expect(screen.getByText(description)).toHaveClass('sr-only', 'sm:not-sr-only');
   });
 
+  it("shows the mode's own logo", () => {
+    vi.stubGlobal('fetch', vi.fn());
+    renderCard('raid');
+    expect(document.querySelector('[data-mode-logo="raid"]')).not.toBeNull();
+  });
+
   it('full cards always show the line', () => {
     vi.stubGlobal('fetch', vi.fn());
     renderCard('raid');
